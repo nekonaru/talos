@@ -5,6 +5,26 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.53.0
+
+Pass keandalan untuk fitur yang sudah ada. Tidak ada fitur baru.
+
+### Peningkatan
+
+- **Alasan menunggu gabungan.** Tab Aktif menampilkan semua alasan gate aktif sekaligus, bukan hanya yang pertama.
+- **Jitter retry.** Coba ulang otomatis menambah jeda acak kecil agar tugas tidak retry bersamaan.
+- **Skema antrean.** Antrean tersimpan kini punya versi, sementara file lama berformat list tetap bisa dibaca.
+- **Pratinjau aturan folder.** Configure menampilkan aturan folder yang cocok dengan URL sebelum mengunduh.
+- **Aksi pasca-unduhan aman.** Kegagalan buka atau bagikan tidak menggagalkan unduhan yang sudah selesai.
+
+### Verifikasi
+
+- **111 test lulus**, termasuk migrasi antrean lama.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.53.0-windows-x64.zip`. Linux: `Talos-v0.53.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.52.0
 
 Update polish besar yang menambahkan pencarian, diagnostik, impor CSV, dan grafik kecepatan langsung.

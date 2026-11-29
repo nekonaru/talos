@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.53.0
+
+A reliability pass over existing features. No new features.
+
+### Improvements
+
+- **Combined wait reasons.** The Active tab shows every active gate reason at once instead of only the first.
+- **Retry jitter.** Automatic retries add a small random delay so tasks do not retry in lockstep.
+- **Queue schema.** Saved queues now carry a version tag while old plain-list files remain readable.
+- **Folder rule preview.** Configure shows which folder rule matches the current URL before downloading.
+- **Safe post-download actions.** A failing open or share action no longer fails an already completed download.
+
+### Verification
+
+- **111 tests passing**, including legacy queue migration.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.53.0-windows-x64.zip`. Linux: `Talos-v0.53.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.52.0
 
 A large polish update adding search, diagnostics, CSV import and a live speed graph.
