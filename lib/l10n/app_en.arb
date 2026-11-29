@@ -154,6 +154,14 @@
       }
     }
   },
+  "renameSelected": "Rename selected",
+  "renameSelectedHint": "Use the index token as the position placeholder",
+  "renamedSelected": "Renamed {count} file(s)",
+  "@renamedSelected": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "shareSelected": "Share selected",
   "renameFile": "Rename file",
   "moveFile": "Move file",
@@ -331,6 +339,7 @@
   "waitingScheduled": "Waiting for the scheduled start time.",
   "advancedOptions": "Advanced options",
   "advancedOptionsHint": "Override rate, proxy and headers for this download only",
+  "exportM3u": "Export M3U",
   "playlistDetails": "Details",
   "playlistUnknownDuration": "Duration unknown",
   "playlistOrder": "Playlist order",
@@ -377,6 +386,8 @@
       "count": { "type": "int" }
     }
   },
+  "exportHistoryHtml": "Export history as HTML",
+  "exportHistoryHtmlHint": "Share a standalone HTML page of the finished list",
   "importHistory": "Import history CSV",
   "importHistoryHint": "Paste a CSV exported from Talos to add rows to the history",
   "historyCsvPasteHint": "Paste history CSV here",

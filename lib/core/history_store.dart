@@ -78,6 +78,38 @@ class HistoryEntry {
   }
 }
 
+/// Builds a standalone HTML page from history entries. All user text is
+/// escaped before being placed in the document.
+String buildHistoryHtml(Iterable<HistoryEntry> entries) {
+  String escape(String value) => value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+  final rows = entries.map((entry) {
+    final size = entry.sizeBytes == null ? '' : formatSizeForHtml(entry.sizeBytes!);
+    return '<tr><td>${escape(entry.title)}</td><td>${escape(entry.kind.name)}</td>'
+        '<td>$size</td><td>${escape(entry.filePath)}</td></tr>';
+  }).join('\n');
+  return '<!doctype html><html><head><meta charset="utf-8">'
+      '<title>Talos history</title></head><body>'
+      '<h1>Talos history</h1><table border="1" cellpadding="4">'
+      '<tr><th>Title</th><th>Type</th><th>Size</th><th>Path</th></tr>'
+      '$rows</table></body></html>';
+}
+
+String formatSizeForHtml(int bytes) {
+  if (bytes <= 0) return '0 B';
+  final units = ['B', 'KB', 'MB', 'GB'];
+  var value = bytes.toDouble();
+  var unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return '${value.toStringAsFixed(unit == 0 ? 0 : 1)} ${units[unit]}';
+}
+
 /// Parses a CSV produced by [HistoryStore.exportCsv]. Malformed rows are
 /// skipped so one bad line cannot discard the whole import.
 List<HistoryEntry> historyFromCsv(String csv) {

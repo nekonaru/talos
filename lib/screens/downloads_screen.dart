@@ -418,6 +418,57 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     await SharePlus.instance.share(ShareParams(files: files));
   }
 
+  Future<void> _renameSelected(BuildContext context, List<HistoryEntry> entries) async {
+    final l = AppLocalizations.of(context)!;
+    final selected = entries.where((e) => _selectedIds.contains(e.id)).toList();
+    if (selected.isEmpty) return;
+    final controller = TextEditingController(text: 'Download {index}');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.renameSelected),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l.renameSelectedHint, style: Theme.of(dialogContext).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            TextField(controller: controller),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.renameSelected),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final manager = TalosScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final pattern = controller.text.trim();
+    if (pattern.isEmpty) return;
+    var renamed = 0;
+    for (var i = 0; i < selected.length; i++) {
+      final entry = selected[i];
+      final ext = entry.filePath.contains('.')
+          ? entry.filePath.substring(entry.filePath.lastIndexOf('.'))
+          : '';
+      final name = pattern.replaceAll('{index}', '${i + 1}') + ext;
+      final path = await DownloadFileActions.rename(entry.filePath, name);
+      if (path != null) {
+        await manager.history.updateFilePath(entry.id, path);
+        renamed++;
+      }
+    }
+    if (!context.mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(l.renamedSelected(renamed))));
+  }
+
   Future<void> _deleteSelected(BuildContext context, List<HistoryEntry> entries) async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
@@ -545,6 +596,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                   tooltip: l.selectAll,
                   icon: const Icon(Icons.select_all),
                   onPressed: () => _toggleSelectAll(finished),
+                ),
+                IconButton(
+                  tooltip: l.renameSelected,
+                  icon: const Icon(Icons.drive_file_rename_outline),
+                  onPressed: selectedCount == 0 ? null : () => _renameSelected(context, finished),
                 ),
                 IconButton(
                   tooltip: l.shareSelected,

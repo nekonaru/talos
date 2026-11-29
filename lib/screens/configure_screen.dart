@@ -1,14 +1,17 @@
+import 'dart:async';
 import 'dart:io';
 import '../widgets/section_label.dart';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'format_selection_screen.dart';
 import '../app_scope.dart';
 import '../core/engine/models.dart';
 import '../core/playlist_filter.dart';
 import '../core/folder_rules.dart';
+import '../core/playlist_export.dart';
 import '../core/format.dart';
 import '../core/history_store.dart';
 import '../core/preset_store.dart';
@@ -583,6 +586,15 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           TextButton(onPressed: () => _filterPlaylist(entries), child: Text(l.filterPlaylist)),
+                          TextButton(
+                            onPressed: () {
+                              final m3u = buildM3u(widget.probe, _selected);
+                              unawaited(SharePlus.instance.share(
+                                ShareParams(text: m3u, subject: 'Talos playlist'),
+                              ));
+                            },
+                            child: Text(l.exportM3u),
+                          ),
                           TextButton(
                             onPressed: () => showModalBottomSheet<void>(
                               context: context,
