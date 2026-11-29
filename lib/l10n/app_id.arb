@@ -160,6 +160,14 @@
       }
     }
   },
+  "renameSelected": "Ubah nama yang dipilih",
+  "renameSelectedHint": "Gunakan token indeks sebagai penanda posisi",
+  "renamedSelected": "Mengubah nama {count} file",
+  "@renamedSelected": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "shareSelected": "Bagikan yang dipilih",
   "renameFile": "Ubah nama file",
   "moveFile": "Pindahkan file",
@@ -337,6 +345,7 @@
   "waitingScheduled": "Menunggu waktu mulai yang dijadwalkan.",
   "advancedOptions": "Opsi lanjutan",
   "advancedOptionsHint": "Timpa kecepatan, proxy, dan header hanya untuk unduhan ini",
+  "exportM3u": "Ekspor M3U",
   "playlistDetails": "Detail",
   "playlistUnknownDuration": "Durasi tidak diketahui",
   "playlistOrder": "Urutan playlist",
@@ -383,6 +392,8 @@
       "count": { "type": "int" }
     }
   },
+  "exportHistoryHtml": "Ekspor riwayat sebagai HTML",
+  "exportHistoryHtmlHint": "Bagikan halaman HTML mandiri dari daftar selesai",
   "importHistory": "Impor riwayat CSV",
   "importHistoryHint": "Tempel CSV yang diekspor Talos untuk menambah baris riwayat",
   "historyCsvPasteHint": "Tempel CSV riwayat di sini",

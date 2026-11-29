@@ -5,6 +5,28 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.54.0
+
+Update power-user yang menambahkan format ekspor dan operasi file massal.
+
+### Fitur baru
+
+- **Ekspor M3U.** Entri playlist terpilih bisa dibagikan sebagai playlist M3U sederhana.
+- **Ekspor riwayat HTML.** Daftar selesai bisa dibagikan sebagai halaman HTML mandiri yang sudah di-escape.
+- **Ubah nama massal.** Mode pilih bisa mengubah nama beberapa file selesai dengan token indeks.
+
+### Verifikasi
+
+- **113 test lulus**, termasuk cakupan ekspor M3U dan HTML.
+
+### Ditunda
+
+- Jalur paralel, pengaturan per situs, kebijakan lewati yang ada, command palette, dan shortcut keyboard membutuhkan integrasi engine atau desktop yang lebih dalam.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.54.0-windows-x64.zip`. Linux: `Talos-v0.54.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.53.0
 
 Pass keandalan untuk fitur yang sudah ada. Tidak ada fitur baru.

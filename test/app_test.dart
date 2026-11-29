@@ -20,6 +20,7 @@ import 'package:talos/core/engine/models.dart';
 import 'package:talos/core/engine/progress_parser.dart';
 import 'package:talos/core/history_store.dart';
 import 'package:talos/core/insights.dart';
+import 'package:talos/core/playlist_export.dart';
 import 'package:talos/core/playlist_filter.dart';
 import 'package:talos/core/preset_store.dart';
 import 'package:talos/core/quiet_hours.dart';
@@ -1319,6 +1320,40 @@ void main() {
     final duplicates = duplicateHistoryEntries(entries);
     expect(duplicates, hasLength(1));
     expect(duplicates.first.id, 'old');
+  });
+
+  test('playlist M3U export uses selected entries', () {
+    final probe = MediaProbe(
+      title: 'List',
+      webpageUrl: 'https://example.invalid/list',
+      isPlaylist: true,
+      entries: [
+        PlaylistEntry(index: 1, id: 'a', title: 'One', url: 'https://example.invalid/1', duration: const Duration(seconds: 10)),
+        PlaylistEntry(index: 2, id: 'b', title: 'Two', duration: const Duration(seconds: 20)),
+      ],
+    );
+    final m3u = buildM3u(probe, [1]);
+    expect(m3u, startsWith('#EXTM3U'));
+    expect(m3u, contains('#EXTINF:10,One'));
+    expect(m3u, contains('https://example.invalid/1'));
+    expect(m3u, isNot(contains('Two')));
+  });
+
+  test('history HTML export escapes user text', () {
+    final html = buildHistoryHtml([
+      HistoryEntry(
+        id: 'x',
+        title: '<script>x</script>',
+        url: 'u',
+        filePath: '/tmp/a',
+        kind: HistoryKind.video,
+        dateMs: 1,
+        sizeBytes: 1024,
+      ),
+    ]);
+    expect(html, contains('&lt;script&gt;'));
+    expect(html, isNot(contains('<script>')));
+    expect(html, contains('1.0 KB'));
   });
 
   test('history CSV import parses exported rows', () {

@@ -5,6 +5,28 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.54.0
+
+A power-user update adding export formats and batch file operations.
+
+### New features
+
+- **M3U export.** Selected playlist entries can be shared as a simple M3U playlist.
+- **HTML history export.** The finished list can be shared as a standalone escaped HTML page.
+- **Batch rename.** Selection mode can rename several finished files using an index token.
+
+### Verification
+
+- **113 tests passing**, including M3U and HTML export coverage.
+
+### Deferred
+
+- Parallel lanes, per-site settings, skip-existing policy, command palette and keyboard shortcuts need deeper engine or desktop integration.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.54.0-windows-x64.zip`. Linux: `Talos-v0.54.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.53.0
 
 A reliability pass over existing features. No new features.

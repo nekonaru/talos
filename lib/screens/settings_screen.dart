@@ -204,6 +204,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _exportHistoryHtml() async {
+    final manager = TalosScope.read(context);
+    final html = buildHistoryHtml(manager.history.entries);
+    await SharePlus.instance.share(
+      ShareParams(text: html, subject: 'Talos history'),
+    );
+  }
+
   Future<void> _importHistoryCsv() async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.read(context);
@@ -1440,6 +1448,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: Text(l.exportHistoryHint),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _exportHistoryCsv,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.html_outlined),
+                  title: Text(l.exportHistoryHtml),
+                  subtitle: Text(l.exportHistoryHtmlHint),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _exportHistoryHtml,
                 ),
                 ListTile(
                   leading: const Icon(Icons.file_download_outlined),
