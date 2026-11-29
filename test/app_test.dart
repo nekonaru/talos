@@ -925,6 +925,30 @@ void main() {
     expect(restored.scheduledAtMs, 123456);
   });
 
+  test('queue store reads legacy plain list format', () async {
+    final support = await getApplicationSupportDirectory();
+    await support.create(recursive: true);
+    final file = File('${support.path}${Platform.pathSeparator}queue.json');
+    await file.writeAsString(jsonEncode([
+      {
+        'id': 'legacy',
+        'title': 'Legacy',
+        'url': 'https://example.invalid/legacy',
+        'kind': 'video',
+        'request': {
+          'url': 'https://example.invalid/legacy',
+          'videoMode': true,
+          'outputDir': 'out',
+        },
+        'attempts': 0,
+      },
+    ]));
+    final loaded = await QueueStore.load();
+    expect(loaded, hasLength(1));
+    expect(loaded.first.id, 'legacy');
+    await QueueStore.save([]);
+  });
+
   test('queue store restores pending downloads on startup', () async {
     await QueueStore.save([
       QueuedDownload(

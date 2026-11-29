@@ -75,9 +75,14 @@ class QueueStore {
     try {
       if (!await file.exists()) return const [];
       final decoded = jsonDecode(await file.readAsString());
-      if (decoded is! List) return const [];
+      // Version 1 is a plain list, version 2 wraps items with a schema tag.
+      final rawItems = decoded is List
+          ? decoded
+          : decoded is Map<String, dynamic> && decoded['version'] == 2 && decoded['items'] is List
+              ? decoded['items'] as List
+              : const [];
       final result = <QueuedDownload>[];
-      for (final item in decoded) {
+      for (final item in rawItems) {
         if (item is! Map<String, dynamic>) continue;
         try {
           result.add(QueuedDownload.fromJson(item));
@@ -98,9 +103,10 @@ class QueueStore {
       await file.parent.create(recursive: true);
       await writeFileAtomic(
         file,
-        const JsonEncoder.withIndent('  ').convert([
-          for (final item in downloads) item.toJson(),
-        ]),
+        const JsonEncoder.withIndent('  ').convert({
+          'version': 2,
+          'items': [for (final item in downloads) item.toJson()],
+        }),
       );
       await restrictFileToOwner(file);
     } catch (_) {

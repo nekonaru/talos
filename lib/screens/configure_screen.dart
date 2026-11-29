@@ -8,6 +8,7 @@ import 'format_selection_screen.dart';
 import '../app_scope.dart';
 import '../core/engine/models.dart';
 import '../core/playlist_filter.dart';
+import '../core/folder_rules.dart';
 import '../core/format.dart';
 import '../core/history_store.dart';
 import '../core/preset_store.dart';
@@ -428,6 +429,19 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                         onChanged: (value) => setState(() => _playlistOrder = value ?? 'normal'),
                       ),
                     ],
+                    const SizedBox(height: 12),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.folder_special_outlined),
+                      title: Text(l.matchedFolder),
+                      subtitle: Text(
+                        folderForUrl(
+                              TalosScope.read(context).settings.value.folderRules,
+                              widget.probe.webpageUrl,
+                            ) ??
+                            l.noMatchedFolder,
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     ListTile(
                       contentPadding: EdgeInsets.zero,

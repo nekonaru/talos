@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
@@ -569,7 +570,9 @@ class DownloadManager extends ChangeNotifier {
           final multiplier = _settings.value.retryBackoff == 'exponential'
               ? (1 << (next.attempts - 1)).clamp(1, 8)
               : next.attempts;
-          await Future.delayed(retryDelayBase * multiplier);
+          // Small jitter avoids several tasks retrying at the same instant.
+          final jitter = Duration(milliseconds: Random().nextInt(400));
+          await Future.delayed(retryDelayBase * multiplier + jitter);
           if (generation != _resetGeneration) break;
         }
       }
@@ -828,14 +831,18 @@ class DownloadManager extends ChangeNotifier {
       }
       if (!_settings.value.privateMode && savedPaths.length == 1) {
         final path = savedPaths.first;
-        if (_settings.value.autoFavorite) {
-          await _history.toggleFavorite(task.id);
-        }
-        if (_settings.value.autoOpen) {
-          await TalosStorageBridge.openUri(path);
-        }
-        if (_settings.value.autoShare) {
-          await TalosStorageBridge.shareUri(path);
+        try {
+          if (_settings.value.autoFavorite) {
+            await _history.toggleFavorite(task.id);
+          }
+          if (_settings.value.autoOpen) {
+            await TalosStorageBridge.openUri(path);
+          }
+          if (_settings.value.autoShare) {
+            await TalosStorageBridge.shareUri(path);
+          }
+        } catch (_) {
+          // Optional actions must never fail an already completed download.
         }
       }
       task.outputPath = savedPaths.isNotEmpty ? savedPaths.last : null;

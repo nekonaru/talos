@@ -330,6 +330,8 @@
   "rateLimitHint": "Contoh 5M atau 512K, kosongkan untuk tanpa batas",
   "folderRules": "Aturan folder",
   "folderRulesHint": "Satu aturan `domain=folder` per baris, misalnya youtube.com=/storage/emulated/0/Video/YouTube",
+  "matchedFolder": "Aturan folder yang cocok",
+  "noMatchedFolder": "Tidak ada aturan cocok, memakai folder default",
   "startAt": "Mulai pada waktu tertentu",
   "startAtHint": "Opsional. Tunda unduhan ini hingga tanggal dan jam tertentu.",
   "waitingScheduled": "Menunggu waktu mulai yang dijadwalkan.",

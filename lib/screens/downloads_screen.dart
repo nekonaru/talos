@@ -619,18 +619,20 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
               final waiting = tasks
                   .where((t) => waitingStages.contains(t.stage))
                   .map((t) => t.stage)
+                  .toSet()
                   .toList();
               if (waiting.isEmpty) return const SizedBox.shrink();
-              final reason = switch (waiting.first) {
-                'queuePaused' => l.waitingPaused,
-                'waitingForWifi' => l.waitingWifi,
-                'batteryLow' => l.waitingBattery,
-                'quietHours' => l.waitingQuiet,
-                'waitingCharging' => l.waitingCharging,
-                'lowStorage' => l.waitingLowStorage,
-                'scheduled' => l.waitingScheduled,
-                _ => l.queueWaiting,
-              };
+              String textFor(String stage) => switch (stage) {
+                    'queuePaused' => l.waitingPaused,
+                    'waitingForWifi' => l.waitingWifi,
+                    'batteryLow' => l.waitingBattery,
+                    'quietHours' => l.waitingQuiet,
+                    'waitingCharging' => l.waitingCharging,
+                    'lowStorage' => l.waitingLowStorage,
+                    'scheduled' => l.waitingScheduled,
+                    _ => l.queueWaiting,
+                  };
+              final reason = waiting.map(textFor).join(' ');
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: WaitReasonBanner(message: reason),
