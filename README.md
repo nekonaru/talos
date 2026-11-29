@@ -157,6 +157,9 @@
 | **Diagnostics** | Read-only engine and queue state screen |
 | **History CSV import** | Restore history rows from a previously exported CSV |
 | **Text size** | Choose a minimum text scale independently of the system setting |
+| **M3U export** | Export selected playlist entries as an M3U file |
+| **HTML export** | Share the finished list as a standalone HTML page |
+| **Batch rename** | Rename several finished files with an index pattern |
 | **Batch share** | Share several finished files at once from selection mode |
 | **Duplicate finder** | Remove older duplicate history rows while keeping the files |
 | **Saved link editing** | Copy, edit or open saved links directly from the saved list |
@@ -202,8 +205,8 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.53.0-windows-x64.zip`
-   - Linux: `Talos-v0.53.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.54.0-windows-x64.zip`
+   - Linux: `Talos-v0.54.0-linux-x64.tar.gz`
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

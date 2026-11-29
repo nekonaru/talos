@@ -156,6 +156,9 @@
 | **Diagnostik** | Layar status engine dan antrean hanya-baca |
 | **Impor riwayat CSV** | Pulihkan baris riwayat dari CSV yang pernah diekspor |
 | **Ukuran teks** | Pilih skala teks minimum terpisah dari pengaturan sistem |
+| **Ekspor M3U** | Ekspor entri playlist terpilih sebagai file M3U |
+| **Ekspor HTML** | Bagikan daftar selesai sebagai halaman HTML mandiri |
+| **Ubah nama massal** | Ubah nama beberapa file selesai dengan pola indeks |
 | **Bagikan banyak** | Bagikan beberapa file selesai sekaligus dari mode pilih |
 | **Cari duplikat** | Hapus baris riwayat duplikat yang lebih lama tanpa menghapus file |
 | **Ubah tautan tersimpan** | Salin, ubah, atau buka tautan tersimpan langsung dari daftar |
@@ -202,8 +205,8 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.53.0-windows-x64.zip`
-   - Linux: `Talos-v0.53.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.54.0-windows-x64.zip`
+   - Linux: `Talos-v0.54.0-linux-x64.tar.gz`
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]
