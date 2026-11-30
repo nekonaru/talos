@@ -47,7 +47,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
   Future<void> _removeDuplicates(BuildContext context, List<HistoryEntry> entries) async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
-    final duplicates = duplicateHistoryEntries(entries);
+    var keepNewest = true;
+    var duplicates = duplicateHistoryEntries(entries, keepNewest: keepNewest);
     if (duplicates.isEmpty) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -60,7 +61,25 @@ class _InsightsScreenState extends State<InsightsScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l.findDuplicates),
-        content: Text(l.duplicatesFound(duplicates.length)),
+        content: StatefulBuilder(
+          builder: (dialogContext, setState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.keepNewest),
+                value: keepNewest,
+                onChanged: (value) {
+                  setState(() {
+                    keepNewest = value;
+                    duplicates = duplicateHistoryEntries(entries, keepNewest: keepNewest);
+                  });
+                },
+              ),
+              Text(l.duplicatesFound(duplicates.length)),
+            ],
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),

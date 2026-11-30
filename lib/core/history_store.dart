@@ -137,7 +137,11 @@ List<HistoryEntry> historyFromCsv(String csv) {
     return result;
   }
 
-  final lines = csv.split(RegExp(r'\r?\n')).where((line) => line.trim().isNotEmpty).toList();
+  final lines = csv
+      .replaceFirst('\uFEFF', '')
+      .split(RegExp(r'\r?\n'))
+      .where((line) => line.trim().isNotEmpty)
+      .toList();
   if (lines.isEmpty) return const [];
   lines.removeAt(0); // header
   final result = <HistoryEntry>[];
@@ -192,9 +196,14 @@ List<({String folder, int count, int bytes})> folderBreakdown(
 
 /// Returns older rows that share a URL, or a title when no URL is stored.
 /// The newest row of each group is kept.
-List<HistoryEntry> duplicateHistoryEntries(Iterable<HistoryEntry> entries) {
+List<HistoryEntry> duplicateHistoryEntries(
+  Iterable<HistoryEntry> entries, {
+  bool keepNewest = true,
+}) {
   final sorted = entries.toList()
-    ..sort((a, b) => b.dateMs.compareTo(a.dateMs));
+    ..sort((a, b) => keepNewest
+        ? b.dateMs.compareTo(a.dateMs)
+        : a.dateMs.compareTo(b.dateMs));
   final seen = <String>{};
   final duplicates = <HistoryEntry>[];
   for (final entry in sorted) {

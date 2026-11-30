@@ -5,6 +5,22 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.56.0
+
+Pass performa dan konsistensi data untuk fitur yang sudah ada.
+
+### Peningkatan
+
+- **Debounce pencarian.** Pencarian terpadu di Beranda menunggu 150 ms sebelum menyaring, mengurangi rebuild saat mengetik.
+- **Filter log.** Dialog log tugas bisa menyaring baris tanpa keluar dari dialog.
+- **Pilihan duplikat.** Pembersihan duplikat bisa menyimpan entri terbaru atau terlama dalam satu grup.
+- **BOM CSV.** Impor riwayat CSV tahan terhadap byte order mark di awal file.
+- **115 test lulus**, termasuk cakupan pilihan duplikat dan BOM.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.56.0-windows-x64.zip`. Linux: `Talos-v0.56.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.55.0
 
 Pass keandalan native untuk fitur yang sudah ada. Tidak ada fitur baru.

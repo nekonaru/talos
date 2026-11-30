@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.56.0
+
+A performance and data consistency pass for existing features.
+
+### Improvements
+
+- **Search debounce.** Home unified search waits 150 ms before filtering, reducing rebuilds while typing.
+- **Log filter.** The task log dialog can filter lines without leaving the dialog.
+- **Duplicate choice.** Duplicate cleanup can keep either the newest or the oldest entry in a group.
+- **CSV BOM.** History CSV import tolerates a leading byte order mark.
+- **115 tests passing**, including duplicate choice and BOM coverage.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.56.0-windows-x64.zip`. Linux: `Talos-v0.56.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.55.0
 
 A native reliability pass for existing features. No new features.

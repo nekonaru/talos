@@ -160,6 +160,7 @@
       }
     }
   },
+  "searchLogHint": "Saring baris log",
   "renameSelected": "Ubah nama yang dipilih",
   "renameSelectedHint": "Gunakan token indeks sebagai penanda posisi",
   "renamedSelected": "Mengubah nama {count} file",
@@ -266,6 +267,7 @@
       "total": { "type": "int" }
     }
   },
+  "keepNewest": "Simpan entri terbaru",
   "findDuplicates": "Cari duplikat",
   "noDuplicates": "Tidak ada unduhan duplikat",
   "duplicatesFound": "Hapus {count} baris duplikat yang lebih lama? File di penyimpanan tetap ada.",

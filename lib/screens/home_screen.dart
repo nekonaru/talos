@@ -42,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _sharedUrlApplied = false;
   String _savedTagFilter = '';
   String _homeQuery = '';
+  Timer? _searchDebounceTimer;
 
   @override
   void initState() {
@@ -154,6 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _searchDebounceTimer?.cancel();
     _lifecycleListener?.dispose();
     _intentSubscription?.cancel();
     _urlController.dispose();
@@ -574,7 +576,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 }),
                 const SizedBox(height: 20),
                 TextField(
-                  onChanged: (value) => setState(() => _homeQuery = value.trim().toLowerCase()),
+                  onChanged: (value) {
+                    _searchDebounceTimer?.cancel();
+                    _searchDebounceTimer = Timer(const Duration(milliseconds: 150), () {
+                      if (mounted) {
+                        setState(() => _homeQuery = value.trim().toLowerCase());
+                      }
+                    });
+                  },
                   decoration: InputDecoration(
                     hintText: l.searchSavedAndRecent,
                     prefixIcon: const Icon(Icons.search),

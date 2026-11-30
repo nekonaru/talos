@@ -510,6 +510,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
   Future<void> _showLog(BuildContext context, DownloadTask task) async {
     final l = AppLocalizations.of(context)!;
     final log = task.log;
+    final queryController = TextEditingController();
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -524,15 +525,39 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
             ),
           ],
         ),
-        content: SizedBox(
-          width: double.maxFinite,
-          height: 320,
-          child: SingleChildScrollView(
-            child: Text(
-              log.isEmpty ? l.logEmpty : log.take(200).join('\n'),
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
-            ),
-          ),
+        content: StatefulBuilder(
+          builder: (dialogContext, setState) {
+            final query = queryController.text.trim().toLowerCase();
+            final lines = query.isEmpty
+                ? log
+                : log.where((line) => line.toLowerCase().contains(query)).toList();
+            return SizedBox(
+              width: double.maxFinite,
+              height: 360,
+              child: Column(
+                children: [
+                  TextField(
+                    controller: queryController,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: l.searchLogHint,
+                      prefixIcon: const Icon(Icons.search),
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Text(
+                        lines.isEmpty ? l.logEmpty : lines.take(200).join('\n'),
+                        style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
         actions: [
           FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.close)),

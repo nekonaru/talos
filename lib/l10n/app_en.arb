@@ -154,6 +154,7 @@
       }
     }
   },
+  "searchLogHint": "Filter log lines",
   "renameSelected": "Rename selected",
   "renameSelectedHint": "Use the index token as the position placeholder",
   "renamedSelected": "Renamed {count} file(s)",
@@ -260,6 +261,7 @@
       "total": { "type": "int" }
     }
   },
+  "keepNewest": "Keep newest entry",
   "findDuplicates": "Find duplicates",
   "noDuplicates": "No duplicate downloads found",
   "duplicatesFound": "Remove {count} older duplicate row(s)? Files on disk are kept.",
