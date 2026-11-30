@@ -1356,6 +1356,23 @@ void main() {
     expect(html, contains('1.0 KB'));
   });
 
+  test('duplicate finder can keep the oldest entry', () {
+    final entries = [
+      HistoryEntry(id: 'old', title: 'A', url: 'u', filePath: '/old', kind: HistoryKind.video, dateMs: 100),
+      HistoryEntry(id: 'new', title: 'A', url: 'u', filePath: '/new', kind: HistoryKind.video, dateMs: 200),
+    ];
+    final keepNew = duplicateHistoryEntries(entries);
+    expect(keepNew.single.id, 'old');
+    final keepOld = duplicateHistoryEntries(entries, keepNewest: false);
+    expect(keepOld.single.id, 'new');
+  });
+
+  test('history CSV import tolerates a byte order mark', () {
+    final rows = historyFromCsv('\uFEFFtitle,url,kind,filePath,sizeBytes,dateMs,favorite\nA,u,video,/a,1,2,0');
+    expect(rows, hasLength(1));
+    expect(rows.first.title, 'A');
+  });
+
   test('history CSV import parses exported rows', () {
     final csv = 'title,url,kind,filePath,sizeBytes,dateMs,favorite\n'
         '"A, quoted",https://example.invalid/a,video,/tmp/a.mp4,100,123,1\n';
