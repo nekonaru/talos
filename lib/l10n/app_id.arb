@@ -67,6 +67,22 @@
   "backupImported": "Cadangan dipulihkan",
   "backupInvalid": "Ini bukan cadangan Talos yang valid",
   "backupFailed": "Gagal membuat cadangan",
+  "retentionPreview": "{count} baris lama akan dihapus",
+  "@retentionPreview": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "backupSummary": "Riwayat: {history}, tautan: {links}, preset: {presets}, perintah: {commands}, antrean: {queue}",
+  "@backupSummary": {
+    "placeholders": {
+      "history": { "type": "int" },
+      "links": { "type": "int" },
+      "presets": { "type": "int" },
+      "commands": { "type": "int" },
+      "queue": { "type": "int" }
+    }
+  },
   "exportQueue": "Ekspor antrean",
   "exportQueueHint": "Salin antrean tertunda sebagai JSON",
   "importQueue": "Impor antrean",

@@ -69,18 +69,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final manager = TalosScope.of(context);
     try {
       final json = await TalosBackup.exportJson(manager);
+      final queue = await QueueStore.load();
+      final commands = await CommandTemplateStore.load();
+      final summary = l.backupSummary(
+        manager.history.entries.length,
+        manager.savedLinks.entries.length,
+        manager.presets.entries.length,
+        commands.templates.length,
+        queue.length,
+      );
       if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(l.backupExport),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: TextField(
-              controller: TextEditingController(text: json),
-              maxLines: 8,
-              readOnly: true,
-            ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(summary, style: Theme.of(dialogContext).textTheme.bodySmall),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.maxFinite,
+                child: TextField(
+                  controller: TextEditingController(text: json),
+                  maxLines: 8,
+                  readOnly: true,
+                ),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -909,7 +926,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ListTile(
                   leading: const Icon(Icons.history_toggle_off_outlined),
                   title: Text(l.historyRetention),
-                  subtitle: Text(l.historyRetentionHint),
+                  subtitle: Text(
+                    settings.historyRetentionDays == 0
+                        ? l.historyRetentionHint
+                        : l.retentionPreview(
+                            manager.history.entries
+                                .where((entry) =>
+                                    entry.dateMs > 0 &&
+                                    entry.dateMs <
+                                        DateTime.now()
+                                            .subtract(Duration(days: settings.historyRetentionDays))
+                                            .millisecondsSinceEpoch)
+                                .length,
+                          ),
+                  ),
                   trailing: DropdownButton<int>(
                     value: settings.historyRetentionDays,
                     underline: const SizedBox(),
