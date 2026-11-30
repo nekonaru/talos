@@ -61,6 +61,22 @@
   "backupImported": "Backup restored",
   "backupInvalid": "This is not a valid Talos backup",
   "backupFailed": "Could not create the backup",
+  "retentionPreview": "{count} older row(s) would be removed",
+  "@retentionPreview": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "backupSummary": "History: {history}, links: {links}, presets: {presets}, commands: {commands}, queue: {queue}",
+  "@backupSummary": {
+    "placeholders": {
+      "history": { "type": "int" },
+      "links": { "type": "int" },
+      "presets": { "type": "int" },
+      "commands": { "type": "int" },
+      "queue": { "type": "int" }
+    }
+  },
   "exportQueue": "Export queue",
   "exportQueueHint": "Copy the pending queue as JSON",
   "importQueue": "Import queue",
