@@ -55,6 +55,22 @@ Future<void> requestTalosNotificationPermission() async {
   }
 }
 
+/// Updates the notification text without starting the service. Used for
+/// throttled progress updates while a download runs.
+Future<void> updateForegroundServiceText(String text) async {
+  if (!Platform.isAndroid) return;
+  try {
+    if (await FlutterForegroundTask.isRunningService) {
+      await FlutterForegroundTask.updateService(
+        notificationTitle: 'Talos',
+        notificationText: text,
+      );
+    }
+  } catch (_) {
+    // Notification updates are best effort and must never affect downloads.
+  }
+}
+
 Future<void> ensureForegroundService({required String text}) async {
   if (!Platform.isAndroid) return;
   final running = await FlutterForegroundTask.isRunningService;

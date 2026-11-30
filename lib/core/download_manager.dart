@@ -341,7 +341,10 @@ class DownloadManager extends ChangeNotifier {
 
   /// Progress events can arrive many times per second. Coalesce them so the
   /// whole widget tree is not rebuilt on every line of yt-dlp output.
-  void _notifyProgress() {
+  void _notifyProgress({String? notificationText}) {
+    if (notificationText != null) {
+      unawaited(updateForegroundServiceText(notificationText));
+    }
     final now = DateTime.now();
     final elapsed = _lastProgressNotify == null
         ? 1000
@@ -699,7 +702,11 @@ class DownloadManager extends ChangeNotifier {
           task.outputPaths.add(event.outputPath!);
         }
       }
-      _notifyProgress();
+      final percent = (task.progress * 100).round();
+      final speed = task.speedBytesPerSecond == null
+          ? ''
+          : ' · ${task.speedBytesPerSecond!.round()} B/s';
+      _notifyProgress(notificationText: '${task.title} · $percent%$speed');
     });
 
     final outcome = await session.outcome;

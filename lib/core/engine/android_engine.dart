@@ -43,7 +43,11 @@ class AndroidEngine implements TalosEngine {
   @override
   Future<void> ensureReady({void Function(String phase, double fraction)? onPhase, bool force = false, String channel = 'stable'}) async {
     onPhase?.call('verify', 1);
-    final ready = await _method.invokeMethod<bool>('setup') ?? false;
+    var ready = await _method.invokeMethod<bool>('setup') ?? false;
+    if (!ready) {
+      // A transient Python start failure can be recovered by a second call.
+      ready = await _method.invokeMethod<bool>('setup') ?? false;
+    }
     if (!ready) {
       throw PlatformException(code: 'engine_setup_failed', message: 'Engine failed to initialize');
     }
