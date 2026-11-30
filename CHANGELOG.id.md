@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.55.0
+
+Pass keandalan native untuk fitur yang sudah ada. Tidak ada fitur baru.
+
+### Peningkatan
+
+- **Notifikasi foreground.** Notifikasi unduhan kini menampilkan judul, persentase, dan kecepatan, diperbarui secara terbatasi bersama progres.
+- **Pemulihan engine.** Setup Android mencoba sekali lagi jika inisialisasi Python gagal sesaat.
+- **113 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.55.0-windows-x64.zip`. Linux: `Talos-v0.55.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.54.0
 
 Update power-user yang menambahkan format ekspor dan operasi file massal.
