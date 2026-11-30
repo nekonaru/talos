@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.57.0
+
+A data consistency pass for existing features.
+
+### Improvements
+
+- **Backup summary.** Before copying a backup, the dialog shows how many history rows, links, presets, commands and queued items are included.
+- **Retention preview.** The history retention setting shows how many rows would be removed for the chosen period.
+- **115 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.57.0-windows-x64.zip`. Linux: `Talos-v0.57.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.56.0
 
 A performance and data consistency pass for existing features.
