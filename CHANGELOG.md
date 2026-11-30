@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.55.0
+
+A native reliability pass for existing features. No new features.
+
+### Improvements
+
+- **Foreground notification.** The download notification now shows title, percentage and speed, throttled with progress updates.
+- **Engine recovery.** Android setup retries once when the first Python initialization fails transiently.
+- **113 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.55.0-windows-x64.zip`. Linux: `Talos-v0.55.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.54.0
 
 A power-user update adding export formats and batch file operations.
