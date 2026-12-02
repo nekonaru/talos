@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.58.0
+
+Update fondasi desain untuk layar dan komponen yang sudah ada.
+
+### Peningkatan
+
+- **Token desain.** Menambahkan token elevasi, opasitas, dan fokus di samping spacing, radius, serta warna status yang sudah ada.
+- **Aksesibilitas.** Chip status Beranda dan chip tag tautan tersimpan kini punya label Semantics eksplisit.
+- **Isolasi repaint.** Sparkline kecepatan langsung dibungkus RepaintBoundary agar pembaruan progres cepat tidak menggambar ulang widget lain.
+
+### Verifikasi
+
+- Analyzer bersih, seluruh tes lulus, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.58.0-windows-x64.zip`. Linux: `Talos-v0.58.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.57.0
 
 Pass konsistensi data untuk fitur yang sudah ada.
