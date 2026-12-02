@@ -20,6 +20,31 @@ abstract final class TalosRadius {
   static const double sheet = 16;
 }
 
+abstract final class TalosElevation {
+  static const List<BoxShadow> none = [];
+  static const List<BoxShadow> low = [
+    BoxShadow(color: Color(0x14000000), blurRadius: 4, offset: Offset(0, 1)),
+  ];
+  static const List<BoxShadow> medium = [
+    BoxShadow(color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 4)),
+  ];
+  static const List<BoxShadow> high = [
+    BoxShadow(color: Color(0x29000000), blurRadius: 24, offset: Offset(0, 8)),
+  ];
+}
+
+abstract final class TalosOpacity {
+  static const double disabled = 0.38;
+  static const double secondary = 0.7;
+  static const double hover = 0.08;
+  static const double focus = 0.12;
+}
+
+abstract final class TalosFocus {
+  static const double width = 2;
+  static const double radius = 4;
+}
+
 abstract final class TalosStatusColors {
   static const Color success = Color(0xFF2E7D32);
   static const Color warning = Color(0xFFB26A00);
