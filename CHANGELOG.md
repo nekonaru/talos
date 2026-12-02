@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.58.0
+
+A design foundation update for existing screens and components.
+
+### Improvements
+
+- **Design tokens.** Added shared elevation, opacity and focus tokens alongside existing spacing, radius and status colors.
+- **Accessibility.** Home status chips and saved link tag chips now carry explicit Semantics labels.
+- **Repaint isolation.** The live speed sparkline is wrapped in a RepaintBoundary so frequent progress updates do not repaint unrelated widgets.
+
+### Verification
+
+- Analyzer clean, all tests passing and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.58.0-windows-x64.zip`. Linux: `Talos-v0.58.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.57.0
 
 A data consistency pass for existing features.

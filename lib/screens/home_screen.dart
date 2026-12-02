@@ -426,12 +426,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       spacing: 8,
                       children: [
                         if (_onWifi != null)
-                          Chip(
-                            avatar: Icon(
-                              _onWifi! ? Icons.wifi : Icons.signal_cellular_alt,
-                              size: 16,
+                          Semantics(
+                            label: _onWifi! ? l.statusWifi : l.statusCellular,
+                            child: Chip(
+                              avatar: Icon(
+                                _onWifi! ? Icons.wifi : Icons.signal_cellular_alt,
+                                size: 16,
+                              ),
+                              label: Text(_onWifi! ? l.statusWifi : l.statusCellular),
                             ),
-                            label: Text(_onWifi! ? l.statusWifi : l.statusCellular),
                           ),
                         if (_isCharging != null && _isCharging!)
                           Chip(
@@ -677,7 +680,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               if (link.tag.isNotEmpty) link.tag,
                           })
                             FilterChip(
-                              label: Text(tag),
+                              label: Semantics(label: 'Tag: $tag', child: Text(tag)),
                               selected: _savedTagFilter == tag,
                               onSelected: (selected) => setState(
                                 () => _savedTagFilter = selected ? tag : '',

@@ -15,7 +15,8 @@ class SpeedSparkline extends StatelessWidget {
     final theme = Theme.of(context);
     final max = samples.reduce((a, b) => a > b ? a : b);
     if (max <= 0) return const SizedBox.shrink();
-    return Semantics(
+    return RepaintBoundary(
+      child: Semantics(
       label: formatSpeed(samples.last),
       child: SizedBox(
         width: 64,
@@ -27,6 +28,7 @@ class SpeedSparkline extends StatelessWidget {
             color: theme.colorScheme.primary,
           ),
         ),
+      ),
       ),
     );
   }
