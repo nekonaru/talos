@@ -67,6 +67,7 @@
   "backupImported": "Cadangan dipulihkan",
   "backupInvalid": "Ini bukan cadangan Talos yang valid",
   "backupFailed": "Gagal membuat cadangan",
+  "quickJump": "Lompat cepat",
   "retentionPreview": "{count} baris lama akan dihapus",
   "@retentionPreview": {
     "placeholders": {

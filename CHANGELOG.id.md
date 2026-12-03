@@ -5,6 +5,23 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.59.0
+
+Update UI/UX untuk alur layar pengaturan yang sudah ada.
+
+### Fitur baru
+
+- **Lompat cepat.** Pengaturan kini punya pintasan bagian untuk engine, jaringan, tampilan, dan cadangan, membuka layar yang sama dengan posisi gulir di bagian terpilih.
+
+### Peningkatan
+
+- **Scroll controller.** Pengaturan kini memiliki dan membuang controller sendiri untuk navigasi bagian yang deterministik.
+- **115 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.59.0-windows-x64.zip`. Linux: `Talos-v0.59.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.58.0
 
 Update fondasi desain untuk layar dan komponen yang sudah ada.

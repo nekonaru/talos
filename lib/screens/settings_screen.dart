@@ -27,8 +27,21 @@ import 'commands_screen.dart';
 import 'cookie_generator_screen.dart';
 import 'error_message.dart';
 
+final class SettingsSections {
+  static final engine = GlobalKey();
+  static final downloads = GlobalKey();
+  static final format = GlobalKey();
+  static final network = GlobalKey();
+  static final appearance = GlobalKey();
+  static final backup = GlobalKey();
+  static final about = GlobalKey();
+}
+
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.initialSection});
+
+  /// Optional section key to scroll to on first frame.
+  final GlobalKey? initialSection;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -40,11 +53,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _engineReady = false;
   bool _updating = false;
   double _updateFraction = 0;
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshEngine());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _refreshEngine();
+      final context = widget.initialSection?.currentContext;
+      if (context != null) {
+        Scrollable.ensureVisible(
+          context,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _refreshEngine() async {
@@ -579,9 +609,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l.settings)),
       body: ListView(
+        controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          SectionLabel(l.engine),
+          SectionLabel(l.quickJump),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final entry in <(String, GlobalKey)>[
+                (l.engine, SettingsSections.engine),
+                (l.network, SettingsSections.network),
+                (l.appearance, SettingsSections.appearance),
+                (l.backupRestore, SettingsSections.backup),
+              ])
+                ActionChip(
+                  label: Text(entry.$1),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SettingsScreen(initialSection: entry.$2),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          KeyedSubtree(key: SettingsSections.engine, child: SectionLabel(l.engine)),
           Card(
             child: Column(
               children: [
@@ -618,7 +670,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          SectionLabel(l.downloadsSection),
+          KeyedSubtree(key: SettingsSections.downloads, child: SectionLabel(l.downloadsSection)),
           Card(
             child: Column(
               children: [
@@ -1034,7 +1086,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          SectionLabel(l.formatSection),
+          KeyedSubtree(key: SettingsSections.format, child: SectionLabel(l.formatSection)),
           Card(
             child: Column(
               children: [
@@ -1197,7 +1249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          SectionLabel(l.network),
+          KeyedSubtree(key: SettingsSections.network, child: SectionLabel(l.network)),
           Card(
             child: Column(
               children: [
@@ -1334,7 +1386,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CookieGeneratorScreen())),
               ),
             ),
-          SectionLabel(l.appearance),
+          KeyedSubtree(key: SettingsSections.appearance, child: SectionLabel(l.appearance)),
           Card(
             child: Column(
               children: [
@@ -1394,7 +1446,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CommandsScreen())),
             ),
           ),
-          SectionLabel(l.about),
+          KeyedSubtree(key: SettingsSections.about, child: SectionLabel(l.about)),
           Card(
             child: Column(
               children: [
@@ -1452,7 +1504,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ],
-          SectionLabel(l.backupRestore),
+          KeyedSubtree(key: SettingsSections.backup, child: SectionLabel(l.backupRestore)),
           Card(
             child: Column(
               children: [
