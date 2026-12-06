@@ -7,11 +7,16 @@ import 'package:path_provider/path_provider.dart';
 import 'app.dart';
 import 'core/background_service.dart';
 import 'core/download_manager.dart';
+import 'screens/shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   initForegroundTask();
   final manager = await DownloadManager.create(restoreQueue: true);
+  registerTalosNotificationActions((action) async {
+    if (action == 'open_downloads') talosTabRequest.value = 1;
+    if (action == 'pause_queue') await manager.setQueuePaused(true);
+  });
   unawaited(_maybeAutoUpdateEngine(manager));
   // Permissions are requested by the app after the first frame settles.
   runApp(TalosApp(manager: manager));
