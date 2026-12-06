@@ -5,6 +5,21 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.61.0
+
+Penyempurnaan animasi dan feedback pada navigasi, pengaturan, dan insight.
+
+### Peningkatan
+
+- **Haptic bersama.** Navigasi, aksi tugas, dan sakelar pengaturan kini memakai satu helper feedback yang mengikuti pengaturan.
+- **Pratinjau haptic.** Sakelar haptic memberi satu ketukan konfirmasi saat diaktifkan.
+- **Kurangi gerak.** Lompat cepat pengaturan dan bilah insight kini mengikuti pengaturan sistem untuk mengurangi animasi.
+- **115 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.61.0-windows-x64.zip`. Linux: `Talos-v0.61.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.60.0
 
 Pass optimasi untuk layar unduhan yang sudah ada.
