@@ -3,8 +3,8 @@ class TalosInfo {
   const TalosInfo._();
 
   static const String appName = 'Talos';
-  static const String appVersion = '0.59.0';
-  static const String buildNumber = '60';
+  static const String appVersion = '0.60.0';
+  static const String buildNumber = '61';
   static const String tagline = 'Video and audio downloader';
   static const String sourceUrl = 'https://github.com/nekonaru/talos';
   static const String issuesUrl = 'https://github.com/nekonaru/talos/issues';
