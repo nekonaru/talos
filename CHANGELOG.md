@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.60.0
+
+An optimization pass for the existing download screens.
+
+### Improvements
+
+- **Repaint isolation.** Task cards and the live speed sparkline are wrapped in RepaintBoundaries.
+- **Thumbnail stability.** Network thumbnails use gapless playback while new images load.
+- **115 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.60.0-windows-x64.zip`. Linux: `Talos-v0.60.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.59.0
 
 A UI/UX flow update for the existing settings screen.
