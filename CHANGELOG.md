@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.62.0
+
+Notification actions, keyboard tab shortcuts, and calmer progress updates.
+
+### Improvements
+
+- **Notification button.** The ongoing Android notification gains a Pause action that pauses starting new downloads.
+- **Notification tap.** Tapping the notification opens the Downloads tab.
+- **Tab shortcuts.** Ctrl or Cmd with 1 to 4 switches tabs on desktop.
+- **Throttled updates.** Foreground notification text updates at most once every 500 ms.
+- **115 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.62.0-windows-x64.zip`. Linux: `Talos-v0.62.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.61.0
 
 Motion and feedback polish across navigation, settings and insights.

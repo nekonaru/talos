@@ -5,6 +5,22 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.62.0
+
+Aksi notifikasi, pintasan keyboard untuk tab, dan pembaruan progres yang lebih tenang.
+
+### Peningkatan
+
+- **Tombol notifikasi.** Notifikasi Android yang berjalan kini punya aksi Jeda yang menghentikan unduhan baru mulai.
+- **Ketukan notifikasi.** Mengetuk notifikasi membuka tab Unduhan.
+- **Pintasan tab.** Ctrl atau Cmd dengan 1 sampai 4 berpindah tab di desktop.
+- **Pembaruan terbatas.** Teks notifikasi foreground diperbarui paling banyak sekali setiap 500 ms.
+- **115 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.62.0-windows-x64.zip`. Linux: `Talos-v0.62.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.61.0
 
 Penyempurnaan animasi dan feedback pada navigasi, pengaturan, dan insight.
