@@ -4,6 +4,8 @@ import 'downloads_screen.dart';
 import 'home_screen.dart';
 import 'insights_screen.dart';
 import 'settings_screen.dart';
+import '../app_scope.dart';
+import '../core/motion.dart';
 import '../gen/app_localizations.dart';
 
 class TalosShell extends StatefulWidget {
@@ -23,13 +25,19 @@ class _TalosShellState extends State<TalosShell> {
     // children must not be recreated each time.
     _pages = [
       const HomeScreen(),
-      DownloadsScreen(onGoHome: () => setState(() => _index = 0)),
+      DownloadsScreen(onGoHome: () => _select(0)),
       const InsightsScreen(),
       const SettingsScreen(),
     ];
   }
 
   late final List<Widget> _pages;
+
+  void _select(int index) {
+    if (!mounted) return;
+    feedbackTap(TalosScope.read(context).settings.value.hapticsEnabled);
+    setState(() => _index = index);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +58,7 @@ class _TalosShellState extends State<TalosShell> {
           children: [
             NavigationRail(
               selectedIndex: _index,
-              onDestinationSelected: (i) => setState(() => _index = i),
+              onDestinationSelected: _select,
               labelType: NavigationRailLabelType.all,
               destinations: [
                 NavigationRailDestination(icon: const Icon(Icons.travel_explore_outlined), selectedIcon: const Icon(Icons.travel_explore), label: Text(l.home)),
@@ -70,7 +78,7 @@ class _TalosShellState extends State<TalosShell> {
       body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: _select,
         destinations: destinations,
       ),
     );

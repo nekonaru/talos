@@ -5,6 +5,7 @@ import '../app_scope.dart';
 import '../core/format.dart';
 import '../core/insights.dart';
 import '../core/history_store.dart';
+import '../core/motion.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
 import '../widgets/section_label.dart';
@@ -401,8 +402,8 @@ class _ActivityBars extends StatelessWidget {
                       height: 80,
                       alignment: Alignment.bottomCenter,
                       child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 320),
-                        curve: Curves.easeOutCubic,
+                        duration: motionEnabled(context) ? TalosMotion.standard : Duration.zero,
+                        curve: TalosMotion.standardCurve,
                         width: double.infinity,
                         height: days[i] == 0 ? 4 : (24 + 56 * (days[i] / max)).toDouble(),
                         decoration: BoxDecoration(

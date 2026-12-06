@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Motion constants for Talos. Personality: Premium with a Corporate base.
 /// Reduced motion is honored everywhere through [motionEnabled].
@@ -26,4 +29,17 @@ Duration staggerDelay(BuildContext context, int index) {
       ? index
       : TalosMotion.maxStaggerItems - 1;
   return TalosMotion.staggerStep * capped;
+}
+
+/// A short tick for navigation and switches. The error handler keeps widget
+/// tests quiet when no platform channel is attached.
+void feedbackTap(bool enabled) {
+  if (!enabled) return;
+  unawaited(HapticFeedback.selectionClick().then((_) {}, onError: (Object _) {}));
+}
+
+/// A stronger tick for consequential actions such as cancel and retry.
+void feedbackImpact(bool enabled) {
+  if (!enabled) return;
+  unawaited(HapticFeedback.mediumImpact().then((_) {}, onError: (Object _) {}));
 }
