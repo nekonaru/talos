@@ -14,13 +14,14 @@ import '../app_scope.dart';
 import '../core/app_info.dart';
 import '../core/history_store.dart';
 import '../core/backup.dart';
+import '../core/motion.dart';
 import '../core/command_template_store.dart';
 import '../core/queue_store.dart';
 import '../core/settings_store.dart';
 import '../core/storage_cleanup.dart';
 import '../core/storage_bridge.dart';
 import '../core/update_checker.dart';
-import '../core/theme.dart';
+import '../core/theme.dart' hide TalosMotion;
 import '../gen/app_localizations.dart';
 import 'about_screen.dart';
 import 'commands_screen.dart';
@@ -60,12 +61,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshEngine();
-      final context = widget.initialSection?.currentContext;
-      if (context != null) {
+      final target = widget.initialSection?.currentContext;
+      if (target != null) {
         Scrollable.ensureVisible(
-          context,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
+          target,
+          duration: motionEnabled(context) ? TalosMotion.standard : Duration.zero,
+          curve: TalosMotion.enterCurve,
         );
       }
     });
@@ -783,7 +784,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   secondary: const Icon(Icons.vibration_outlined),
                   title: Text(l.hapticsEnabled),
                   value: settings.hapticsEnabled,
-                  onChanged: (value) => manager.settings.mutate((s) => s.copyWith(hapticsEnabled: value)),
+                  onChanged: (value) {
+                    manager.settings.mutate((s) => s.copyWith(hapticsEnabled: value));
+                    if (value) feedbackTap(true);
+                  },
                 ),
                 ListTile(
                   leading: const Icon(Icons.sd_storage_outlined),

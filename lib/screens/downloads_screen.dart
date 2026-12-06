@@ -500,13 +500,6 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     }
   }
 
-  void _haptic(BuildContext context) {
-    final manager = TalosScope.read(context);
-    if (manager.settings.value.hapticsEnabled) {
-      HapticFeedback.mediumImpact();
-    }
-  }
-
   Future<void> _showLog(BuildContext context, DownloadTask task) async {
     final l = AppLocalizations.of(context)!;
     final log = task.log;
@@ -820,11 +813,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                         compact: manager.settings.value.compactCards,
                         task: task,
                         onCancel: () {
-                          _haptic(context);
+                          feedbackImpact(TalosScope.read(context).settings.value.hapticsEnabled);
                           unawaited(manager.cancel(task));
                         },
                         onRetry: () {
-                          _haptic(context);
+                          feedbackImpact(TalosScope.read(context).settings.value.hapticsEnabled);
                           unawaited(manager.retry(task));
                         },
                         onRemove: () => manager.removeTask(task),
