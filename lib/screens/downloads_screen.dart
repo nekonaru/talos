@@ -814,7 +814,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                     itemBuilder: (context, index) {
                       final task = tasks[index];
                       final delay = staggerDelay(context, index);
-                      final card = _TaskCard(
+                      final card = RepaintBoundary(
+                        child: _TaskCard(
                         dragIndex: index,
                         compact: manager.settings.value.compactCards,
                         task: task,
@@ -835,6 +836,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                             SnackBar(content: Text(l.linkCopied)),
                           );
                         },
+                        ),
                       );
                       if (!motionEnabled(context)) {
                         return KeyedSubtree(key: ValueKey(task.id), child: card);
@@ -1323,6 +1325,7 @@ class _ThumbnailLeading extends StatelessWidget {
           // Decode a 48dp thumbnail at 2x instead of the source resolution.
           cacheWidth: 96,
           cacheHeight: 96,
+          gaplessPlayback: true,
           filterQuality: FilterQuality.low,
           errorBuilder: (_, _, _) => icon,
         ),
