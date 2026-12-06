@@ -61,6 +61,7 @@
   "backupImported": "Backup restored",
   "backupInvalid": "This is not a valid Talos backup",
   "backupFailed": "Could not create the backup",
+  "quickJump": "Quick jump",
   "retentionPreview": "{count} older row(s) would be removed",
   "@retentionPreview": {
     "placeholders": {
