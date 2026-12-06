@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
@@ -20,6 +21,25 @@ class _TalosTaskHandler extends TaskHandler {
 
   @override
   Future<void> onDestroy(DateTime timestamp, bool isTimeout) async {}
+
+  @override
+  void onNotificationPressed() {
+    FlutterForegroundTask.sendDataToMain('open_downloads');
+  }
+
+  @override
+  void onNotificationButtonPressed(String id) {
+    FlutterForegroundTask.sendDataToMain(id);
+  }
+}
+
+/// Receives taps from the foreground service notification. Payload values:
+/// `open_downloads` opens the Downloads tab; `pause_queue` pauses starting
+/// new downloads. Wired in main() with the app manager.
+void registerTalosNotificationActions(Future<void> Function(String action) handler) {
+  FlutterForegroundTask.addTaskDataCallback((data) {
+    if (data is String) unawaited(handler(data));
+  });
 }
 
 void initForegroundTask() {
@@ -57,13 +77,27 @@ Future<void> requestTalosNotificationPermission() async {
 
 /// Updates the notification text without starting the service. Used for
 /// throttled progress updates while a download runs.
+List<NotificationButton> _talosNotificationButtons() => const [
+      NotificationButton(id: 'pause_queue', text: 'Pause'),
+    ];
+
+int? _lastTextUpdateMs;
+
+/// Updates the notification text without starting the service. Used for
+/// throttled progress updates while a download runs. At most one update is
+/// pushed per 500 ms, so progress bursts cannot flood the system.
 Future<void> updateForegroundServiceText(String text) async {
   if (!Platform.isAndroid) return;
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final last = _lastTextUpdateMs;
+  if (last != null && now - last < 500) return;
+  _lastTextUpdateMs = now;
   try {
     if (await FlutterForegroundTask.isRunningService) {
       await FlutterForegroundTask.updateService(
         notificationTitle: 'Talos',
         notificationText: text,
+        notificationButtons: _talosNotificationButtons(),
       );
     }
   } catch (_) {
@@ -78,6 +112,7 @@ Future<void> ensureForegroundService({required String text}) async {
     await FlutterForegroundTask.updateService(
       notificationTitle: 'Talos',
       notificationText: text,
+      notificationButtons: _talosNotificationButtons(),
     );
     return;
   }
@@ -86,6 +121,7 @@ Future<void> ensureForegroundService({required String text}) async {
       serviceId: 256,
       notificationTitle: 'Talos',
       notificationText: text,
+      notificationButtons: _talosNotificationButtons(),
       callback: talosForegroundCallback,
     );
   } catch (_) {
