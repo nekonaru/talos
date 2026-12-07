@@ -36,7 +36,11 @@ class _TalosShellState extends State<TalosShell> {
 
   void _applyTabRequest() {
     final requested = talosTabRequest.value;
-    if (requested == null || !mounted || requested == _index) return;
+    if (requested == null || !mounted) return;
+    // Consume the request so the same tab can be requested again later: a
+    // ValueNotifier does not notify when the value is unchanged.
+    talosTabRequest.value = null;
+    if (requested == _index) return;
     setState(() => _index = requested);
   }
 

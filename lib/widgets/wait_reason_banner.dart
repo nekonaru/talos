@@ -18,9 +18,10 @@ class WaitReasonBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // No explicit label: the message Text and the action button already
+    // expose their own semantics, and a label here would repeat the message.
     return Semantics(
       container: true,
-      label: message,
       child: Card(
         color: theme.colorScheme.surfaceContainerHighest,
         child: Padding(

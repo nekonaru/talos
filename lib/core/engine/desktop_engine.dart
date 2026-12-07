@@ -15,6 +15,25 @@ import 'engine.dart';
 import 'models.dart';
 import 'progress_parser.dart';
 
+/// Stops a child process together with its own children. yt-dlp spawns
+/// ffmpeg for merging and extraction, and killing only the parent leaves
+/// ffmpeg holding the output files open. On Windows taskkill walks the tree;
+/// elsewhere the direct kill is all Dart can signal.
+Future<void> killProcessTree(Process process) async {
+  if (Platform.isWindows) {
+    try {
+      final result = await Process.run(
+        'taskkill',
+        ['/T', '/F', '/PID', '${process.pid}'],
+      );
+      if (result.exitCode == 0) return;
+    } catch (_) {
+      // Fall back to the direct kill below.
+    }
+  }
+  process.kill();
+}
+
 /// Runs yt-dlp as an external process on desktop platforms.
 ///
 /// The engine binary is either detected on PATH or managed by the app:
@@ -113,10 +132,18 @@ class DesktopEngine implements TalosEngine {
     final process = await Process.start(binary, args);
     final timer = Timer(timeout, () => process.kill());
     try {
-      final out = await process.stdout.transform(utf8.decoder).join();
-      final err = await process.stderr.transform(utf8.decoder).join();
+      // Drain both pipes at once: waiting for stdout first can deadlock when
+      // the child fills the stderr buffer meanwhile.
+      final output = await Future.wait([
+        process.stdout.transform(utf8.decoder).join(),
+        process.stderr.transform(utf8.decoder).join(),
+      ]);
       final code = await process.exitCode;
-      return ProcessResult(process.pid, code, out, err);
+      return ProcessResult(process.pid, code, output[0], output[1]);
+    } catch (_) {
+      // A decode error must not leave the child running.
+      process.kill();
+      rethrow;
     } finally {
       timer.cancel();
     }
@@ -159,9 +186,16 @@ class DesktopEngine implements TalosEngine {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw HttpException('Download failed with status ${response.statusCode}', uri: Uri.parse(url));
       }
-      final sink = StringBuffer();
-      await response.transform(utf8.decoder).forEach(sink.write);
-      return sink.toString();
+      // Small metadata only: time each chunk and cap the total size so a
+      // stalled or hostile server cannot hang startup or exhaust memory.
+      final bytes = <int>[];
+      await for (final chunk in response.timeout(const Duration(seconds: 30))) {
+        bytes.addAll(chunk);
+        if (bytes.length > 5 * 1024 * 1024) {
+          throw HttpException('Response too large', uri: Uri.parse(url));
+        }
+      }
+      return utf8.decode(bytes);
     } finally {
       client.close();
     }
@@ -238,7 +272,13 @@ class DesktopEngine implements TalosEngine {
           (file) => file.isFile && file.name.split('/').last == extractBinaryName,
           orElse: () => throw StateError('Engine archive missing $extractBinaryName'),
         );
-        await target.writeAsBytes(entry.content as List<int>);
+        // Stream the entry to disk instead of materializing the whole binary.
+        final output = OutputFileStream(target.path);
+        try {
+          entry.writeContent(output);
+        } finally {
+          await output.close();
+        }
       } else {
         // File.rename does not overwrite an existing file on Windows, so an
         // "Update Engine" run would always fail with a FileSystemException.
@@ -254,10 +294,26 @@ class DesktopEngine implements TalosEngine {
     }
   }
 
+  Future<void>? _ensuring;
+
   /// Ensures a managed yt-dlp binary is present. [force] re-downloads even when
   /// a working engine is already present (desktop only).
+  ///
+  /// Concurrent callers share one run: two parallel setups would write the
+  /// same temp files and could publish a partial binary.
   @override
-  Future<void> ensureReady({void Function(String phase, double fraction)? onPhase, bool force = false, String channel = 'stable'}) async {
+  Future<void> ensureReady({void Function(String phase, double fraction)? onPhase, bool force = false, String channel = 'stable'}) {
+    final inFlight = _ensuring;
+    if (inFlight != null) return inFlight;
+    final run = _ensureReady(force: force, onPhase: onPhase, channel: channel);
+    _ensuring = run;
+    run.whenComplete(() {
+      if (identical(_ensuring, run)) _ensuring = null;
+    }).catchError((Object _) {});
+    return run;
+  }
+
+  Future<void> _ensureReady({void Function(String phase, double fraction)? onPhase, bool force = false, String channel = 'stable'}) async {
     if (!force) {
       final path = await ytdlpPath();
       if (path != null && await _versionOf(path) != null) {
@@ -397,7 +453,7 @@ class DesktopEngine implements TalosEngine {
     void killProcess() {
       if (killed) return;
       killed = true;
-      process.kill();
+      unawaited(killProcessTree(process));
     }
     // StreamController.onCancel fires when the UI cancels its subscription,
     // which is the only signal available through the Stream<String> interface.
@@ -505,7 +561,8 @@ class _DesktopDownloadSession implements TalosDownloadSession {
         _finish(SessionOutcome(error: detail, outputPath: _lastOutputPath));
       }
     } catch (error) {
-      _process?.kill();
+      final process = _process;
+      if (process != null) await killProcessTree(process);
       _finish(SessionOutcome(error: 'Download failed: $error', outputPath: _lastOutputPath));
     } finally {
       if (!_outcomeCompleter.isCompleted) {
@@ -531,7 +588,8 @@ class _DesktopDownloadSession implements TalosDownloadSession {
   @override
   Future<void> cancel() async {
     _cancelled = true;
-    _process?.kill();
+    final process = _process;
+    if (process != null) await killProcessTree(process);
   }
 }
 

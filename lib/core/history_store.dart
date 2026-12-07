@@ -110,54 +110,98 @@ String formatSizeForHtml(int bytes) {
   return '${value.toStringAsFixed(unit == 0 ? 0 : 1)} ${units[unit]}';
 }
 
-/// Parses a CSV produced by [HistoryStore.exportCsv]. Malformed rows are
-/// skipped so one bad line cannot discard the whole import.
-List<HistoryEntry> historyFromCsv(String csv) {
-  List<String> splitLine(String line) {
-    final result = <String>[];
-    final buffer = StringBuffer();
-    var quoted = false;
-    for (var i = 0; i < line.length; i++) {
-      final char = line[i];
+/// Splits a CSV document into records. Quoted cells may contain commas,
+/// doubled quotes and line breaks, which are kept as data.
+List<List<String>> parseCsvRecords(String csv) {
+  final records = <List<String>>[];
+  var cells = <String>[];
+  final buffer = StringBuffer();
+  var quoted = false;
+  var i = 0;
+  while (i < csv.length) {
+    final char = csv[i];
+    if (quoted) {
       if (char == '"') {
-        if (quoted && i + 1 < line.length && line[i + 1] == '"') {
+        if (i + 1 < csv.length && csv[i + 1] == '"') {
           buffer.write('"');
-          i++;
-        } else {
-          quoted = !quoted;
+          i += 2;
+          continue;
         }
-      } else if (char == ',' && !quoted) {
-        result.add(buffer.toString());
-        buffer.clear();
+        quoted = false;
       } else {
         buffer.write(char);
       }
+      i++;
+      continue;
     }
-    result.add(buffer.toString());
-    return result;
+    if (char == '"') {
+      quoted = true;
+    } else if (char == ',') {
+      cells.add(buffer.toString());
+      buffer.clear();
+    } else if (char == '\n' || char == '\r') {
+      if (char == '\r' && i + 1 < csv.length && csv[i + 1] == '\n') i++;
+      cells.add(buffer.toString());
+      buffer.clear();
+      records.add(cells);
+      cells = <String>[];
+    } else {
+      buffer.write(char);
+    }
+    i++;
+  }
+  if (buffer.isNotEmpty || cells.isNotEmpty) {
+    cells.add(buffer.toString());
+    records.add(cells);
+  }
+  return records;
+}
+
+/// Parses a CSV produced by [HistoryStore.exportCsv], or any CSV with the
+/// same columns in any order. A header row is detected by name; without one
+/// the exported column order is assumed. Rows missing a title and a URL are
+/// skipped, and every imported row gets its own generated id.
+List<HistoryEntry> historyFromCsv(String csv) {
+  final records = parseCsvRecords(csv.replaceFirst('\uFEFF', ''))
+      .where((row) => row.any((cell) => cell.trim().isNotEmpty))
+      .toList();
+  if (records.isEmpty) return const [];
+
+  final header = records.first.map((cell) => cell.trim().toLowerCase()).toList();
+  final hasHeader = header.contains('title') && header.contains('url');
+  int column(String name, int fallback) {
+    if (!hasHeader) return fallback;
+    final index = header.indexOf(name);
+    return index;
   }
 
-  final lines = csv
-      .replaceFirst('\uFEFF', '')
-      .split(RegExp(r'\r?\n'))
-      .where((line) => line.trim().isNotEmpty)
-      .toList();
-  if (lines.isEmpty) return const [];
-  lines.removeAt(0); // header
+  final titleAt = column('title', 0);
+  final urlAt = column('url', 1);
+  final kindAt = column('kind', 2);
+  final pathAt = column('filepath', 3);
+  final sizeAt = column('sizebytes', 4);
+  final dateAt = column('datems', 5);
+  final favoriteAt = column('favorite', 6);
+
+  final base = DateTime.now().microsecondsSinceEpoch.toRadixString(16);
+  final rows = hasHeader ? records.skip(1) : records;
   final result = <HistoryEntry>[];
-  for (final line in lines) {
-    final cells = splitLine(line);
-    if (cells.length < 7) continue;
+  var index = 0;
+  for (final cells in rows) {
+    String cell(int at) => at >= 0 && at < cells.length ? cells[at] : '';
     try {
+      final title = cell(titleAt).trim();
+      final url = cell(urlAt).trim();
+      if (title.isEmpty && url.isEmpty) continue;
       result.add(HistoryEntry(
-        id: cells[0].isEmpty ? DateTime.now().microsecondsSinceEpoch.toRadixString(16) : cells[0],
-        title: cells[0],
-        url: cells[1],
-        kind: cells[2] == 'audio' ? HistoryKind.audio : HistoryKind.video,
-        filePath: cells[3],
-        sizeBytes: int.tryParse(cells[4]),
-        dateMs: int.tryParse(cells[5]) ?? 0,
-        favorite: cells.length > 6 && cells[6] == '1',
+        id: '$base-${index++}',
+        title: title.isEmpty ? url : title,
+        url: url,
+        kind: cell(kindAt) == 'audio' ? HistoryKind.audio : HistoryKind.video,
+        filePath: cell(pathAt),
+        sizeBytes: int.tryParse(cell(sizeAt)),
+        dateMs: int.tryParse(cell(dateAt)) ?? 0,
+        favorite: cell(favoriteAt) == '1',
       ));
     } catch (_) {
       // Skip one malformed row.
@@ -177,9 +221,11 @@ List<({String folder, int count, int bytes})> folderBreakdown(
       entry.filePath.lastIndexOf(Platform.pathSeparator),
       entry.filePath.lastIndexOf('/'),
     );
-    final folder = separator > 0
-        ? entry.filePath.substring(0, separator)
-        : entry.filePath;
+    // Keep the root separator for root-level files, and group paths without
+    // any folder part as unknown instead of one bucket per file.
+    final folder = separator >= 0
+        ? entry.filePath.substring(0, separator == 0 ? 1 : separator)
+        : '';
     final current = groups[folder] ?? (count: 0, bytes: 0);
     groups[folder] = (
       count: current.count + 1,
@@ -207,9 +253,11 @@ List<HistoryEntry> duplicateHistoryEntries(
   final seen = <String>{};
   final duplicates = <HistoryEntry>[];
   for (final entry in sorted) {
+    // The same URL can legitimately produce both a video and an audio file,
+    // so the kind is part of the identity.
     final key = entry.url.isNotEmpty
-        ? 'url:${entry.url}'
-        : 'title:${entry.title.toLowerCase()}';
+        ? 'url:${entry.url.trim()}|${entry.kind.name}'
+        : 'title:${entry.title.trim().toLowerCase()}';
     if (!seen.add(key)) duplicates.add(entry);
   }
   return duplicates;
@@ -403,7 +451,6 @@ class HistoryStore extends ChangeNotifier {
     try {
       await _file.parent.create(recursive: true);
       await writeFileAtomic(_file, const JsonEncoder.withIndent('  ').convert([for (final e in _entries) e.toJson()]));
-      await restrictFileToOwner(_file);
     } catch (_) {
       // Non-fatal: history just will not survive a restart.
     }

@@ -22,10 +22,18 @@ class AndroidEngine implements TalosEngine {
   static const _method = MethodChannel('id.nekonaru.talos/engine');
   late final Stream<Map<String, dynamic>> _events;
 
+  /// Invokes a native engine method with a hard timeout, so a wedged Python
+  /// call can never hang the UI or the queue.
+  static Future<T?> _invoke<T>(String method, [Map<String, dynamic>? arguments]) {
+    return _method
+        .invokeMethod<T>(method, arguments)
+        .timeout(const Duration(seconds: 120));
+  }
+
   @override
   Future<EngineStatus> status() async {
     try {
-      final raw = await _method.invokeMethod<Map>('status');
+      final raw = await _invoke<Map>('status');
       final map = raw?.cast<String, dynamic>() ?? {};
       return EngineStatus(
         ready: map['ready'] == true,
@@ -37,16 +45,19 @@ class AndroidEngine implements TalosEngine {
       return EngineStatus(ready: false, version: null, ffmpegPath: null, managed: true);
     } on MissingPluginException {
       return EngineStatus(ready: false, version: null, ffmpegPath: null, managed: true);
+    } on TimeoutException {
+      return EngineStatus(ready: false, version: null, ffmpegPath: null, managed: true);
     }
   }
 
   @override
   Future<void> ensureReady({void Function(String phase, double fraction)? onPhase, bool force = false, String channel = 'stable'}) async {
-    onPhase?.call('verify', 1);
-    var ready = await _method.invokeMethod<bool>('setup') ?? false;
+    onPhase?.call('setup', 0);
+    var ready = await _invoke<bool>('setup') ?? false;
     if (!ready) {
       // A transient Python start failure can be recovered by a second call.
-      ready = await _method.invokeMethod<bool>('setup') ?? false;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      ready = await _invoke<bool>('setup') ?? false;
     }
     if (!ready) {
       throw PlatformException(code: 'engine_setup_failed', message: 'Engine failed to initialize');
@@ -57,7 +68,7 @@ class AndroidEngine implements TalosEngine {
   Future<MediaProbe> probe(String url, {String proxy = ''}) async {
     final String? raw;
     try {
-      raw = await _method.invokeMethod<String>('probe', {'url': url, 'proxy': proxy});
+      raw = await _invoke<String>('probe', {'url': url, 'proxy': proxy});
     } on MissingPluginException {
       throw const FormatException('Engine is unavailable');
     }
@@ -82,7 +93,7 @@ class AndroidEngine implements TalosEngine {
 
   @override
   Stream<String> runCustomCommand(String template, String url, {String? workingDir}) async* {
-    final output = await _method.invokeMethod<String>('custom', {'template': template, 'url': url});
+    final output = await _invoke<String>('custom', {'template': template, 'url': url});
     yield output ?? '';
   }
 }
@@ -118,8 +129,16 @@ class _AndroidDownloadSession implements TalosDownloadSession {
       // The subscription itself can fail (for example when the EventChannel
       // is not registered). Keep it inside the try so the outcome always
       // completes and the sequential queue can never hang on this task.
-      _subscription = _engine._events.listen(_handleEvent);
-      await AndroidEngine._method.invokeMethod<void>('start', {
+      _subscription = _engine._events.listen(
+        _handleEvent,
+        onError: (Object error) {
+          _finish(SessionOutcome(
+            error: 'Engine event stream failed: $error',
+            outputPath: _lastOutputPath,
+          ));
+        },
+      );
+      await AndroidEngine._invoke<void>('start', {
         'taskId': _taskId,
         'args': _args,
         'merge': _merge,
@@ -135,8 +154,12 @@ class _AndroidDownloadSession implements TalosDownloadSession {
   }
 
   void _handleEvent(Map<String, dynamic> event) {
+    // A buffered or duplicate event after the terminal one must not touch
+    // the closed controllers.
+    if (_outcomeCompleter.isCompleted) return;
     if (event['taskId'] != _taskId) return;
-    switch (event['event'] as String?) {
+    final kind = event['event'];
+    switch (kind is String ? kind : null) {
       case 'line':
         final rawLine = event['line'] as String?;
         if (rawLine == null) break;
@@ -181,6 +204,12 @@ class _AndroidDownloadSession implements TalosDownloadSession {
 
   @override
   Future<void> cancel() async {
-    await AndroidEngine._method.invokeMethod<void>('cancel', {'taskId': _taskId});
+    try {
+      await AndroidEngine._invoke<void>('cancel', {'taskId': _taskId})
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      // The native side may be gone; finalizing locally below is enough.
+    }
+    _finish(SessionOutcome(error: 'cancelled', outputPath: _lastOutputPath));
   }
 }

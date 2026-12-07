@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'background_service.dart';
 import 'history_store.dart';
+import 'ids.dart';
 import 'preset_store.dart';
 import 'quiet_hours.dart';
 import 'queue_store.dart';
@@ -72,6 +73,7 @@ class DownloadTask {
 /// failed task stores a stable code rather than a hardcoded English message.
 const String kErrSafNotWritable = 'talos.err.safNotWritable';
 const String kErrSaveToDownloads = 'talos.err.saveToDownloads';
+const String kErrNoOutput = 'talos.err.noOutput';
 
 /// Sequential download queue. One task runs at a time so engine output is
 /// unambiguous and sites are not hammered with parallel requests.
@@ -186,6 +188,7 @@ class DownloadManager extends ChangeNotifier {
   Timer? _scheduleTimer;
   bool _queuePersistScheduled = false;
   DateTime? _lastProgressAt;
+  Completer<void>? _resetSignal;
 
   List<DownloadTask> get tasks => List.unmodifiable(_tasks);
   List<DownloadTask> get activeTasks =>
@@ -195,7 +198,7 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> enqueue(DownloadRequest request, {required String title, required HistoryKind kind, String? thumbnailUrl}) async {
     final task = DownloadTask(
-      id: DateTime.now().microsecondsSinceEpoch.toRadixString(16),
+      id: newLocalId(),
       title: title,
       url: request.url,
       kind: kind,
@@ -206,6 +209,16 @@ class DownloadManager extends ChangeNotifier {
     notifyListeners();
     unawaited(_persistQueue());
     unawaited(_pump());
+  }
+
+  /// Stops one engine session without ever blocking the queue on a broken
+  /// engine or plugin.
+  Future<void> _cancelSession(TalosDownloadSession session) async {
+    try {
+      await session.cancel().timeout(const Duration(seconds: 15));
+    } catch (_) {
+      // The session may already be gone.
+    }
   }
 
   Future<void> cancel(DownloadTask task) async {
@@ -231,7 +244,8 @@ class DownloadManager extends ChangeNotifier {
       task.status = TaskStatus.cancelled;
       notifyListeners();
     }
-    await _activeSession?.cancel();
+    final active = _activeSession;
+    if (active != null) await _cancelSession(active);
   }
 
   Future<void> retry(DownloadTask task) async {
@@ -271,10 +285,15 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> resetAll() async {
     _resetGeneration++;
+    // Release a run that is stuck waiting on an engine outcome.
+    final signal = _resetSignal;
+    _resetSignal = null;
+    if (signal != null && !signal.isCompleted) signal.complete();
     for (final task in _tasks) {
       task.cancelRequested = true;
     }
-    await _activeSession?.cancel();
+    final active = _activeSession;
+    if (active != null) await _cancelSession(active);
     _activeSession = null;
     _wifiRetryTimer?.cancel();
     _wifiRetryTimer = null;
@@ -406,8 +425,12 @@ class DownloadManager extends ChangeNotifier {
     _quietRetryTimer = null;
     _batteryRetryTimer?.cancel();
     _batteryRetryTimer = null;
-    _stallTimer?.cancel();
-    _stallTimer = null;
+    // The stall watchdog belongs to the running session: re-evaluating gates
+    // must not disarm it.
+    if (_activeSession == null) {
+      _stallTimer?.cancel();
+      _stallTimer = null;
+    }
     _chargingRetryTimer?.cancel();
     _chargingRetryTimer = null;
     _storageRetryTimer?.cancel();
@@ -417,8 +440,18 @@ class DownloadManager extends ChangeNotifier {
     if (!_pumping) unawaited(_pump());
   }
 
+  bool _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
+    // A late engine event must never notify a disposed listener.
+    final session = _activeSession;
+    _activeSession = null;
+    if (session != null) {
+      unawaited(session.cancel().catchError((Object _) {}));
+    }
+    unawaited(stopForegroundService());
     _progressNotifyTimer?.cancel();
     _wifiRetryTimer?.cancel();
     _quietRetryTimer?.cancel();
@@ -430,11 +463,18 @@ class DownloadManager extends ChangeNotifier {
     super.dispose();
   }
 
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    super.notifyListeners();
+  }
+
   Future<void> _pump() async {
     if (_pumping) return;
     _pumping = true;
     try {
       while (true) {
+        final loopGeneration = _resetGeneration;
         DownloadTask? next;
         for (final task in _tasks) {
           if (task.status == TaskStatus.queued) {
@@ -552,7 +592,23 @@ class DownloadManager extends ChangeNotifier {
             break;
           }
         }
-        await _run(next);
+        // A reset may have arrived while a gate probe was awaited. The task
+        // is gone by now, so do not start it.
+        if (loopGeneration != _resetGeneration) continue;
+        try {
+          await _run(next);
+        } catch (error) {
+          // One task must never wedge the pump.
+          _stallTimer?.cancel();
+          _stallTimer = null;
+          final session = _activeSession;
+          _activeSession = null;
+          if (session != null) await _cancelSession(session);
+          next.status = TaskStatus.failed;
+          next.error = 'internal: $error';
+          notifyListeners();
+          await _persistQueue();
+        }
         // Transient failures can be retried automatically. Stable storage
         // errors and explicit cancellation are never retried.
         if (next.status == TaskStatus.failed &&
@@ -576,7 +632,9 @@ class DownloadManager extends ChangeNotifier {
           // Small jitter avoids several tasks retrying at the same instant.
           final jitter = Duration(milliseconds: Random().nextInt(400));
           await Future.delayed(retryDelayBase * multiplier + jitter);
-          if (generation != _resetGeneration) break;
+          // A reset during the backoff cleared the old tasks. Re-scan instead
+          // of leaving the pump with nothing armed.
+          if (generation != _resetGeneration) continue;
         }
       }
     } finally {
@@ -597,8 +655,12 @@ class DownloadManager extends ChangeNotifier {
     unawaited(_persistQueue());
 
     if (_settings.value.downloadNotification) {
-      await requestTalosNotificationPermission();
-      await ensureForegroundService(text: task.title);
+      try {
+        await requestTalosNotificationPermission();
+        await ensureForegroundService(text: task.title);
+      } catch (_) {
+        // The notification is optional; the download must still run.
+      }
     }
     if (task.cancelRequested || generation != _resetGeneration) {
       await _finishCancelledBeforeStart(task);
@@ -616,17 +678,19 @@ class DownloadManager extends ChangeNotifier {
     }
     final typed = task.request.outputFilename?.trim();
     try {
-      final dir = Directory(task.request.outputDir);
+      // Use the effective directory so a folder rule is not defeated by the
+      // uniqueness check looking somewhere else.
+      final dir = Directory(effectiveRequest.outputDir);
       if (typed != null && typed.isNotEmpty) {
         final unique = await _uniqueFilename(dir, typed);
         if (unique != typed) {
-          effectiveRequest = task.request.copyWith(outputFilename: unique);
+          effectiveRequest = effectiveRequest.copyWith(outputFilename: unique);
         }
       } else if (!task.request.includePlaylist) {
         // Listing runs asynchronously so a large Downloads folder does not
         // freeze the UI while a download is being enqueued.
         final base = await _uniqueOutputTemplate(dir, _sanitizeFilenameComponent(task.title));
-        effectiveRequest = task.request.copyWith(outputFilename: '$base.%(ext)s');
+        effectiveRequest = effectiveRequest.copyWith(outputFilename: '$base.%(ext)s');
       }
     } catch (_) {
       // Directory access can fail on unusual paths (for example SAF content
@@ -653,7 +717,7 @@ class DownloadManager extends ChangeNotifier {
     );
     // A cancel may have arrived while download() was starting the process.
     if (task.cancelRequested || generation != _resetGeneration) {
-      await session.cancel();
+      await _cancelSession(session);
       await _finishCancelledBeforeStart(task);
       return;
     }
@@ -669,12 +733,14 @@ class DownloadManager extends ChangeNotifier {
         if (last == null || task.status != TaskStatus.running) return;
         if (DateTime.now().difference(last).inMinutes < stallMinutes) return;
         task.stallDetected = true;
-        unawaited(session.cancel());
+        unawaited(session.cancel().catchError((Object _) {}));
       });
     }
     final rawSubscription = session.rawLog?.listen((line) {
       if (task.log.length < 500) task.log.add(line);
-    });
+    }, onError: (Object _) {});
+    // A dead event stream must not leave the queue waiting forever.
+    final streamFailure = Completer<SessionOutcome>();
     final subscription = session.events.listen((event) {
       _lastProgressAt = DateTime.now();
       if (event.error != null) {
@@ -707,9 +773,30 @@ class DownloadManager extends ChangeNotifier {
           ? ''
           : ' · ${task.speedBytesPerSecond!.round()} B/s';
       _notifyProgress(notificationText: '${task.title} · $percent%$speed');
+    }, onError: (Object error) {
+      if (!streamFailure.isCompleted) {
+        streamFailure.complete(
+          SessionOutcome(error: 'Engine event stream failed: $error'),
+        );
+      }
     });
 
-    final outcome = await session.outcome;
+    // Never wait forever on an engine that lost its outcome: a reset or a
+    // broken event stream releases the pump as well.
+    var engineFinished = false;
+    final outcomeFuture = session.outcome.then((value) {
+      engineFinished = true;
+      return value;
+    }).catchError((Object error) => SessionOutcome(error: 'Engine failed: $error'));
+    final resetSignal = Completer<void>();
+    _resetSignal = resetSignal;
+    final outcome = await Future.any<SessionOutcome>([
+      outcomeFuture,
+      streamFailure.future,
+      resetSignal.future.then((_) => SessionOutcome(error: 'cancelled')),
+    ]);
+    _resetSignal = null;
+    if (!engineFinished) await _cancelSession(session);
     _stallTimer?.cancel();
     _stallTimer = null;
     _lastProgressAt = null;
@@ -723,7 +810,9 @@ class DownloadManager extends ChangeNotifier {
     // are several awaits below) invalidates all post-processing.
     if (generation != _resetGeneration || task.cancelRequested) {
       task.status = TaskStatus.cancelled;
+      task.stage = 'cancelled';
       notifyListeners();
+      await _persistQueue();
       await _maybeStopForeground();
       return;
     }
@@ -794,6 +883,7 @@ class DownloadManager extends ChangeNotifier {
             task.status = TaskStatus.failed;
             task.error = saf.isNotEmpty ? kErrSafNotWritable : kErrSaveToDownloads;
             notifyListeners();
+            await _persistQueue();
             await _maybeStopForeground();
             return;
           }
@@ -820,6 +910,16 @@ class DownloadManager extends ChangeNotifier {
           await TalosStorageBridge.deleteDownloadedFile(copied);
         }
         await _cancelAfterOutcome(task);
+        return;
+      }
+      if (savedPaths.isEmpty) {
+        // The engine reported success but named no file: keep the task
+        // visible as a failure instead of silently dropping it.
+        task.status = TaskStatus.failed;
+        task.error = kErrNoOutput;
+        notifyListeners();
+        await _persistQueue();
+        await _maybeStopForeground();
         return;
       }
       if (!_settings.value.privateMode) {
@@ -857,6 +957,8 @@ class DownloadManager extends ChangeNotifier {
         ..clear()
         ..addAll(savedPaths);
       // Completed work moves to the Finished tab via history.
+      task.status = TaskStatus.completed;
+      task.stage = 'completed';
       _tasks.remove(task);
     } else if (outcome.error == 'cancelled') {
       if (task.stallDetected) {

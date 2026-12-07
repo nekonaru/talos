@@ -14,6 +14,7 @@ import '../app_scope.dart';
 import '../core/app_info.dart';
 import '../core/history_store.dart';
 import '../core/backup.dart';
+import '../core/engine/models.dart';
 import '../core/motion.dart';
 import '../core/command_template_store.dart';
 import '../core/queue_store.dart';
@@ -21,28 +22,30 @@ import '../core/settings_store.dart';
 import '../core/storage_cleanup.dart';
 import '../core/storage_bridge.dart';
 import '../core/update_checker.dart';
-import '../core/theme.dart' hide TalosMotion;
+import '../core/theme.dart';
 import '../gen/app_localizations.dart';
 import 'about_screen.dart';
 import 'commands_screen.dart';
 import 'cookie_generator_screen.dart';
 import 'error_message.dart';
 
-final class SettingsSections {
-  static final engine = GlobalKey();
-  static final downloads = GlobalKey();
-  static final format = GlobalKey();
-  static final network = GlobalKey();
-  static final appearance = GlobalKey();
-  static final backup = GlobalKey();
-  static final about = GlobalKey();
+/// Section ids used by the quick jump chips and the scroll anchors.
+abstract final class SettingsSection {
+  static const engine = 'engine';
+  static const downloads = 'downloads';
+  static const format = 'format';
+  static const network = 'network';
+  static const appearance = 'appearance';
+  static const backup = 'backup';
+  static const about = 'about';
+  static const all = [engine, downloads, format, network, appearance, backup, about];
 }
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, this.initialSection});
 
-  /// Optional section key to scroll to on first frame.
-  final GlobalKey? initialSection;
+  /// Optional section id to scroll to on first frame.
+  final String? initialSection;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -55,13 +58,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _updating = false;
   double _updateFraction = 0;
   final ScrollController _scrollController = ScrollController();
+  // Per instance: the shell keeps one SettingsScreen mounted while quick jump
+  // pushes another, and two screens can never share a GlobalKey.
+  final Map<String, GlobalKey> _sectionKeys = {
+    for (final id in SettingsSection.all) id: GlobalKey(),
+  };
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshEngine();
-      final target = widget.initialSection?.currentContext;
+      final target = _sectionKeys[widget.initialSection]?.currentContext;
       if (target != null) {
         Scrollable.ensureVisible(
           target,
@@ -110,26 +118,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         queue.length,
       );
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(l.backupExport),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(summary, style: Theme.of(dialogContext).textTheme.bodySmall),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.maxFinite,
-                child: TextField(
-                  controller: TextEditingController(text: json),
-                  maxLines: 8,
-                  readOnly: true,
+      final controller = TextEditingController(text: json);
+      try {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l.backupExport),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(summary, style: Theme.of(dialogContext).textTheme.bodySmall),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.maxFinite,
+                  child: TextField(
+                    controller: controller,
+                    maxLines: 8,
+                    readOnly: true,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
@@ -159,6 +169,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       );
+      } finally {
+        controller.dispose();
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -224,7 +237,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _cleanTemporaryFiles() async {
     final l = AppLocalizations.of(context)!;
-    final manager = TalosScope.of(context);
+    final manager = TalosScope.read(context);
+    // A stalled or paused download keeps its .part file untouched, so age
+    // cannot tell it apart from a leftover. Wait until nothing is running.
+    if (manager.tasks.any((task) => task.status == TaskStatus.running)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.cleanTempBusy)));
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -368,16 +387,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final manager = TalosScope.of(context);
     final csv = manager.history.exportCsv();
     if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.exportHistory),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: TextField(
-            controller: TextEditingController(text: csv),
-            maxLines: 8,
-            readOnly: true,
+    final controller = TextEditingController(text: csv);
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l.exportHistory),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: TextField(
+              controller: controller,
+              maxLines: 8,
+              readOnly: true,
           ),
         ),
         actions: [
@@ -409,6 +430,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+    } finally {
+      controller.dispose();
+    }
   }
 
   Future<void> _importBackup() async {
@@ -617,11 +641,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Wrap(
             spacing: 8,
             children: [
-              for (final entry in <(String, GlobalKey)>[
-                (l.engine, SettingsSections.engine),
-                (l.network, SettingsSections.network),
-                (l.appearance, SettingsSections.appearance),
-                (l.backupRestore, SettingsSections.backup),
+              for (final entry in <(String, String)>[
+                (l.engine, SettingsSection.engine),
+                (l.network, SettingsSection.network),
+                (l.appearance, SettingsSection.appearance),
+                (l.backupRestore, SettingsSection.backup),
               ])
                 ActionChip(
                   label: Text(entry.$1),
@@ -634,7 +658,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          KeyedSubtree(key: SettingsSections.engine, child: SectionLabel(l.engine)),
+          KeyedSubtree(key: _sectionKeys[SettingsSection.engine], child: SectionLabel(l.engine)),
           Card(
             child: Column(
               children: [
@@ -671,7 +695,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          KeyedSubtree(key: SettingsSections.downloads, child: SectionLabel(l.downloadsSection)),
+          KeyedSubtree(key: _sectionKeys[SettingsSection.downloads], child: SectionLabel(l.downloadsSection)),
           Card(
             child: Column(
               children: [
@@ -684,6 +708,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       final value = await _editDialog(title: l.downloadFolder, initial: settings.downloadFolder ?? '', hint: manager.outputDirectory);
                       if (value != null) {
                         await manager.settings.mutate((s) => value.isEmpty ? s.copyWith(clearDownloadFolder: true) : s.copyWith(downloadFolder: value));
+                        // The fallback directory is cached: recompute it so a
+                        // cleared folder takes effect without a restart.
+                        await manager.refreshOutputDirectory();
                       }
                     },
                   )
@@ -1090,7 +1117,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          KeyedSubtree(key: SettingsSections.format, child: SectionLabel(l.formatSection)),
+          KeyedSubtree(key: _sectionKeys[SettingsSection.format], child: SectionLabel(l.formatSection)),
           Card(
             child: Column(
               children: [
@@ -1253,7 +1280,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-          KeyedSubtree(key: SettingsSections.network, child: SectionLabel(l.network)),
+          KeyedSubtree(key: _sectionKeys[SettingsSection.network], child: SectionLabel(l.network)),
           Card(
             child: Column(
               children: [
@@ -1390,7 +1417,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CookieGeneratorScreen())),
               ),
             ),
-          KeyedSubtree(key: SettingsSections.appearance, child: SectionLabel(l.appearance)),
+          KeyedSubtree(key: _sectionKeys[SettingsSection.appearance], child: SectionLabel(l.appearance)),
           Card(
             child: Column(
               children: [
@@ -1450,7 +1477,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CommandsScreen())),
             ),
           ),
-          KeyedSubtree(key: SettingsSections.about, child: SectionLabel(l.about)),
+          KeyedSubtree(key: _sectionKeys[SettingsSection.about], child: SectionLabel(l.about)),
           Card(
             child: Column(
               children: [
@@ -1508,7 +1535,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ],
-          KeyedSubtree(key: SettingsSections.backup, child: SectionLabel(l.backupRestore)),
+          KeyedSubtree(key: _sectionKeys[SettingsSection.backup], child: SectionLabel(l.backupRestore)),
           Card(
             child: Column(
               children: [

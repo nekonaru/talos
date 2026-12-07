@@ -189,8 +189,17 @@ class CommandBuilder {
   /// Substitution happens inside each token, so URLs containing spaces
   /// never split into multiple arguments.
   static List<String> customCommandArgs(String template, String url) {
-    return tokenizeArgs(template)
-        .map((token) => token.replaceAll('{url}', url))
-        .toList();
+    final result = <String>[];
+    var guarded = false;
+    for (final token in tokenizeArgs(template)) {
+      final substituted = token.replaceAll('{url}', url);
+      // A URL that starts with a dash must not be parsed as an option.
+      if (!guarded && token.contains('{url}') && substituted.startsWith('-')) {
+        result.add('--');
+        guarded = true;
+      }
+      result.add(substituted);
+    }
+    return result;
   }
 }

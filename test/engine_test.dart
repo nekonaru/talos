@@ -25,6 +25,13 @@ void main() {
       expect(event!.etaSeconds, 3600);
     });
 
+    test('parses a three digit hour ETA', () {
+      final event = parseYtdlpLine(
+        '[download]  10.0% of 100MiB at 512KiB/s ETA 100:05:00',
+      );
+      expect(event!.etaSeconds, 100 * 3600 + 5 * 60);
+    });
+
     test('parses destination line', () {
       final event = parseYtdlpLine('[download] Destination: /tmp/file.mp4');
       expect(event!.stage, 'download');
@@ -108,6 +115,13 @@ void main() {
     test('rejects garbage', () {
       expect(() => parseProbeJson('not json'), throwsFormatException);
       expect(() => parseProbeJson('[]'), throwsFormatException);
+    });
+
+    test('clamps a huge duration instead of throwing', () {
+      final probe = parseProbeJson('{"title":"x","duration":1e300}');
+      expect(probe.duration, isNotNull);
+      final playlist = parseProbeJson('{"_type":"playlist","entries":[{"duration":1e300}]}');
+      expect(playlist.entries.single.duration, isNotNull);
     });
   });
 
@@ -293,6 +307,14 @@ f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d  yt-dlp.exe
       expect(args.first, '-x');
       expect(args[1], 'https://example.invalid/a b');
       expect(args.last, '--no-mtime');
+    });
+
+    test('dash-leading url is placed after an end-of-options marker', () {
+      final args = CommandBuilder.customCommandArgs('-x {url}', '--config-location');
+      expect(args, ['-x', '--', '--config-location']);
+      // The marker is added once, not per substituted token.
+      final twice = CommandBuilder.customCommandArgs('{url} {url}', '-dashed');
+      expect(twice.where((arg) => arg == '--'), hasLength(1));
     });
   });
 }

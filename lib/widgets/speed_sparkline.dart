@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/format.dart';
@@ -15,6 +16,9 @@ class SpeedSparkline extends StatelessWidget {
     final theme = Theme.of(context);
     final max = samples.reduce((a, b) => a > b ? a : b);
     if (max <= 0) return const SizedBox.shrink();
+    // A copy, because the task mutates its sample list in place: the painter
+    // would otherwise compare the same object and never repaint.
+    final values = List<double>.of(samples);
     return RepaintBoundary(
       child: Semantics(
       label: formatSpeed(samples.last),
@@ -23,7 +27,7 @@ class SpeedSparkline extends StatelessWidget {
         height: 20,
         child: CustomPaint(
           painter: _SparkPainter(
-            values: samples,
+            values: values,
             max: max,
             color: theme.colorScheme.primary,
           ),
@@ -63,5 +67,7 @@ class _SparkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SparkPainter oldDelegate) =>
-      oldDelegate.values != values || oldDelegate.max != max;
+      oldDelegate.max != max ||
+      oldDelegate.color != color ||
+      !listEquals(oldDelegate.values, values);
 }

@@ -4,14 +4,18 @@ import 'core/download_manager.dart';
 
 /// Inherited access to the shared download manager.
 ///
-/// Rebuilds dependents when the manager, the settings store, or the
-/// history store changes, so screens that read `settings.value` or
-/// `history.entries` during build always reflect the latest values.
+/// Rebuilds dependents when a store changes, so screens that read
+/// `settings.value` or `history.entries` during build always reflect the
+/// latest values.
+///
+/// The manager itself is deliberately not part of the notifier: it notifies
+/// on every progress tick (up to 10 per second while downloading), and only
+/// the Downloads screen needs those. That screen listens with a
+/// [ListenableBuilder] instead, so the other tabs stay idle.
 class TalosScope extends InheritedNotifier<Listenable> {
   TalosScope({super.key, required DownloadManager manager, required super.child})
       : _manager = manager,
         super(notifier: Listenable.merge([
-          manager,
           manager.settings,
           manager.history,
           manager.savedLinks,

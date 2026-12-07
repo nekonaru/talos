@@ -209,12 +209,15 @@ class _Artwork extends StatelessWidget {
       child: Icon(icon, size: size * 0.55, color: iconColor ?? Colors.white70),
     );
     if (url == null || url!.isEmpty) return fallback;
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     return ClipRRect(
       borderRadius: borderRadius,
       child: Image.network(
         url!,
         width: size,
         height: size,
+        cacheWidth: (size * dpr).round(),
+        cacheHeight: (size * dpr).round(),
         fit: BoxFit.cover,
         errorBuilder: (_, _, _) => fallback,
       ),
@@ -386,6 +389,7 @@ class _PlayerControlsState extends State<_PlayerControls> {
               FloatingActionButton.small(
                 backgroundColor: Colors.white,
                 foregroundColor: Colors.black,
+                tooltip: value.isPlaying ? l.pause : l.play,
                 onPressed: _toggle,
                 child: Icon(value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 28),
               ),

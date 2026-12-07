@@ -42,15 +42,15 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
     // runs after initState, which would be too late to gate the entrance.
     _reducedMotion =
         WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
-    _entrance = AnimationController(vsync: this, duration: TalosMotion.introEntrance);
-    _exit = AnimationController(vsync: this, duration: TalosMotion.introExit);
+    _entrance = AnimationController(vsync: this, duration: TalosIntroMotion.introEntrance);
+    _exit = AnimationController(vsync: this, duration: TalosIntroMotion.introExit);
 
     _markFade = CurvedAnimation(
       parent: _entrance,
       curve: const Interval(0.0, 0.40, curve: Curves.easeOut),
     );
     _markScale = Tween<double>(begin: 0.92, end: 1).animate(
-      CurvedAnimation(parent: _entrance, curve: const Interval(0.0, 0.55, curve: TalosMotion.entering)),
+      CurvedAnimation(parent: _entrance, curve: const Interval(0.0, 0.55, curve: TalosIntroMotion.entering)),
     );
     _haloScale = Tween<double>(begin: 0.85, end: 1.18).animate(
       CurvedAnimation(parent: _entrance, curve: const Interval(0.05, 0.70, curve: Curves.linear)),
@@ -66,7 +66,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
       curve: const Interval(0.18, 0.62, curve: Curves.easeOut),
     );
     _wordSlide = Tween<Offset>(begin: const Offset(0, 12), end: Offset.zero).animate(
-      CurvedAnimation(parent: _entrance, curve: const Interval(0.18, 0.62, curve: TalosMotion.entering)),
+      CurvedAnimation(parent: _entrance, curve: const Interval(0.18, 0.62, curve: TalosIntroMotion.entering)),
     );
     _taglineFade = CurvedAnimation(
       parent: _entrance,
@@ -82,7 +82,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
       _timer = Timer(const Duration(milliseconds: 400), _finish);
     } else {
       unawaited(_entrance.forward());
-      _timer = Timer(TalosMotion.introEntrance + TalosMotion.introHold, _beginExit);
+      _timer = Timer(TalosIntroMotion.introEntrance + TalosIntroMotion.introHold, _beginExit);
     }
   }
 
@@ -120,7 +120,12 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _beginExit,
-        child: SafeArea(
+        // A bare tap target is invisible to screen readers without this.
+        child: Semantics(
+          button: true,
+          label: MaterialLocalizations.of(context).continueButtonLabel,
+          onTap: _beginExit,
+          child: SafeArea(
           child: AnimatedBuilder(
             animation: Listenable.merge([_entrance, _exit]),
             builder: (context, _) {
@@ -213,6 +218,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
                 ),
               );
             },
+          ),
           ),
         ),
       ),

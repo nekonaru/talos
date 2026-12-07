@@ -21,6 +21,9 @@ class StatusPill extends StatelessWidget {
     final theme = Theme.of(context);
     return Semantics(
       label: label,
+      // The label already contains the visible text; without this the
+      // screen reader announces it twice.
+      excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: TalosSpacing.sm,
@@ -38,9 +41,13 @@ class StatusPill extends StatelessWidget {
               Icon(icon, size: 14, color: color),
               const SizedBox(width: TalosSpacing.xs),
             ],
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(color: color),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(color: color),
+              ),
             ),
           ],
         ),

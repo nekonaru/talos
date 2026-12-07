@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/design_tokens.dart';
-import '../core/motion.dart';
 
 /// Consistent empty state with one clear next action.
 class EmptyState extends StatelessWidget {
@@ -23,13 +22,11 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // No explicit label: the title, message and action already expose their
+    // own semantics, and a label here would repeat them.
     return Semantics(
       container: true,
-      label: '$title. $message',
-      child: AnimatedOpacity(
-        opacity: 1,
-        duration: motionEnabled(context) ? TalosMotion.standard : Duration.zero,
-        child: Center(
+      child: Center(
           child: Padding(
             padding: const EdgeInsets.all(TalosSpacing.xxl),
             child: Column(
@@ -55,7 +52,6 @@ class EmptyState extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }

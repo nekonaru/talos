@@ -11,11 +11,20 @@ class TalosStorageBridge {
   static const MethodChannel _channel = MethodChannel('id.nekonaru.talos/storage');
 
   /// Current grant state for notifications and storage. Empty off Android.
+  ///
+  /// Values are copied eagerly so a malformed native answer is caught here
+  /// instead of throwing later at the first map access.
   static Future<Map<String, bool>> permissionStatus() async {
     if (!Platform.isAndroid) return const {};
     try {
       final result = await _channel.invokeMethod<Map>('permissionStatus');
-      return result?.cast<String, bool>() ?? const {};
+      final status = <String, bool>{};
+      for (final entry in (result ?? const {}).entries) {
+        if (entry.key is String && entry.value is bool) {
+          status[entry.key as String] = entry.value as bool;
+        }
+      }
+      return status;
     } on PlatformException {
       return const {};
     } on MissingPluginException {
@@ -104,8 +113,9 @@ class TalosStorageBridge {
 
   /// Read the currently persisted tree URI, if any. Empty string means unset.
   /// Platform errors are rethrown so a transient channel failure is never
-  /// mistaken for a revoked grant.
+  /// mistaken for a revoked grant, so callers must catch them.
   static Future<String?> treeUri() async {
+    if (!Platform.isAndroid) return null;
     return await _channel.invokeMethod<String>('getTreeUri');
   }
 

@@ -2,7 +2,12 @@
 /// `domain=folder`, one rule per line. Matching is exact or subdomain based,
 /// so `youtube.com` also matches `www.youtube.com`.
 String? folderForUrl(String rules, String url) {
-  final host = Uri.tryParse(url)?.host.toLowerCase() ?? '';
+  var parsed = Uri.tryParse(url);
+  // Users paste bare hosts such as "www.youtube.com/watch?v=1".
+  if (parsed == null || parsed.host.isEmpty) {
+    parsed = Uri.tryParse('https://$url');
+  }
+  final host = (parsed?.host ?? '').toLowerCase().replaceFirst(RegExp(r'\.$'), '');
   if (host.isEmpty) return null;
   for (final line in rules.split(RegExp(r'\r?\n'))) {
     final separator = line.indexOf('=');

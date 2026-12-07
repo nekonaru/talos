@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'format_selection_screen.dart';
+import 'error_message.dart';
 import '../app_scope.dart';
 import '../core/engine/models.dart';
 import '../core/playlist_filter.dart';
@@ -46,6 +47,7 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
   late String _customHeaders;
   String _playlistOrder = 'normal';
   int? _scheduledAtMs;
+  bool _submitting = false;
   late final TextEditingController _fileNameController;
   late final TextEditingController _rateController;
   late final TextEditingController _proxyController;
@@ -221,6 +223,22 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
   }
 
   Future<void> _startDownload() async {
+    // Guard against a double tap enqueuing the same download twice.
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await _enqueueDownload();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyError(context, error))),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _enqueueDownload() async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
     final settings = manager.settings.value;
@@ -582,8 +600,9 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                         style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 2),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 4,
                         children: [
                           TextButton(onPressed: () => _filterPlaylist(entries), child: Text(l.filterPlaylist)),
                           TextButton(
@@ -684,7 +703,7 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                     width: double.infinity,
                     height: 54,
                     child: FilledButton.icon(
-                      onPressed: canDownload ? _startDownload : null,
+                      onPressed: canDownload && !_submitting ? _startDownload : null,
                       icon: const Icon(Icons.download_rounded),
                       label: Text(probe.isPlaylist && entries.isNotEmpty
                           ? '${l.download} ($downloadCount)'
@@ -720,6 +739,10 @@ class _MediaCard extends StatelessWidget {
                 ? Image.network(
                     probe.thumbnail!,
                     fit: BoxFit.cover,
+                    // Decode at display size: the source thumbnail can be
+                    // 1280 px wide for a 168 dp slot.
+                    cacheWidth: (168 * (MediaQuery.maybeDevicePixelRatioOf(context) ?? 1)).round(),
+                    cacheHeight: (104 * (MediaQuery.maybeDevicePixelRatioOf(context) ?? 1)).round(),
                     errorBuilder: (_, _, _) => Container(
                       color: theme.colorScheme.surfaceContainerHighest,
                       child: const Icon(Icons.movie_outlined, size: 40),

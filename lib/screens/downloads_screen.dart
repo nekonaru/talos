@@ -33,6 +33,8 @@ String _resolveTaskError(AppLocalizations l, String code) {
       return l.errSafNotWritable;
     case kErrSaveToDownloads:
       return l.errSaveToDownloads;
+    case kErrNoOutput:
+      return l.errNoOutput;
     default:
       return code;
   }
@@ -59,6 +61,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
   List<HistoryEntry>? _finishedCache;
   String _kindFilter = 'all';
   final Set<String> _selectedIds = <String>{};
+  final Set<String> _animatedTaskIds = <String>{};
   bool _selectionMode = false;
 
   @override
@@ -69,17 +72,23 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     _searchController.addListener(_onSearchChanged);
   }
 
+  int _lastTabIndex = 0;
+
   void _onTabChanged() {
     if (!mounted || _tabController.indexIsChanging) return;
-    // Selection only belongs to the Finished tab. Leaving it clears the
-    // stale selection so returning later starts fresh. Avoid rebuilding the
-    // whole list on duplicate notifications that did not change the tab.
-    if (_tabController.index != 1 && _selectionMode) {
-      setState(() {
+    final index = _tabController.index;
+    // The body shows tab-specific controls (search, filters, retry all), so
+    // every tab switch must rebuild, not only the ones leaving selection.
+    if (index == _lastTabIndex) return;
+    _lastTabIndex = index;
+    setState(() {
+      // Selection only belongs to the Finished tab. Leaving it clears the
+      // stale selection so returning later starts fresh.
+      if (index != 1 && _selectionMode) {
         _selectionMode = false;
         _selectedIds.clear();
-      });
-    }
+      }
+    });
   }
 
   void _onSearchChanged() {
@@ -582,6 +591,15 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
+    // Only this screen needs the manager's progress notifications; the rest
+    // of the app listens to the stores through TalosScope.
+    return ListenableBuilder(
+      listenable: TalosScope.of(context),
+      builder: (context, _) => _buildScreen(context),
+    );
+  }
+
+  Widget _buildScreen(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
     final tasks = manager.tasks.where((t) => t.status != TaskStatus.completed).toList();
@@ -807,6 +825,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                     itemBuilder: (context, index) {
                       final task = tasks[index];
                       final delay = staggerDelay(context, index);
+                      // Animate a task only the first time it appears, not
+                      // every time it scrolls back into view.
+                      final firstBuild = _animatedTaskIds.add(task.id);
                       final card = RepaintBoundary(
                         child: _TaskCard(
                         dragIndex: index,
@@ -831,7 +852,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                         },
                         ),
                       );
-                      if (!motionEnabled(context)) {
+                      if (!motionEnabled(context) || !firstBuild) {
                         return KeyedSubtree(key: ValueKey(task.id), child: card);
                       }
                       return TweenAnimationBuilder<double>(
@@ -873,7 +894,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                       final entry = finished[index];
                       return Dismissible(
                         key: ValueKey('history-${entry.id}'),
-                        direction: DismissDirection.endToStart,
+                        // A swipe would delete a row the user is selecting.
+                        direction: _selectionMode
+                            ? DismissDirection.none
+                            : DismissDirection.endToStart,
                         background: Container(
                           alignment: Alignment.centerRight,
                           padding: const EdgeInsets.only(right: 20),
@@ -1043,13 +1067,20 @@ class _TaskCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
+                  flex: 3,
                   child: Text(task.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
                 ),
-                StatusPill(label: statusLabel, color: statusColor, icon: statusIcon),
-                IconButton(tooltip: l.taskLog, icon: const Icon(Icons.description_outlined), onPressed: onShowLog),
-                IconButton(tooltip: l.copyUrl, icon: const Icon(Icons.link_outlined), onPressed: onCopyUrl),
+                Flexible(
+                  flex: 2,
+                  child: StatusPill(label: statusLabel, color: statusColor, icon: statusIcon),
+                ),
                 if (running || queued)
-                  IconButton(tooltip: l.cancel, icon: const Icon(Icons.close_rounded), onPressed: onCancel),
+                  IconButton(
+                    tooltip: l.cancel,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: onCancel,
+                  ),
                 if (queued && dragIndex != null)
                   ReorderableDragStartListener(
                     index: dragIndex!,
@@ -1059,17 +1090,51 @@ class _TaskCard extends StatelessWidget {
                       child: Semantics(
                         label: l.dragToReorder,
                         child: const SizedBox(
-                          width: 48,
-                          height: 48,
+                          width: 40,
+                          height: 40,
                           child: Center(child: Icon(Icons.drag_handle, size: 24)),
                         ),
                       ),
                     ),
                   ),
-                if (failed || cancelled) ...[
-                  IconButton(tooltip: l.retry, icon: const Icon(Icons.refresh_rounded), onPressed: onRetry),
-                  IconButton(tooltip: l.remove, icon: const Icon(Icons.delete_outline), onPressed: onRemove),
-                ],
+                // Secondary actions live in one menu so the header cannot
+                // overflow on narrow phones or at large text scales.
+                PopupMenuButton<String>(
+                  tooltip: l.moreActions,
+                  icon: const Icon(Icons.more_vert),
+                  onSelected: (value) {
+                    switch (value) {
+                      case 'log':
+                        onShowLog();
+                      case 'copy':
+                        onCopyUrl();
+                      case 'retry':
+                        onRetry();
+                      case 'remove':
+                        onRemove();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'log',
+                      child: Row(children: [const Icon(Icons.description_outlined), const SizedBox(width: 12), Text(l.taskLog)]),
+                    ),
+                    PopupMenuItem(
+                      value: 'copy',
+                      child: Row(children: [const Icon(Icons.link_outlined), const SizedBox(width: 12), Text(l.copyUrl)]),
+                    ),
+                    if (failed || cancelled) ...[
+                      PopupMenuItem(
+                        value: 'retry',
+                        child: Row(children: [const Icon(Icons.refresh_rounded), const SizedBox(width: 12), Text(l.retry)]),
+                      ),
+                      PopupMenuItem(
+                        value: 'remove',
+                        child: Row(children: [const Icon(Icons.delete_outline), const SizedBox(width: 12), Text(l.remove)]),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 12),

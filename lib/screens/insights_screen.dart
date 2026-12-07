@@ -10,6 +10,10 @@ import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
 import '../widgets/section_label.dart';
 
+// DateFormat construction is comparatively expensive and this widget can
+// rebuild at 10 Hz while a download runs.
+final Map<String, DateFormat> _weekdayFormats = {};
+
 /// Read-only view of the finished-download library plus one guarded cleanup
 /// action. All numbers come from [buildInsights], which is pure and tested.
 class InsightsScreen extends StatefulWidget {
@@ -376,7 +380,7 @@ class _ActivityBars extends StatelessWidget {
     final max = days.isEmpty ? 1 : days.reduce((a, b) => a > b ? a : b);
     final now = DateTime.now();
     final locale = AppLocalizations.of(context)!.localeName;
-    final weekday = DateFormat.E(locale);
+    final weekday = _weekdayFormats.putIfAbsent(locale, () => DateFormat.E(locale));
     final labels = List<String>.generate(7, (i) {
       final date = now.subtract(Duration(days: 6 - i));
       return weekday.format(date);

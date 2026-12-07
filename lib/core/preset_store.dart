@@ -102,12 +102,17 @@ class PresetStore extends ChangeNotifier {
   }
 
   Future<void> add(DownloadPreset preset) async {
+    // An empty id would be filtered out on the next load.
+    if (preset.id.isEmpty) return;
     _entries
       ..removeWhere((item) => item.name.toLowerCase() == preset.name.toLowerCase())
       ..add(preset);
     _entries.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     if (_entries.length > maxEntries) {
-      _entries = _entries.sublist(0, maxEntries);
+      // Never drop the preset that was just added, even if it sorts last.
+      final others = _entries.where((item) => !identical(item, preset)).toList();
+      _entries = [...others.take(maxEntries - 1), preset]
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     }
     notifyListeners();
     await _persist();
@@ -139,7 +144,6 @@ class PresetStore extends ChangeNotifier {
     try {
       await _file.parent.create(recursive: true);
       await writeFileAtomic(_file, jsonEncode([for (final preset in _entries) preset.toJson()]));
-      await restrictFileToOwner(_file);
     } catch (_) {
       // Non-fatal: presets just will not survive a restart.
     }

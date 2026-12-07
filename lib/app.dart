@@ -96,9 +96,10 @@ class _TalosAppState extends State<TalosApp> with WidgetsBindingObserver {
           ),
           FilledButton(
             onPressed: () {
+              // A missing URL handler must not surface as an unhandled error.
               unawaited(launchUrl(Uri.parse(
                 'https://github.com/nekonaru/talos/releases/tag/v$version',
-              )));
+              )).catchError((Object _) => false));
               Navigator.of(dialogContext).pop();
             },
             child: Text(l.releaseNotes),

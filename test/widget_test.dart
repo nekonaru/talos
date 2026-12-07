@@ -17,11 +17,25 @@ void main() {
       expect(formatSpeed(1024 * 1024), '1.0 MB/s');
     });
 
+    test('formatSpeed ignores non-finite values', () {
+      expect(formatSpeed(double.nan), '');
+      expect(formatSpeed(double.infinity), '');
+      expect(formatSpeed(-5), '');
+      expect(formatSpeed(1e300), isNotEmpty);
+    });
+
     test('formatEta formats hours and minutes', () {
       expect(formatEta(null), '');
       expect(formatEta(45), '45s');
       expect(formatEta(125), '2m 05s');
       expect(formatEta(3700), '1h 01m');
+    });
+
+    test('formatEta survives non-finite and huge values', () {
+      expect(formatEta(double.nan), '');
+      expect(formatEta(double.infinity), '');
+      expect(formatEta(1e300), isNotEmpty);
+      expect(formatEta(-3), '0s');
     });
 
     test('formatDuration renders h:mm:ss', () {

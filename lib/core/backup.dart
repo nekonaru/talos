@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'command_template_store.dart';
 import 'download_manager.dart';
@@ -32,6 +33,39 @@ class TalosBackup {
     return const JsonEncoder.withIndent('  ').convert(data);
   }
 
+  /// Restores settings from another device safely: a folder or file path is
+  /// kept only when it exists here, and a SAF tree grant never survives a
+  /// reinstall, so it is dropped and can be re-picked in Settings.
+  static TalosSettings _portableSettings(Map<String, dynamic> json) {
+    final settings = TalosSettings.fromJson(json);
+    bool exists(String? path) {
+      if (path == null || path.isEmpty) return false;
+      try {
+        return File(path).existsSync() || Directory(path).existsSync();
+      } catch (_) {
+        return false;
+      }
+    }
+
+    final downloadFolder = exists(settings.downloadFolder) ? settings.downloadFolder : null;
+    final videoFolder = exists(settings.videoFolder) ? settings.videoFolder : null;
+    final audioFolder = exists(settings.audioFolder) ? settings.audioFolder : null;
+    final commandDir = exists(settings.customCommandDirectory) ? settings.customCommandDirectory : null;
+    return settings.copyWith(
+      downloadFolder: downloadFolder,
+      clearDownloadFolder: downloadFolder == null,
+      downloadFolderSAF: '',
+      videoFolder: videoFolder,
+      clearVideoFolder: videoFolder == null,
+      audioFolder: audioFolder,
+      clearAudioFolder: audioFolder == null,
+      ffmpegPath: exists(settings.ffmpegPath) ? settings.ffmpegPath : '',
+      cookiesPath: exists(settings.cookiesPath) ? settings.cookiesPath : '',
+      customCommandDirectory: commandDir,
+      clearCustomCommandDirectory: commandDir == null,
+    );
+  }
+
   /// Restores every section that is present. Unknown or malformed rows are
   /// skipped instead of discarding the whole backup.
   static Future<void> restoreJson(DownloadManager manager, String raw) async {
@@ -43,13 +77,16 @@ class TalosBackup {
       throw const FormatException('Not a Talos backup');
     }
     final incomingVersion = decoded['version'];
-    if (incomingVersion is int && incomingVersion > version) {
+    if (incomingVersion is! int) {
+      throw const FormatException('Invalid backup version');
+    }
+    if (incomingVersion > version) {
       throw const FormatException('Backup was made by a newer version of Talos');
     }
 
     final settings = decoded['settings'];
     if (settings is Map<String, dynamic>) {
-      await manager.settings.update(TalosSettings.fromJson(settings));
+      await manager.settings.update(_portableSettings(settings));
     }
 
     final history = decoded['history'];
