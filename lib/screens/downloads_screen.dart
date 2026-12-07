@@ -33,6 +33,8 @@ String _resolveTaskError(AppLocalizations l, String code) {
       return l.errSafNotWritable;
     case kErrSaveToDownloads:
       return l.errSaveToDownloads;
+    case kErrNoOutput:
+      return l.errNoOutput;
     default:
       return code;
   }

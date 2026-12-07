@@ -691,6 +691,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       final value = await _editDialog(title: l.downloadFolder, initial: settings.downloadFolder ?? '', hint: manager.outputDirectory);
                       if (value != null) {
                         await manager.settings.mutate((s) => value.isEmpty ? s.copyWith(clearDownloadFolder: true) : s.copyWith(downloadFolder: value));
+                        // The fallback directory is cached: recompute it so a
+                        // cleared folder takes effect without a restart.
+                        await manager.refreshOutputDirectory();
                       }
                     },
                   )

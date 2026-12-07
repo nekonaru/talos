@@ -93,6 +93,31 @@ class FlakyEngine extends FakeEngine {
   }
 }
 
+class BrokenStreamSession extends FakeSession {
+  @override
+  Stream<EngineProgress> get events =>
+      Stream<EngineProgress>.error(StateError('boom'));
+
+  // The base helper awaits a controller close that never completes when the
+  // stream was never listened to.
+  @override
+  Future<void> cancel() async {}
+}
+
+class BrokenStreamEngine extends FakeEngine {
+  final List<FakeSession> sessions = [];
+
+  @override
+  TalosDownloadSession download(
+    DownloadRequest request, {
+    required bool ffmpegAvailable,
+  }) {
+    final session = BrokenStreamSession();
+    sessions.add(session);
+    return session;
+  }
+}
+
 class FakeEngine implements TalosEngine {
   @override
   Future<EngineStatus> status() async => EngineStatus(
@@ -752,6 +777,28 @@ void main() {
     final running = manager.tasks.where((t) => t.status == TaskStatus.running).toList();
     expect(running, hasLength(1));
     expect(running.first.title, 'B');
+  });
+
+  test('a broken event stream fails the task without wedging the queue', () async {
+    final engine = BrokenStreamEngine();
+    final manager = await DownloadManager.create(engine: engine);
+    await manager.settings.mutate((s) => s.copyWith(autoRetryAttempts: 0));
+    await manager.enqueue(
+      DownloadRequest(
+        url: 'https://example.invalid/broken',
+        videoMode: true,
+        outputDir: 'out',
+      ),
+      title: 'Broken',
+      kind: HistoryKind.video,
+    );
+    for (var i = 0; i < 200; i++) {
+      if (manager.tasks.single.status == TaskStatus.failed) break;
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final task = manager.tasks.single;
+    expect(task.status, TaskStatus.failed);
+    expect(task.error, contains('event stream'));
   });
 
   test('download args place an end-of-options marker before the URL', () {

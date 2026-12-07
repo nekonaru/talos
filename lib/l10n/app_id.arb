@@ -598,6 +598,7 @@
   "errAria2": "aria2c tidak terpasang. Nonaktifkan aria2 di Pengaturan.",
   "errSafNotWritable": "Folder penyimpanan yang dipilih tidak bisa ditulis. Pilih ulang di Pengaturan > Download, atau kosongkan untuk memakai folder Download bawaan.",
   "errSaveToDownloads": "Talos gagal menyimpan file ke folder Download. Pastikan akses penyimpanan dan notifikasi diberikan, atau pilih folder lain di Pengaturan > Download.",
+  "errNoOutput": "Engine selesai tanpa melaporkan file hasil. Periksa log tugas lalu coba lagi.",
   "errLive": "Live event belum berakhir. Tunggu selesai, lalu coba lagi.",
   "shareFailed": "File tidak bisa dibagikan",
   "logEmpty": "(log kosong)",

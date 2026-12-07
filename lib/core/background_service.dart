@@ -82,16 +82,17 @@ List<NotificationButton> _talosNotificationButtons() => const [
     ];
 
 int? _lastTextUpdateMs;
+bool _textUpdateInFlight = false;
 
 /// Updates the notification text without starting the service. Used for
 /// throttled progress updates while a download runs. At most one update is
 /// pushed per 500 ms, so progress bursts cannot flood the system.
 Future<void> updateForegroundServiceText(String text) async {
-  if (!Platform.isAndroid) return;
+  if (!Platform.isAndroid || _textUpdateInFlight) return;
   final now = DateTime.now().millisecondsSinceEpoch;
   final last = _lastTextUpdateMs;
   if (last != null && now - last < 500) return;
-  _lastTextUpdateMs = now;
+  _textUpdateInFlight = true;
   try {
     if (await FlutterForegroundTask.isRunningService) {
       await FlutterForegroundTask.updateService(
@@ -99,9 +100,13 @@ Future<void> updateForegroundServiceText(String text) async {
         notificationText: text,
         notificationButtons: _talosNotificationButtons(),
       );
+      // Only a pushed update consumes the throttle slot.
+      _lastTextUpdateMs = DateTime.now().millisecondsSinceEpoch;
     }
   } catch (_) {
     // Notification updates are best effort and must never affect downloads.
+  } finally {
+    _textUpdateInFlight = false;
   }
 }
 
