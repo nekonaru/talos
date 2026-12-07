@@ -45,15 +45,27 @@ class CommandTemplateStore extends ChangeNotifier {
       existingFile = await file.exists();
       if (existingFile) {
         final decoded = jsonDecode(await file.readAsString());
-        if (decoded is List) {
-          templates = [
-            for (final item in decoded)
-              if (item is Map<String, dynamic>) CommandTemplate.fromJson(item),
-          ];
+        if (decoded is! List) throw const FormatException('Unexpected commands payload');
+        for (final item in decoded) {
+          if (item is! Map<String, dynamic>) continue;
+          try {
+            // One bad row must not discard the rest.
+            templates.add(CommandTemplate.fromJson(item));
+          } catch (_) {}
         }
       }
     } catch (_) {
       templates = [];
+      // Keep the unreadable file for recovery: the next save would replace
+      // it with an empty list. Seeding defaults is fine after a quarantine.
+      try {
+        final bad = File('${file.path}.bad');
+        if (await bad.exists()) await bad.delete();
+        await file.rename(bad.path);
+        existingFile = false;
+      } catch (_) {
+        // Quarantine is best effort.
+      }
     }
     // Seed defaults only on a fresh install. A persisted empty list means the
     // user deliberately deleted every template and must stay empty.

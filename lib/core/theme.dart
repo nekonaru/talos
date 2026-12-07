@@ -49,18 +49,10 @@ class TalosPalette {
   );
 }
 
-/// Shared motion tokens. Intro and transitions use these values so timing
-/// stays consistent instead of each screen inventing its own numbers.
-class TalosMotion {
-  const TalosMotion._();
-
-  static const Duration quick = Duration(milliseconds: 180);
-  static const Duration standard = Duration(milliseconds: 320);
-  static const Duration expressive = Duration(milliseconds: 520);
-
-  /// Entrances decelerate; exits accelerate. Same family across the app.
+/// Motion tokens for the intro sequence only. General UI motion lives in
+/// `core/motion.dart`, which also handles reduced-motion settings.
+abstract final class TalosIntroMotion {
   static const Curve entering = Curves.easeOutCubic;
-  static const Curve exiting = Curves.easeInCubic;
 
   static const Duration introEntrance = Duration(milliseconds: 1000);
   static const Duration introHold = Duration(milliseconds: 480);

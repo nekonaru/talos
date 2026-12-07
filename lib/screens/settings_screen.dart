@@ -22,7 +22,7 @@ import '../core/settings_store.dart';
 import '../core/storage_cleanup.dart';
 import '../core/storage_bridge.dart';
 import '../core/update_checker.dart';
-import '../core/theme.dart' hide TalosMotion;
+import '../core/theme.dart';
 import '../gen/app_localizations.dart';
 import 'about_screen.dart';
 import 'commands_screen.dart';
