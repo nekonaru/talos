@@ -118,26 +118,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         queue.length,
       );
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(l.backupExport),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(summary, style: Theme.of(dialogContext).textTheme.bodySmall),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.maxFinite,
-                child: TextField(
-                  controller: TextEditingController(text: json),
-                  maxLines: 8,
-                  readOnly: true,
+      final controller = TextEditingController(text: json);
+      try {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l.backupExport),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(summary, style: Theme.of(dialogContext).textTheme.bodySmall),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.maxFinite,
+                  child: TextField(
+                    controller: controller,
+                    maxLines: 8,
+                    readOnly: true,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
@@ -167,6 +169,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       );
+      } finally {
+        controller.dispose();
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -382,16 +387,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final manager = TalosScope.of(context);
     final csv = manager.history.exportCsv();
     if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.exportHistory),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: TextField(
-            controller: TextEditingController(text: csv),
-            maxLines: 8,
-            readOnly: true,
+    final controller = TextEditingController(text: csv);
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l.exportHistory),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: TextField(
+              controller: controller,
+              maxLines: 8,
+              readOnly: true,
           ),
         ),
         actions: [
@@ -423,6 +430,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
+    } finally {
+      controller.dispose();
+    }
   }
 
   Future<void> _importBackup() async {
