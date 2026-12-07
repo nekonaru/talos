@@ -5,6 +5,31 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.64.0
+
+Pass audit mendalam: penyimpanan lebih aman, antrean yang pulih dari gangguan engine, dan rebuild yang jauh lebih sedikit.
+
+### Peningkatan
+
+- **Simpan atomik.** Penulisan store diserialkan per file dan selalu rename ke target, jadi crash tidak bisa memotong settings, history, atau antrean.
+- **Pemulihan antrean.** Event stream engine yang rusak, reset, atau outcome yang hilang tidak lagi mengunci antrean unduhan.
+- **Rebuild lebih sedikit.** Tick progres kini hanya membangun ulang layar Unduhan, mengetik di kolom URL hanya membangun ulang kolomnya, dan animasi masuk kartu tugas berjalan sekali.
+- **Pohon proses.** Membatalkan unduhan di Windows juga menghentikan ffmpeg anaknya.
+- **Perbaikan layout.** Aksi kartu tugas ada di satu menu, toolbar playlist membungkus, dan status pill memendek alih-alih meluber.
+- **Restore backup.** Path folder dari perangkat lain dibuang kecuali ada di sini, dan versi non-numerik ditolak.
+
+### Perbaikan bug
+
+- **Impor CSV.** Newline dalam kutipan, file tanpa header, kolom berurutan lain, dan ekspor enam kolom kini terimpor benar, dan tiap baris mendapat id unik.
+- **Kontrol tab.** Pencarian dan filter tab Selesai muncul pada pergantian pertama, bukan setelah tick progres berikutnya.
+- **Bagian pengaturan.** Lompat cepat memakai anchor per layar, jadi halaman pengaturan yang dibuka tidak lagi menggandakan global key.
+- **Perbaikan kecil.** Repaint sparkline, throttle notifikasi, perbandingan versi update, parsing durasi playlist, dan pemetaan kolom di lebih banyak tempat.
+- **132 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.64.0-windows-x64.zip`. Linux: `Talos-v0.64.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.63.0
 
 Pintasan aplikasi Android kini berfungsi, dan antrean memeriksa ulang gate-nya saat aplikasi kembali aktif.

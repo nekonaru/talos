@@ -5,6 +5,31 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.64.0
+
+A deep audit pass: safer persistence, a queue that recovers from engine faults, and fewer needless rebuilds.
+
+### Improvements
+
+- **Atomic saves.** Store writes are serialized per file and always rename over the target, so a crash cannot truncate settings, history or the queue.
+- **Queue recovery.** A broken engine event stream, a reset or a lost outcome can no longer wedge the download queue.
+- **Fewer rebuilds.** Progress ticks now rebuild only the Downloads screen, typing in the URL field rebuilds only the field, and task entrances animate once.
+- **Process tree.** Cancelling a download on Windows also stops its ffmpeg child.
+- **Layout fixes.** Task card actions live in one menu, the playlist toolbar wraps, and status pills ellipsize instead of overflowing.
+- **Backup restore.** Folder paths from another device are dropped unless they exist here, and a non-numeric version is rejected.
+
+### Bug fixes
+
+- **CSV import.** Quoted newlines, headerless files, reordered columns and six-column exports import correctly, and each row gets a unique id.
+- **Tab controls.** Finished-tab search and filters appear on the first switch, not only after the next progress tick.
+- **Settings sections.** Quick jump uses per-screen anchors, so a pushed settings page no longer duplicates global keys.
+- **Smaller fixes.** Sparkline repaint, notification throttle, update version comparison, playlist duration parsing, and column mapping in more places.
+- **132 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.64.0-windows-x64.zip`. Linux: `Talos-v0.64.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.63.0
 
 Android app shortcuts now work, and the queue rechecks its gates when the app resumes.
