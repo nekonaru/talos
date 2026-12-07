@@ -15,6 +15,25 @@ import 'engine.dart';
 import 'models.dart';
 import 'progress_parser.dart';
 
+/// Stops a child process together with its own children. yt-dlp spawns
+/// ffmpeg for merging and extraction, and killing only the parent leaves
+/// ffmpeg holding the output files open. On Windows taskkill walks the tree;
+/// elsewhere the direct kill is all Dart can signal.
+Future<void> killProcessTree(Process process) async {
+  if (Platform.isWindows) {
+    try {
+      final result = await Process.run(
+        'taskkill',
+        ['/T', '/F', '/PID', '${process.pid}'],
+      );
+      if (result.exitCode == 0) return;
+    } catch (_) {
+      // Fall back to the direct kill below.
+    }
+  }
+  process.kill();
+}
+
 /// Runs yt-dlp as an external process on desktop platforms.
 ///
 /// The engine binary is either detected on PATH or managed by the app:
@@ -434,7 +453,7 @@ class DesktopEngine implements TalosEngine {
     void killProcess() {
       if (killed) return;
       killed = true;
-      process.kill();
+      unawaited(killProcessTree(process));
     }
     // StreamController.onCancel fires when the UI cancels its subscription,
     // which is the only signal available through the Stream<String> interface.
@@ -542,7 +561,8 @@ class _DesktopDownloadSession implements TalosDownloadSession {
         _finish(SessionOutcome(error: detail, outputPath: _lastOutputPath));
       }
     } catch (error) {
-      _process?.kill();
+      final process = _process;
+      if (process != null) await killProcessTree(process);
       _finish(SessionOutcome(error: 'Download failed: $error', outputPath: _lastOutputPath));
     } finally {
       if (!_outcomeCompleter.isCompleted) {
@@ -568,7 +588,8 @@ class _DesktopDownloadSession implements TalosDownloadSession {
   @override
   Future<void> cancel() async {
     _cancelled = true;
-    _process?.kill();
+    final process = _process;
+    if (process != null) await killProcessTree(process);
   }
 }
 
