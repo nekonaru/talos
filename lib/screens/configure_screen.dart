@@ -582,8 +582,9 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                         style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 2),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 4,
                         children: [
                           TextButton(onPressed: () => _filterPlaylist(entries), child: Text(l.filterPlaylist)),
                           TextButton(
@@ -720,6 +721,10 @@ class _MediaCard extends StatelessWidget {
                 ? Image.network(
                     probe.thumbnail!,
                     fit: BoxFit.cover,
+                    // Decode at display size: the source thumbnail can be
+                    // 1280 px wide for a 168 dp slot.
+                    cacheWidth: (168 * (MediaQuery.maybeDevicePixelRatioOf(context) ?? 1)).round(),
+                    cacheHeight: (104 * (MediaQuery.maybeDevicePixelRatioOf(context) ?? 1)).round(),
                     errorBuilder: (_, _, _) => Container(
                       color: theme.colorScheme.surfaceContainerHighest,
                       child: const Icon(Icons.movie_outlined, size: 40),

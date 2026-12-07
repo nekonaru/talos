@@ -709,7 +709,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               if (link.tag.isNotEmpty) link.tag,
                           })
                             FilterChip(
-                              label: Semantics(label: 'Tag: $tag', child: Text(tag)),
+                              label: Semantics(label: l.tagLabel(tag), child: Text(tag)),
                               selected: _savedTagFilter == tag,
                               onSelected: (selected) => setState(
                                 () => _savedTagFilter = selected ? tag : '',

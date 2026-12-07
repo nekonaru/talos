@@ -21,6 +21,9 @@ class StatusPill extends StatelessWidget {
     final theme = Theme.of(context);
     return Semantics(
       label: label,
+      // The label already contains the visible text; without this the
+      // screen reader announces it twice.
+      excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: TalosSpacing.sm,

@@ -23,9 +23,10 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // No explicit label: the title, message and action already expose their
+    // own semantics, and a label here would repeat them.
     return Semantics(
       container: true,
-      label: '$title. $message',
       child: AnimatedOpacity(
         opacity: 1,
         duration: motionEnabled(context) ? TalosMotion.standard : Duration.zero,

@@ -118,6 +118,10 @@
   "cleanTempHint": "Hapus sisa unduhan parsial dan file tmp penulisan atomik yang lebih tua dari satu jam",
   "cleanTempBody": "Menghapus file .tmp, .part, .ytdl, dan .download lama dari data aplikasi serta folder output. File baru dan unduhan selesai tetap disimpan.",
   "cleanTempBusy": "Tunggu unduhan yang aktif selesai sebelum membersihkan file sementara.",
+  "tagLabel": "Tag: {tag}",
+  "@tagLabel": { "placeholders": { "tag": { "type": "String" } } },
+  "play": "Putar",
+  "pause": "Jeda",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

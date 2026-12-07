@@ -61,6 +61,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
   List<HistoryEntry>? _finishedCache;
   String _kindFilter = 'all';
   final Set<String> _selectedIds = <String>{};
+  final Set<String> _animatedTaskIds = <String>{};
   bool _selectionMode = false;
 
   @override
@@ -71,17 +72,23 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     _searchController.addListener(_onSearchChanged);
   }
 
+  int _lastTabIndex = 0;
+
   void _onTabChanged() {
     if (!mounted || _tabController.indexIsChanging) return;
-    // Selection only belongs to the Finished tab. Leaving it clears the
-    // stale selection so returning later starts fresh. Avoid rebuilding the
-    // whole list on duplicate notifications that did not change the tab.
-    if (_tabController.index != 1 && _selectionMode) {
-      setState(() {
+    final index = _tabController.index;
+    // The body shows tab-specific controls (search, filters, retry all), so
+    // every tab switch must rebuild, not only the ones leaving selection.
+    if (index == _lastTabIndex) return;
+    _lastTabIndex = index;
+    setState(() {
+      // Selection only belongs to the Finished tab. Leaving it clears the
+      // stale selection so returning later starts fresh.
+      if (index != 1 && _selectionMode) {
         _selectionMode = false;
         _selectedIds.clear();
-      });
-    }
+      }
+    });
   }
 
   void _onSearchChanged() {
@@ -809,6 +816,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                     itemBuilder: (context, index) {
                       final task = tasks[index];
                       final delay = staggerDelay(context, index);
+                      // Animate a task only the first time it appears, not
+                      // every time it scrolls back into view.
+                      final firstBuild = _animatedTaskIds.add(task.id);
                       final card = RepaintBoundary(
                         child: _TaskCard(
                         dragIndex: index,
@@ -833,7 +843,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                         },
                         ),
                       );
-                      if (!motionEnabled(context)) {
+                      if (!motionEnabled(context) || !firstBuild) {
                         return KeyedSubtree(key: ValueKey(task.id), child: card);
                       }
                       return TweenAnimationBuilder<double>(
@@ -875,7 +885,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                       final entry = finished[index];
                       return Dismissible(
                         key: ValueKey('history-${entry.id}'),
-                        direction: DismissDirection.endToStart,
+                        // A swipe would delete a row the user is selecting.
+                        direction: _selectionMode
+                            ? DismissDirection.none
+                            : DismissDirection.endToStart,
                         background: Container(
                           alignment: Alignment.centerRight,
                           padding: const EdgeInsets.only(right: 20),
