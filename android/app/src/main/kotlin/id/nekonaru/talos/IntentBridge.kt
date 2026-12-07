@@ -10,20 +10,35 @@ import io.flutter.plugin.common.MethodChannel
  * cold start and while the activity is running.
  */
 class IntentBridge {
+    companion object {
+        const val ACTION_SHORTCUT = "id.nekonaru.talos.SHORTCUT"
+    }
+
     private var eventSink: EventChannel.EventSink? = null
+    private var intentChannel: MethodChannel? = null
     // A share delivered before Dart subscribes is buffered and replayed on
     // onListen, so a cold-start share is never dropped in that gap.
     private var bufferedUrl: String? = null
+    // App shortcuts (search, downloads, pause) from a cold start wait here
+    // until Flutter asks for them.
+    private var pendingShortcut: String? = null
 
     fun attach(flutterEngine: FlutterEngine, initialIntent: Intent?) {
         var pendingUrl = extractShareUrl(initialIntent)
+        pendingShortcut = extractShortcut(initialIntent)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "id.nekonaru.talos/intent")
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "id.nekonaru.talos/intent")
+        intentChannel = channel
+        channel
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getInitialPendingUrl" -> {
                         result.success(pendingUrl)
                         pendingUrl = null
+                    }
+                    "getInitialShortcut" -> {
+                        result.success(pendingShortcut)
+                        pendingShortcut = null
                     }
                     else -> result.notImplemented()
                 }
@@ -46,6 +61,13 @@ class IntentBridge {
     }
 
     fun onNewIntent(intent: Intent?) {
+        val shortcut = extractShortcut(intent)
+        if (shortcut != null) {
+            pendingShortcut = shortcut
+            // The app is already running here, so ask Flutter to apply it now.
+            intentChannel?.invokeMethod("shortcut", shortcut)
+            return
+        }
         val url = extractShareUrl(intent) ?: return
         val sink = eventSink
         if (sink != null) {
@@ -55,6 +77,11 @@ class IntentBridge {
             // and replay it when the event channel is listened to.
             bufferedUrl = url
         }
+    }
+
+    private fun extractShortcut(intent: Intent?): String? {
+        if (intent?.action != ACTION_SHORTCUT) return null
+        return intent.getStringExtra("shortcut")
     }
 
     private fun extractShareUrl(intent: Intent?): String? {
