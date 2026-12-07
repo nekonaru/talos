@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.63.0
+
+Pintasan aplikasi Android kini berfungsi, dan antrean memeriksa ulang gate-nya saat aplikasi kembali aktif.
+
+### Peningkatan
+
+- **Pintasan berfungsi.** Pintasan launcher untuk cari, unduhan, dan jeda kini sesuai namanya: fokus ke kolom URL, buka Unduhan, atau tahan antrean.
+- **Pemeriksaan saat resume.** Kembali ke aplikasi mengevaluasi ulang gate WiFi, baterai, penyimpanan, dan jadwal agar unduhan yang menunggu bisa segera mulai.
+- **115 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.63.0-windows-x64.zip`. Linux: `Talos-v0.63.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.62.0
 
 Aksi notifikasi, pintasan keyboard untuk tab, dan pembaruan progres yang lebih tenang.

@@ -25,7 +25,7 @@ class TalosApp extends StatefulWidget {
   State<TalosApp> createState() => _TalosAppState();
 }
 
-class _TalosAppState extends State<TalosApp> {
+class _TalosAppState extends State<TalosApp> with WidgetsBindingObserver {
   Timer? _permissionPromptTimer;
   Timer? _whatsNewTimer;
   bool _introDone = false;
@@ -33,6 +33,7 @@ class _TalosAppState extends State<TalosApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (!widget.showIntro) {
       _schedulePermissionPrompt();
     } else {
@@ -58,9 +59,18 @@ class _TalosAppState extends State<TalosApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _permissionPromptTimer?.cancel();
     _whatsNewTimer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    // WiFi, battery, storage and schedule gates may have changed while the
+    // app was in the background, so re-evaluate the queue right away.
+    widget.manager.kickQueue();
   }
 
   Future<void> _showWhatsNew() async {

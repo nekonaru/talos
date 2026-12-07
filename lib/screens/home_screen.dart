@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_scope.dart';
+import '../core/app_events.dart';
 import '../core/app_info.dart';
 import '../core/engine/models.dart';
 import '../core/format.dart';
@@ -26,7 +27,10 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const _intentChannel = MethodChannel('id.nekonaru.talos/intent');
+
   final _urlController = TextEditingController();
+  final _urlFocus = FocusNode();
   StreamSubscription<dynamic>? _intentSubscription;
   bool _busy = false;
   bool _settingUp = false;
@@ -122,18 +126,40 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Applies an Android app shortcut: search focuses the URL field,
+  /// downloads switches tab, pause holds the queue.
+  void _applyShortcut(String shortcut) {
+    if (!mounted) return;
+    switch (shortcut) {
+      case 'search':
+        _urlFocus.requestFocus();
+      case 'downloads':
+        talosTabRequest.value = 1;
+      case 'pause':
+        unawaited(TalosScope.read(context).setQueuePaused(true));
+    }
+  }
+
   void _checkSharedIntent() {
     // Shared links only arrive on Android.
     if (!Platform.isAndroid) return;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       String? shared;
+      String? shortcut;
       try {
-        shared = await const MethodChannel('id.nekonaru.talos/intent')
-            .invokeMethod<String>('getInitialPendingUrl');
+        shared = await _intentChannel.invokeMethod<String>('getInitialPendingUrl');
+        shortcut = await _intentChannel.invokeMethod<String>('getInitialShortcut');
       } catch (_) {
         // Intent bridging is best effort; still subscribe for live shares.
       }
       if (!mounted) return;
+      if (shortcut != null && shortcut.isNotEmpty) _applyShortcut(shortcut);
+      // Warm shortcut taps arrive while the app is running.
+      _intentChannel.setMethodCallHandler((call) async {
+        if (call.method == 'shortcut' && call.arguments is String) {
+          _applyShortcut(call.arguments as String);
+        }
+      });
       if (shared != null && shared.isNotEmpty) {
         _sharedUrlApplied = true;
         _urlController.text = shared;
@@ -158,6 +184,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _searchDebounceTimer?.cancel();
     _lifecycleListener?.dispose();
     _intentSubscription?.cancel();
+    if (Platform.isAndroid) _intentChannel.setMethodCallHandler(null);
+    _urlFocus.dispose();
     _urlController.dispose();
     super.dispose();
   }
@@ -519,6 +547,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       TextField(
                         controller: _urlController,
+                        focusNode: _urlFocus,
                         keyboardType: TextInputType.url,
                         textInputAction: TextInputAction.go,
                         onSubmitted: (_) => _handleFetch(),

@@ -6,12 +6,9 @@ import 'home_screen.dart';
 import 'insights_screen.dart';
 import 'settings_screen.dart';
 import '../app_scope.dart';
+import '../core/app_events.dart';
 import '../core/motion.dart';
 import '../gen/app_localizations.dart';
-
-/// Requests a tab switch from anywhere in the app. Set to 1 when the user
-/// taps the foreground service notification.
-final ValueNotifier<int?> talosTabRequest = ValueNotifier<int?>(null);
 
 class TalosShell extends StatefulWidget {
   const TalosShell({super.key});
