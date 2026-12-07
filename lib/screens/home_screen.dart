@@ -51,7 +51,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _urlController.addListener(_onUrlChanged);
     _checkSharedIntent();
     WidgetsBinding.instance.addPostFrameCallback((_) => _refreshEngine());
     WidgetsBinding.instance.addPostFrameCallback((_) => _detectClipboardUrl());
@@ -120,10 +119,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.linkSaved)));
-  }
-
-  void _onUrlChanged() {
-    if (mounted) setState(() {});
   }
 
   /// Applies an Android app shortcut: search focuses the URL field,
@@ -538,8 +533,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 if (!_permissionsOk) const SizedBox(height: 16),
-                Builder(builder: (context) {
-                  final url = _urlController.text.trim();
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _urlController,
+                  builder: (context, value, _) {
+                  final url = value.text.trim();
                   final detected = _detectUrls(url);
                   final isBatch = detected.length > 1;
                   return Column(
@@ -558,11 +555,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           suffixIcon: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (_urlController.text.isNotEmpty)
+                              if (value.text.isNotEmpty)
                                 IconButton(
                                   tooltip: l.clear,
                                   icon: const Icon(Icons.close),
-                                  onPressed: () => setState(_urlController.clear),
+                                  onPressed: _urlController.clear,
                                 ),
                               IconButton(
                                 tooltip: l.paste,

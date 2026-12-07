@@ -116,6 +116,7 @@
   "@tagLabel": { "placeholders": { "tag": { "type": "String" } } },
   "play": "Play",
   "pause": "Pause",
+  "moreActions": "More actions",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

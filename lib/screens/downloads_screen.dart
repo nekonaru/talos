@@ -591,6 +591,15 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
 
   @override
   Widget build(BuildContext context) {
+    // Only this screen needs the manager's progress notifications; the rest
+    // of the app listens to the stores through TalosScope.
+    return ListenableBuilder(
+      listenable: TalosScope.of(context),
+      builder: (context, _) => _buildScreen(context),
+    );
+  }
+
+  Widget _buildScreen(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
     final tasks = manager.tasks.where((t) => t.status != TaskStatus.completed).toList();
@@ -1058,13 +1067,20 @@ class _TaskCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
+                  flex: 3,
                   child: Text(task.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
                 ),
-                StatusPill(label: statusLabel, color: statusColor, icon: statusIcon),
-                IconButton(tooltip: l.taskLog, icon: const Icon(Icons.description_outlined), onPressed: onShowLog),
-                IconButton(tooltip: l.copyUrl, icon: const Icon(Icons.link_outlined), onPressed: onCopyUrl),
+                Flexible(
+                  flex: 2,
+                  child: StatusPill(label: statusLabel, color: statusColor, icon: statusIcon),
+                ),
                 if (running || queued)
-                  IconButton(tooltip: l.cancel, icon: const Icon(Icons.close_rounded), onPressed: onCancel),
+                  IconButton(
+                    tooltip: l.cancel,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: onCancel,
+                  ),
                 if (queued && dragIndex != null)
                   ReorderableDragStartListener(
                     index: dragIndex!,
@@ -1074,17 +1090,51 @@ class _TaskCard extends StatelessWidget {
                       child: Semantics(
                         label: l.dragToReorder,
                         child: const SizedBox(
-                          width: 48,
-                          height: 48,
+                          width: 40,
+                          height: 40,
                           child: Center(child: Icon(Icons.drag_handle, size: 24)),
                         ),
                       ),
                     ),
                   ),
-                if (failed || cancelled) ...[
-                  IconButton(tooltip: l.retry, icon: const Icon(Icons.refresh_rounded), onPressed: onRetry),
-                  IconButton(tooltip: l.remove, icon: const Icon(Icons.delete_outline), onPressed: onRemove),
-                ],
+                // Secondary actions live in one menu so the header cannot
+                // overflow on narrow phones or at large text scales.
+                PopupMenuButton<String>(
+                  tooltip: l.moreActions,
+                  icon: const Icon(Icons.more_vert),
+                  onSelected: (value) {
+                    switch (value) {
+                      case 'log':
+                        onShowLog();
+                      case 'copy':
+                        onCopyUrl();
+                      case 'retry':
+                        onRetry();
+                      case 'remove':
+                        onRemove();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'log',
+                      child: Row(children: [const Icon(Icons.description_outlined), const SizedBox(width: 12), Text(l.taskLog)]),
+                    ),
+                    PopupMenuItem(
+                      value: 'copy',
+                      child: Row(children: [const Icon(Icons.link_outlined), const SizedBox(width: 12), Text(l.copyUrl)]),
+                    ),
+                    if (failed || cancelled) ...[
+                      PopupMenuItem(
+                        value: 'retry',
+                        child: Row(children: [const Icon(Icons.refresh_rounded), const SizedBox(width: 12), Text(l.retry)]),
+                      ),
+                      PopupMenuItem(
+                        value: 'remove',
+                        child: Row(children: [const Icon(Icons.delete_outline), const SizedBox(width: 12), Text(l.remove)]),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 12),

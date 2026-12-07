@@ -120,7 +120,12 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _beginExit,
-        child: SafeArea(
+        // A bare tap target is invisible to screen readers without this.
+        child: Semantics(
+          button: true,
+          label: MaterialLocalizations.of(context).continueButtonLabel,
+          onTap: _beginExit,
+          child: SafeArea(
           child: AnimatedBuilder(
             animation: Listenable.merge([_entrance, _exit]),
             builder: (context, _) {
@@ -213,6 +218,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
                 ),
               );
             },
+          ),
           ),
         ),
       ),

@@ -41,9 +41,13 @@ class StatusPill extends StatelessWidget {
               Icon(icon, size: 14, color: color),
               const SizedBox(width: TalosSpacing.xs),
             ],
-            Text(
-              label,
-              style: theme.textTheme.labelSmall?.copyWith(color: color),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(color: color),
+              ),
             ),
           ],
         ),

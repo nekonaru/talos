@@ -122,6 +122,7 @@
   "@tagLabel": { "placeholders": { "tag": { "type": "String" } } },
   "play": "Putar",
   "pause": "Jeda",
+  "moreActions": "Aksi lainnya",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {
