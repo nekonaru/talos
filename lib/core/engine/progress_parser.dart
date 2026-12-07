@@ -4,7 +4,7 @@ import 'models.dart';
 
 final RegExp _percent = RegExp(r'(\d{1,3}(?:\.\d+)?)%');
 final RegExp _speed = RegExp(r'at\s+([\d.]+)\s*([KMGT]?i?B)/s');
-final RegExp _eta = RegExp(r'ETA\s+(\d{1,2}:\d{2}(?::\d{2})?)');
+final RegExp _eta = RegExp(r'ETA\s+(\d+:\d{2}(?::\d{2})?)');
 final RegExp _destination = RegExp(r'Destination:\s*(.+)$', caseSensitive: false);
 final RegExp _merging = RegExp(r'Merging formats into\s+"(.+)"');
 final RegExp _playlistItem = RegExp(r'Downloading (?:item|video)\s+(\d+)\s+of\s+(\d+)', caseSensitive: false);
@@ -192,7 +192,9 @@ MediaProbe parseProbeJson(String body) {
         id: (e['id'] ?? e['url'] ?? '${i + 1}').toString(),
         title: (e['title'] ?? 'Untitled').toString(),
         url: e['url']?.toString() ?? e['webpage_url']?.toString(),
-        duration: duration is num ? Duration(seconds: duration.round()) : null,
+        duration: duration is num && duration.isFinite
+            ? Duration(seconds: duration.clamp(0, 315360000).round())
+            : null,
       ));
     }
   }
@@ -236,7 +238,9 @@ MediaProbe parseProbeJson(String body) {
     isPlaylist: isPlaylist,
     uploader: decoded['uploader']?.toString() ?? decoded['channel']?.toString(),
     thumbnail: thumbnail,
-    duration: duration is num ? Duration(seconds: duration.round()) : null,
+    duration: duration is num && duration.isFinite
+        ? Duration(seconds: duration.clamp(0, 315360000).round())
+        : null,
     entries: entries,
     formats: formats,
   );
