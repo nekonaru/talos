@@ -14,13 +14,18 @@ String formatBytes(int? bytes) {
 }
 
 String formatSpeed(double? bytesPerSecond) {
-  if (bytesPerSecond == null || bytesPerSecond <= 0) return '';
-  return '${formatBytes(bytesPerSecond.round())}/s';
+  if (bytesPerSecond == null || !bytesPerSecond.isFinite || bytesPerSecond <= 0) {
+    return '';
+  }
+  // Clamp before rounding: round() throws when the value overflows int64.
+  final clamped = bytesPerSecond.clamp(0, 1e15).toDouble();
+  return '${formatBytes(clamped.round())}/s';
 }
 
 String formatEta(double? seconds) {
   if (seconds == null || seconds.isNaN || seconds.isInfinite) return '';
-  final total = seconds.round();
+  // Clamp before rounding: round() throws when the value overflows int64.
+  final total = seconds.clamp(0, 1e15).round();
   if (total < 60) return '${total}s';
   final minutes = total ~/ 60;
   final remainder = total % 60;

@@ -111,6 +111,7 @@
   "cleanTemp": "Clean temporary files",
   "cleanTempHint": "Remove leftover partial downloads and atomic-write temp files older than one hour",
   "cleanTempBody": "Removes stale .tmp, .part, .ytdl and .download files from app data and the output folder. Recent files and completed downloads are kept.",
+  "cleanTempBusy": "Wait for the active download to finish before cleaning temporary files.",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

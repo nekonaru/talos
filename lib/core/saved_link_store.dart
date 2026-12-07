@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'ids.dart';
 import 'secure_file.dart';
 
 /// A URL the user wants to keep for later. Stores the whole pasted text so a
@@ -92,7 +93,7 @@ class SavedLinkStore extends ChangeNotifier {
     final value = text.trim();
     if (value.isEmpty || contains(value)) return;
     _entries.insert(0, SavedLink(
-      id: DateTime.now().microsecondsSinceEpoch.toRadixString(16),
+      id: newLocalId(),
       text: value,
       dateMs: DateTime.now().millisecondsSinceEpoch,
     ));
@@ -113,7 +114,7 @@ class SavedLinkStore extends ChangeNotifier {
       _entries.insert(
         0,
         SavedLink(
-          id: DateTime.now().microsecondsSinceEpoch.toRadixString(16) + added.toString(),
+          id: newLocalId(),
           text: value,
           dateMs: DateTime.now().millisecondsSinceEpoch,
         ),
@@ -174,7 +175,6 @@ class SavedLinkStore extends ChangeNotifier {
     try {
       await _file.parent.create(recursive: true);
       await writeFileAtomic(_file, jsonEncode([for (final link in _entries) link.toJson()]));
-      await restrictFileToOwner(_file);
     } catch (_) {
       // Non-fatal: the list just will not survive a restart.
     }

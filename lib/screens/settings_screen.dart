@@ -14,6 +14,7 @@ import '../app_scope.dart';
 import '../core/app_info.dart';
 import '../core/history_store.dart';
 import '../core/backup.dart';
+import '../core/engine/models.dart';
 import '../core/motion.dart';
 import '../core/command_template_store.dart';
 import '../core/queue_store.dart';
@@ -224,7 +225,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _cleanTemporaryFiles() async {
     final l = AppLocalizations.of(context)!;
-    final manager = TalosScope.of(context);
+    final manager = TalosScope.read(context);
+    // A stalled or paused download keeps its .part file untouched, so age
+    // cannot tell it apart from a leftover. Wait until nothing is running.
+    if (manager.tasks.any((task) => task.status == TaskStatus.running)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.cleanTempBusy)));
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(

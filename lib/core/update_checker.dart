@@ -74,16 +74,34 @@ class UpdateChecker {
   }
 
   /// Returns true if [candidate] is newer than [current].
-  /// "0.4.0" vs "0.3.x"; zero compared numerically; letters in pre-release
-  /// labels ("1.0.0-rc1") are ignored for comparison.
+  /// Every numeric component is compared, so "1.0.0.1" is newer than
+  /// "1.0.0". When the numeric cores match, a final release beats a
+  /// pre-release: "1.0.0" is newer than "1.0.0-rc1".
   static bool isNewer(String candidate, String current) {
-    final c = parseCore(candidate);
-    final r = parseCore(current);
-    for (var i = 0; i < 3; i++) {
-      if (c[i] > r[i]) return true;
-      if (c[i] < r[i]) return false;
+    final c = _splitVersion(candidate);
+    final r = _splitVersion(current);
+    final length = c.core.length > r.core.length ? c.core.length : r.core.length;
+    for (var i = 0; i < length; i++) {
+      final a = i < c.core.length ? c.core[i] : 0;
+      final b = i < r.core.length ? r.core[i] : 0;
+      if (a > b) return true;
+      if (a < b) return false;
     }
-    return false;
+    return c.preRelease.isEmpty && r.preRelease.isNotEmpty;
+  }
+
+  static ({List<int> core, String preRelease}) _splitVersion(String version) {
+    final trimmed = stripV(version);
+    final match = RegExp(r'^([0-9.]*)(.*)$').firstMatch(trimmed);
+    final coreText = match?.group(1) ?? '';
+    final rest = match?.group(2) ?? '';
+    final core = <int>[];
+    for (final part in coreText.split('.')) {
+      if (part.isEmpty) continue;
+      core.add(int.tryParse(part) ?? 0);
+    }
+    final pre = rest.startsWith('-') ? rest.substring(1) : '';
+    return (core: core, preRelease: pre);
   }
 
   static List<int> parseCore(String version) {

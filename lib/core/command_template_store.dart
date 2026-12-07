@@ -106,7 +106,6 @@ class CommandTemplateStore extends ChangeNotifier {
         file,
         const JsonEncoder.withIndent('  ').convert([for (final t in templates) t.toJson()]),
       );
-      await restrictFileToOwner(file);
     } catch (_) {
       // Non-fatal; the in-memory value still applies until restart.
     }
@@ -116,7 +115,6 @@ class CommandTemplateStore extends ChangeNotifier {
     try {
       await _file.parent.create(recursive: true);
       await writeFileAtomic(_file, const JsonEncoder.withIndent('  ').convert([for (final t in _templates) t.toJson()]));
-      await restrictFileToOwner(_file);
     } catch (_) {
       // Non-fatal.
     }

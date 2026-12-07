@@ -1383,6 +1383,59 @@ void main() {
     expect(rows.first.favorite, isTrue);
   });
 
+  test('history CSV import gives duplicate titles distinct ids', () {
+    const csv = 'title,url,kind,filePath,sizeBytes,dateMs,favorite\n'
+        'Same,https://example.invalid/1,video,/a,1,10,0\n'
+        'Same,https://example.invalid/2,video,/b,1,20,0\n';
+    final rows = historyFromCsv(csv);
+    expect(rows, hasLength(2));
+    expect(rows[0].id, isNot(rows[1].id));
+    expect(rows[0].title, 'Same');
+  });
+
+  test('history CSV import keeps quoted newlines as data', () {
+    const csv = 'title,url,kind,filePath,sizeBytes,dateMs\n'
+        '"Line\nbreak",https://example.invalid/a,video,/a,1,2\n';
+    final rows = historyFromCsv(csv);
+    expect(rows, hasLength(1));
+    expect(rows.first.title, 'Line\nbreak');
+    expect(rows.first.favorite, isFalse);
+  });
+
+  test('history CSV import keeps headerless rows and maps columns by name', () {
+    final headerless = historyFromCsv('A,https://example.invalid/a,video,/a,1,2,0');
+    expect(headerless, hasLength(1));
+    expect(headerless.first.title, 'A');
+
+    const reordered = 'url,title,dateMs\nhttps://example.invalid/b,B,99\n';
+    final rows = historyFromCsv(reordered);
+    expect(rows, hasLength(1));
+    expect(rows.first.title, 'B');
+    expect(rows.first.url, 'https://example.invalid/b');
+    expect(rows.first.dateMs, 99);
+  });
+
+  test('folder breakdown groups root and unknown paths', () {
+    final entries = [
+      HistoryEntry(id: '1', title: 'a', url: '', kind: HistoryKind.video, filePath: '/file.mp4', dateMs: 0, sizeBytes: 10),
+      HistoryEntry(id: '2', title: 'b', url: '', kind: HistoryKind.video, filePath: 'bare.mp4', dateMs: 0, sizeBytes: 20),
+      HistoryEntry(id: '3', title: 'c', url: '', kind: HistoryKind.video, filePath: '/file2.mp4', dateMs: 0, sizeBytes: 30),
+    ];
+    final groups = folderBreakdown(entries);
+    expect(groups, hasLength(2));
+    final root = groups.firstWhere((g) => g.folder == '/');
+    expect(root.count, 2);
+    expect(root.bytes, 40);
+  });
+
+  test('duplicate finder keeps audio and video of the same URL', () {
+    final entries = [
+      HistoryEntry(id: 'v', title: 'A', url: 'u', filePath: '/v', kind: HistoryKind.video, dateMs: 2),
+      HistoryEntry(id: 'a', title: 'A', url: 'u', filePath: '/a', kind: HistoryKind.audio, dateMs: 1),
+    ];
+    expect(duplicateHistoryEntries(entries), isEmpty);
+  });
+
   test('history CSV export escapes special characters', () async {
     final store = await HistoryStore.load();
     await store.clear();
@@ -1438,5 +1491,33 @@ void main() {
       () => TalosBackup.restoreJson(manager, '{"format":"other"}'),
       throwsA(isA<FormatException>()),
     );
+  });
+
+  test('backup rejects a non-numeric version', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    expect(
+      () => TalosBackup.restoreJson(manager, '{"format":"talos-backup","version":"2"}'),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('backup drops folder paths that do not exist here', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    final json = jsonEncode({
+      'format': TalosBackup.format,
+      'version': TalosBackup.version,
+      'settings': {
+        'downloadFolder': 'C:\\definitely-missing-talos-folder',
+        'downloadFolderSAF': 'content://foreign/tree',
+        'videoFolder': 'C:\\definitely-missing-talos-video',
+        'ffmpegPath': 'C:\\definitely-missing-ffmpeg.exe',
+      },
+    });
+    await TalosBackup.restoreJson(manager, json);
+    final restored = manager.settings.value;
+    expect(restored.downloadFolder, isNull);
+    expect(restored.downloadFolderSAF, isEmpty);
+    expect(restored.videoFolder, isNull);
+    expect(restored.ffmpegPath, isEmpty);
   });
 }

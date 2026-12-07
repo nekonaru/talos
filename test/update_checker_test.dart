@@ -38,6 +38,16 @@ void main() {
     test('trailing build metadata ignored', () {
       expect(UpdateChecker.isNewer('0.4.0+42', '0.3.9'), isTrue);
     });
+
+    test('final release beats its own pre-release', () {
+      expect(UpdateChecker.isNewer('1.0.0', '1.0.0-rc1'), isTrue);
+      expect(UpdateChecker.isNewer('1.0.0-rc1', '1.0.0'), isFalse);
+    });
+
+    test('every numeric component is compared', () {
+      expect(UpdateChecker.isNewer('1.0.0.1', '1.0.0'), isTrue);
+      expect(UpdateChecker.isNewer('1.0.0', '1.0.0.1'), isFalse);
+    });
   });
 
   group('UpdateChecker.parseCore', () {

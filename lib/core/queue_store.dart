@@ -76,11 +76,14 @@ class QueueStore {
       if (!await file.exists()) return const [];
       final decoded = jsonDecode(await file.readAsString());
       // Version 1 is a plain list, version 2 wraps items with a schema tag.
-      final rawItems = decoded is List
-          ? decoded
-          : decoded is Map<String, dynamic> && decoded['version'] == 2 && decoded['items'] is List
-              ? decoded['items'] as List
-              : const [];
+      if (decoded is! List && decoded is! Map<String, dynamic>) {
+        throw const FormatException('Unexpected queue payload');
+      }
+      if (decoded is Map<String, dynamic> && decoded['version'] != 2) {
+        // A newer build wrote this file: keep it untouched.
+        return const [];
+      }
+      final rawItems = decoded is List ? decoded : (decoded as Map<String, dynamic>)['items'] as List;
       final result = <QueuedDownload>[];
       for (final item in rawItems) {
         if (item is! Map<String, dynamic>) continue;
@@ -92,6 +95,15 @@ class QueueStore {
       }
       return result;
     } catch (_) {
+      // Keep the unreadable file for recovery instead of letting the next
+      // save replace it with an empty queue.
+      try {
+        final bad = File('${file.path}.bad');
+        if (await bad.exists()) await bad.delete();
+        await file.rename(bad.path);
+      } catch (_) {
+        // Quarantine is best effort.
+      }
       return const [];
     }
   }
@@ -108,7 +120,6 @@ class QueueStore {
           'items': [for (final item in downloads) item.toJson()],
         }),
       );
-      await restrictFileToOwner(file);
     } catch (_) {
       // Persistence is best effort; the in-memory queue still works.
     }

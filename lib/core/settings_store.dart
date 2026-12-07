@@ -458,7 +458,15 @@ class SettingsStore extends ChangeNotifier {
         }
       }
     } catch (_) {
-      // A corrupt settings file must never block app startup.
+      // A corrupt settings file must never block app startup, but it is kept
+      // aside so defaults never overwrite the user's data on the next save.
+      try {
+        final bad = File('${file.path}.bad');
+        if (await bad.exists()) await bad.delete();
+        await file.rename(bad.path);
+      } catch (_) {
+        // Keeping the file is best effort.
+      }
     }
     return SettingsStore._(settings, file);
   }
@@ -477,7 +485,6 @@ class SettingsStore extends ChangeNotifier {
     try {
       await _file.parent.create(recursive: true);
       await writeFileAtomic(_file, const JsonEncoder.withIndent('  ').convert(_settings.toJson()));
-      await restrictFileToOwner(_file);
     } catch (_) {
       // Persistence failures are non-fatal; the in-memory value still applies.
     }

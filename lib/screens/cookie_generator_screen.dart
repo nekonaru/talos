@@ -121,7 +121,6 @@ class _CookieGeneratorScreenState extends State<CookieGeneratorScreen> {
       final support = await getApplicationSupportDirectory();
       final file = File('${support.path}${Platform.pathSeparator}talos_cookies.txt');
       await writeFileAtomic(file, buffer.toString());
-      await restrictFileToOwner(file);
       await manager.settings.mutate((s) => s.copyWith(cookiesPath: file.path));
 
       if (!mounted) return;
