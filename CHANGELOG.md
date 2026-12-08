@@ -5,6 +5,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.65.0
+
+A second audit pass across the Android bridges, desktop runners and remaining screens.
+
+### Improvements
+
+- **Background copies.** Saving a finished download into Downloads or a picked folder no longer runs on the Android main thread, so the UI cannot freeze on multi-GB files.
+- **File sharing.** Plain file paths are exposed through FileProvider, so open and share work on Android 7-9 and in private mode.
+- **Startup.** The persisted folder is validated in the background instead of before the first frame.
+- **Window.** The desktop window is titled Talos, and macOS remembers its size and position.
+- **Saved links.** Each saved link now has one menu for copy, edit, open and remove.
+- **Command log.** The output dialog keeps the last 500 lines, updates at most 10 times per second, and offers Cancel only where it can really stop the command.
+- **Crash log.** Uncaught errors are written to a local crash log for diagnosis.
+
+### Bug fixes
+
+- **Format picker.** Dismissing the format sheet no longer resets the chosen format to Auto.
+- **Cookie generator.** Opening it in a debug build no longer crashes, and navigation no longer overwrites the URL field while typing.
+- **Player.** Play at the end restarts from the beginning, the seek slider announces a time, and opening externally handles errors.
+- **Presets.** Restored presets with unknown values fall back to valid choices instead of crashing a dropdown.
+- **Diagnostics.** A retry clears stale status and error text.
+- **133 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.65.0-windows-x64.zip`. Linux: `Talos-v0.65.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.64.0
 
 A deep audit pass: safer persistence, a queue that recovers from engine faults, and fewer needless rebuilds.
