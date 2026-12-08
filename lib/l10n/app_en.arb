@@ -117,6 +117,7 @@
   "play": "Play",
   "pause": "Pause",
   "moreActions": "More actions",
+  "deleteCommandConfirm": "Delete this command template?",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

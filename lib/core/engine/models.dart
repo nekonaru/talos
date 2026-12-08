@@ -104,6 +104,7 @@ class DownloadRequest {
     this.useAria2 = false,
     this.concurrentFragments = 4,
     this.playlistItems,
+    this.playlistOrder,
     this.includePlaylist = true,
     this.ffmpegPath = '',
     this.sponsorBlockCategories = '',
@@ -148,6 +149,11 @@ class DownloadRequest {
   /// yt-dlp --playlist-items style selection, for example "1-3,7".
   /// Null means "everything in the playlist".
   final String? playlistItems;
+
+  /// "reverse" or "shuffle" to change the download order of the selected
+  /// entries. Null or "normal" keeps the playlist order. The index list is a
+  /// filter, so the order must be applied by yt-dlp, not by reordering it.
+  final String? playlistOrder;
   final bool includePlaylist;
 
   /// Empty means "detect ffmpeg from PATH".
@@ -241,6 +247,7 @@ class DownloadRequest {
         useAria2: useAria2,
         concurrentFragments: concurrentFragments,
         playlistItems: playlistItems,
+        playlistOrder: playlistOrder,
         includePlaylist: includePlaylist,
         ffmpegPath: ffmpegPath,
         sponsorBlockCategories: sponsorBlockCategories,
@@ -281,6 +288,7 @@ class DownloadRequest {
         'useAria2': useAria2,
         'concurrentFragments': concurrentFragments,
         'playlistItems': playlistItems,
+        'playlistOrder': playlistOrder,
         'includePlaylist': includePlaylist,
         'ffmpegPath': ffmpegPath,
         'sponsorBlockCategories': sponsorBlockCategories,
@@ -332,6 +340,7 @@ class DownloadRequest {
       useAria2: flag('useAria2', false),
       concurrentFragments: integer('concurrentFragments') ?? 4,
       playlistItems: json['playlistItems'] as String?,
+      playlistOrder: json['playlistOrder'] as String?,
       includePlaylist: flag('includePlaylist', true),
       ffmpegPath: text('ffmpegPath', ''),
       sponsorBlockCategories: text('sponsorBlockCategories', ''),

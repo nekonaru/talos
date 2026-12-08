@@ -215,6 +215,24 @@ class _CommandsScreenState extends State<CommandsScreen> {
                               tooltip: l.delete,
                               icon: const Icon(Icons.delete_outline),
                               onPressed: () async {
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (dialogContext) => AlertDialog(
+                                    title: Text(template.name),
+                                    content: Text(l.deleteCommandConfirm),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Navigator.of(dialogContext).pop(false),
+                                        child: Text(l.cancel),
+                                      ),
+                                      FilledButton(
+                                        onPressed: () => Navigator.of(dialogContext).pop(true),
+                                        child: Text(l.delete),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirmed != true) return;
                                 await store.remove(template.id);
                                 if (mounted) setState(() {});
                               },
