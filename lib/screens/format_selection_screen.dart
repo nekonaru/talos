@@ -43,7 +43,7 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
     // present) would produce an invalid selector when combined with a video
     // id, and would download a video stream when picked alone.
     final list = widget.probe.formats
-        .where((f) => f.acodec != 'none' && f.vcodec == 'none')
+        .where((f) => f.acodec != 'none' && f.vcodec == 'none' && f.ext.isNotEmpty)
         .toList();
     list.sort((a, b) {
       if (a.recommended != b.recommended) return a.recommended ? -1 : 1;
@@ -120,19 +120,23 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
           const SizedBox(height: 24),
           SectionLabel(l.filterVideo.toUpperCase()),
           for (final format in videoFormats)
-            ListTile(
-              onTap: () => setState(() {
-                _keepInitial = false;
-                _videoId = format.id;
-              }),
-              leading: Icon(_videoId == format.id ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: theme.colorScheme.primary, size: 20),
-              title: Text(format.recommended ? '★ ${l.recommended} · ${format.resolution ?? format.note}  (${format.ext.toUpperCase()})' : '${format.resolution ?? format.note}  (${format.ext.toUpperCase()})'),
-              subtitle: Text([
-                format.filesize != null ? formatBytes(format.filesize!) : '? B',
-                if (format.vcodec != null) format.vcodec!,
-                if (format.fps != null) '${format.fps} fps',
-              ].join('  ·  '), style: theme.textTheme.bodySmall),
-              dense: true,
+            Semantics(
+              checked: _videoId == format.id,
+              inMutuallyExclusiveGroup: true,
+              child: ListTile(
+                onTap: () => setState(() {
+                  _keepInitial = false;
+                  _videoId = format.id;
+                }),
+                leading: Icon(_videoId == format.id ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: theme.colorScheme.primary, size: 20),
+                title: Text(format.recommended ? '★ ${l.recommended} · ${format.resolution ?? format.note}  (${format.ext.toUpperCase()})' : '${format.resolution ?? format.note}  (${format.ext.toUpperCase()})'),
+                subtitle: Text([
+                  format.filesize != null ? formatBytes(format.filesize!) : l.unknownSize,
+                  if (format.vcodec != null) format.vcodec!,
+                  if (format.fps != null) '${format.fps} fps',
+                ].join('  ·  '), style: theme.textTheme.bodySmall),
+                dense: true,
+              ),
             ),
           if (videoFormats.isEmpty)
             Padding(
@@ -141,19 +145,23 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
             ),
           SectionLabel(l.filterAudio.toUpperCase()),
           for (final format in audioFormats)
-            ListTile(
-              onTap: () => setState(() {
-                _keepInitial = false;
-                _audioId = format.id;
-              }),
-              leading: Icon(_audioId == format.id ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: theme.colorScheme.primary, size: 20),
-              title: Text(format.recommended ? '★ ${l.recommended} · ${format.resolution ?? format.note}  (${format.ext.toUpperCase()})' : '${format.resolution ?? format.note}  (${format.ext.toUpperCase()})'),
-              subtitle: Text([
-                format.filesize != null ? formatBytes(format.filesize!) : '? B',
-                if (format.acodec != null) format.acodec!,
-                if (format.abr != null) '${format.abr!.toStringAsFixed(0)} kbps',
-              ].join('  ·  '), style: theme.textTheme.bodySmall),
-              dense: true,
+            Semantics(
+              checked: _audioId == format.id,
+              inMutuallyExclusiveGroup: true,
+              child: ListTile(
+                onTap: () => setState(() {
+                  _keepInitial = false;
+                  _audioId = format.id;
+                }),
+                leading: Icon(_audioId == format.id ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: theme.colorScheme.primary, size: 20),
+                title: Text(format.recommended ? '★ ${l.recommended} · ${format.resolution ?? format.note}  (${format.ext.toUpperCase()})' : '${format.resolution ?? format.note}  (${format.ext.toUpperCase()})'),
+                subtitle: Text([
+                  format.filesize != null ? formatBytes(format.filesize!) : l.unknownSize,
+                  if (format.acodec != null) format.acodec!,
+                  if (format.abr != null) '${format.abr!.toStringAsFixed(0)} kbps',
+                ].join('  ·  '), style: theme.textTheme.bodySmall),
+                dense: true,
+              ),
             ),
           if (audioFormats.isEmpty)
             Padding(

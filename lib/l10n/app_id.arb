@@ -124,6 +124,9 @@
   "pause": "Jeda",
   "moreActions": "Aksi lainnya",
   "deleteCommandConfirm": "Hapus template command ini?",
+  "featureOn": "Aktif",
+  "featureOff": "Nonaktif",
+  "unknownSize": "Ukuran tidak diketahui",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

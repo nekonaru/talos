@@ -97,6 +97,11 @@ class Win32Window {
 
   // window handle for hosted content.
   HWND child_content_ = nullptr;
+
+  // Placement saved from the previous run, applied on Show so a maximized
+  // window restores maximized instead of flashing at normal size first.
+  WINDOWPLACEMENT saved_placement_{};
+  bool has_saved_placement_ = false;
 };
 
 #endif  // RUNNER_WIN32_WINDOW_H_

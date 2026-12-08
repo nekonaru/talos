@@ -90,23 +90,28 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
               children: [
                 ListTile(
                   title: Text(l.pauseQueue),
-                  subtitle: Text(settings.queuePaused ? l.permissionGranted : l.permissionDenied),
+                  subtitle: Text(settings.queuePaused ? l.featureOn : l.featureOff),
                 ),
                 ListTile(
                   title: Text(l.wifiOnly),
-                  subtitle: Text(settings.wifiOnly ? l.permissionGranted : l.permissionDenied),
+                  subtitle: Text(settings.wifiOnly ? l.featureOn : l.featureOff),
                 ),
                 ListTile(
                   title: Text(l.batterySaver),
-                  subtitle: Text(settings.batterySaverEnabled ? l.permissionGranted : l.permissionDenied),
+                  subtitle: Text(settings.batterySaverEnabled ? l.featureOn : l.featureOff),
                 ),
                 ListTile(
                   title: Text(l.quietHours),
-                  subtitle: Text(settings.quietHoursEnabled ? l.permissionGranted : l.permissionDenied),
+                  subtitle: Text(settings.quietHoursEnabled ? l.featureOn : l.featureOff),
                 ),
-                ListTile(
-                  title: Text(l.pendingTasks),
-                  subtitle: Text('${manager.tasks.length}'),
+                // Task count changes with progress notifications, which the
+                // scope no longer forwards, so listen here.
+                ListenableBuilder(
+                  listenable: manager,
+                  builder: (context, _) => ListTile(
+                    title: Text(l.pendingTasks),
+                    subtitle: Text('${manager.tasks.length}'),
+                  ),
                 ),
               ],
             ),
