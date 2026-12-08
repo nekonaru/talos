@@ -68,6 +68,11 @@ def cleanup(task_id):
     return 'ok'
 
 
+# yt-dlp progress lines end with a bare carriage return, and a line that never
+# ends must not grow the buffer without bound.
+_MAX_LINE_BUFFER = 64 * 1024
+
+
 class _LineWriter(io.TextIOBase):
     def __init__(self, on_line, is_cancelled, on_destination=None):
         super().__init__()
@@ -81,9 +86,19 @@ class _LineWriter(io.TextIOBase):
 
     def write(self, s):
         self._buf += s
-        while '\n' in self._buf:
-            line, self._buf = self._buf.split('\n', 1)
+        while True:
+            newline = self._buf.find('\n')
+            carriage = self._buf.find('\r')
+            if newline < 0 and carriage < 0:
+                break
+            if newline < 0 or (0 <= carriage < newline):
+                line, self._buf = self._buf.split('\r', 1)
+            else:
+                line, self._buf = self._buf.split('\n', 1)
             self._emit(line)
+        if len(self._buf) > _MAX_LINE_BUFFER:
+            self._emit(self._buf)
+            self._buf = ''
         return len(s)
 
     def flush(self):
