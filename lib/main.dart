@@ -7,10 +7,12 @@ import 'package:path_provider/path_provider.dart';
 import 'app.dart';
 import 'core/app_events.dart';
 import 'core/background_service.dart';
+import 'core/crash_log.dart';
 import 'core/download_manager.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await CrashLog.install();
   initForegroundTask();
   final manager = await DownloadManager.create(restoreQueue: true);
   registerTalosNotificationActions((action) async {
