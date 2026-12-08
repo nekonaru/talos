@@ -77,18 +77,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
       await TalosStorageBridge.openUri(path);
       return;
     }
-    if (Platform.isAndroid || Platform.isIOS) {
+    // open_file handles both mobile and desktop local paths.
+    try {
       final result = await OpenFile.open(path);
       if (result.type != ResultType.done && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppLocalizations.of(context)!.unknownError)),
         );
       }
-      return;
-    }
-    // Desktop: open_file works for local paths too.
-    final result = await OpenFile.open(path);
-    if (result.type != ResultType.done && mounted) {
+    } catch (_) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context)!.unknownError)),
       );
@@ -301,11 +299,16 @@ class _PlayerControlsState extends State<_PlayerControls> {
   }
 
   void _toggle() {
-    if (_controller.value.isPlaying) {
+    final value = _controller.value;
+    if (value.isPlaying) {
       _controller.pause();
-    } else {
-      _controller.play();
+      return;
     }
+    // Play at the end would do nothing: rewind to the start first.
+    final atEnd = value.duration > Duration.zero &&
+        value.position >= value.duration;
+    if (atEnd) _controller.seekTo(Duration.zero);
+    _controller.play();
   }
 
   void _skip(Duration delta) {
@@ -350,6 +353,10 @@ class _PlayerControlsState extends State<_PlayerControls> {
             ),
             child: Slider(
               value: seeking,
+              // Announce a real time instead of a percentage.
+              semanticFormatterCallback: (v) => total > 0
+                  ? '${_label(Duration(milliseconds: (v * total).round()))} / ${_label(value.duration)}'
+                  : _label(value.position),
               onChangeStart: (v) {
                 _wasPlaying = value.isPlaying;
                 if (value.isPlaying) _controller.pause();

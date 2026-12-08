@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:archive/archive.dart';
 import 'package:archive/archive_io.dart';
@@ -266,19 +267,25 @@ class DesktopEngine implements TalosEngine {
       }
       if (extractBinaryName != null) {
         // armv7 ships only a zip. Verify the zip itself, then write the
-        // single binary it contains.
-        final archive = ZipDecoder().decodeStream(InputFileStream(tmp.path));
-        final entry = archive.files.firstWhere(
-          (file) => file.isFile && file.name.split('/').last == extractBinaryName,
-          orElse: () => throw StateError('Engine archive missing $extractBinaryName'),
-        );
-        // Stream the entry to disk instead of materializing the whole binary.
-        final output = OutputFileStream(target.path);
-        try {
-          entry.writeContent(output);
-        } finally {
-          await output.close();
-        }
+        // single binary it contains. Decoding runs on another isolate so the
+        // UI keeps rendering while the archive is decompressed.
+        final zipPath = tmp.path;
+        final targetPath = target.path;
+        final wanted = extractBinaryName;
+        await Isolate.run(() async {
+          final archive = ZipDecoder().decodeStream(InputFileStream(zipPath));
+          final entry = archive.files.firstWhere(
+            (file) => file.isFile && file.name.split('/').last == wanted,
+            orElse: () => throw StateError('Engine archive missing $wanted'),
+          );
+          // Stream the entry to disk instead of materializing the binary.
+          final output = OutputFileStream(targetPath);
+          try {
+            entry.writeContent(output);
+          } finally {
+            await output.close();
+          }
+        });
       } else {
         // File.rename does not overwrite an existing file on Windows, so an
         // "Update Engine" run would always fail with a FileSystemException.
@@ -372,37 +379,43 @@ class DesktopEngine implements TalosEngine {
     onPhase?.call('ffmpeg-download', 0);
 
     final tmp = File('${dir.path}${Platform.pathSeparator}ffmpeg-essentials.zip.download');
-    Archive archive;
+    var extracted = 0;
     try {
       await _downloadToFile(url, tmp, (fraction) => onPhase?.call('ffmpeg-download', fraction));
       final digest = await _fileDigest(tmp);
       if (digest != expectedSha256) {
         throw StateError('Managed FFmpeg failed checksum verification. Install FFmpeg manually and set its path in Settings, or try again later.');
       }
-      // Streaming decode avoids holding the whole essentials zip in memory.
-      archive = ZipDecoder().decodeStream(InputFileStream(tmp.path));
+      // Decode and extract on another isolate: decompressing two ~80 MB
+      // executables on the UI isolate would freeze the app for seconds.
+      final zipPath = tmp.path;
+      final outputDir = dir.path;
+      extracted = await Isolate.run(() async {
+        final archive = ZipDecoder().decodeStream(InputFileStream(zipPath));
+        var count = 0;
+        for (final entry in archive.files) {
+          if (!entry.isFile) continue;
+          final name = entry.name.split('/').last;
+          if (name != 'ffmpeg.exe' && name != 'ffprobe.exe') continue;
+          final target = '$outputDir${Platform.pathSeparator}$name';
+          // Stream the decompressed binary straight to disk. Decoding
+          // entry.content would hold the whole executable in memory.
+          final output = OutputFileStream(target);
+          try {
+            entry.writeContent(output);
+          } finally {
+            await output.close();
+          }
+          count++;
+        }
+        return count;
+      });
     } finally {
       try {
         if (await tmp.exists()) await tmp.delete();
       } catch (_) {
         // A locked temp file left behind is harmless.
       }
-    }
-    var extracted = 0;
-    for (final entry in archive.files) {
-      if (!entry.isFile) continue;
-      final name = entry.name.split('/').last;
-      if (name != 'ffmpeg.exe' && name != 'ffprobe.exe') continue;
-      final target = File('${dir.path}${Platform.pathSeparator}$name');
-      // Stream the decompressed binary straight to disk. Decoding entry.content
-      // would hold the whole ~80 MB executable in memory at once.
-      final output = OutputFileStream(target.path);
-      try {
-        entry.writeContent(output);
-      } finally {
-        await output.close();
-      }
-      extracted++;
     }
     if (extracted != 2 ||
         !File('${dir.path}${Platform.pathSeparator}ffmpeg.exe').existsSync() ||

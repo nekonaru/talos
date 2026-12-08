@@ -5,6 +5,33 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.65.0
+
+Pass audit kedua untuk bridge Android, runner desktop, dan layar yang tersisa.
+
+### Peningkatan
+
+- **Salinan di latar belakang.** Menyimpan unduhan selesai ke Downloads atau folder pilihan tidak lagi berjalan di main thread Android, jadi UI tidak bisa membeku pada file multi-GB.
+- **Berbagi file.** Path file biasa diekspos lewat FileProvider, jadi buka dan bagikan berfungsi di Android 7-9 dan di mode privat.
+- **Startup.** Folder tersimpan divalidasi di latar belakang, bukan sebelum frame pertama.
+- **Jendela.** Jendela desktop berjudul Talos, dan macOS mengingat ukuran serta posisinya.
+- **Saved link.** Tiap saved link kini punya satu menu untuk salin, edit, buka, dan hapus.
+- **Log command.** Dialog output menyimpan 500 baris terakhir, memperbarui maksimal 10 kali per detik, dan menampilkan Cancel hanya saat benar-benar bisa menghentikan command.
+- **Crash log.** Error tak tertangkap ditulis ke crash log lokal untuk diagnosis.
+
+### Perbaikan bug
+
+- **Pemilih format.** Menutup sheet format tidak lagi mereset pilihan ke Auto.
+- **Cookie generator.** Membukanya di debug build tidak lagi crash, dan navigasi tidak lagi menimpa kolom URL saat mengetik.
+- **Player.** Play di akhir memulai ulang dari awal, slider seek membacakan waktu, dan buka eksternal menangani error.
+- **Preset.** Preset hasil restore dengan nilai tak dikenal jatuh ke pilihan valid alih-alih membuat dropdown crash.
+- **Diagnostics.** Retry membersihkan status dan pesan error lama.
+- **133 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.65.0-windows-x64.zip`. Linux: `Talos-v0.65.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.64.0
 
 Pass audit mendalam: penyimpanan lebih aman, antrean yang pulih dari gangguan engine, dan rebuild yang jauh lebih sedikit.

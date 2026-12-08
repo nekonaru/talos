@@ -25,6 +25,14 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   }
 
   Future<void> _load() async {
+    // A retry must not keep the previous result or error on screen. The first
+    // call from initState has nothing to clear (and must not setState).
+    if (_status != null || _error != null) {
+      setState(() {
+        _status = null;
+        _error = null;
+      });
+    }
     try {
       final status = await TalosScope.read(context).engine.status();
       if (mounted) setState(() => _status = status);

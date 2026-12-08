@@ -139,6 +139,13 @@ class _HomeScreenState extends State<HomeScreen> {
     // Shared links only arrive on Android.
     if (!Platform.isAndroid) return;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Install the handler before the initial reads: a warm shortcut can be
+      // delivered while they are awaited.
+      _intentChannel.setMethodCallHandler((call) async {
+        if (call.method == 'shortcut' && call.arguments is String) {
+          _applyShortcut(call.arguments as String);
+        }
+      });
       String? shared;
       String? shortcut;
       try {
@@ -149,12 +156,6 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (!mounted) return;
       if (shortcut != null && shortcut.isNotEmpty) _applyShortcut(shortcut);
-      // Warm shortcut taps arrive while the app is running.
-      _intentChannel.setMethodCallHandler((call) async {
-        if (call.method == 'shortcut' && call.arguments is String) {
-          _applyShortcut(call.arguments as String);
-        }
-      });
       if (shared != null && shared.isNotEmpty) {
         _sharedUrlApplied = true;
         _urlController.text = shared;
@@ -727,6 +728,77 @@ class _HomeScreenState extends State<HomeScreen> {
                     itemCount: links.length,
                     itemBuilder: (context, index) {
                     final link = links[index];
+                    Future<void> copyLink() async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      await Clipboard.setData(ClipboardData(text: link.text));
+                      if (!mounted) return;
+                      messenger.showSnackBar(SnackBar(content: Text(l.linkCopied)));
+                    }
+
+                    Future<void> editLink() async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final controller = TextEditingController(text: link.text);
+                      final tagController = TextEditingController(text: link.tag);
+                      try {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: Text(l.editSaved),
+                            content: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TextField(
+                                  controller: controller,
+                                  maxLines: 3,
+                                  autofocus: true,
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: tagController,
+                                  decoration: InputDecoration(labelText: l.savedLinkTag),
+                                ),
+                              ],
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(dialogContext).pop(false),
+                                child: Text(l.cancel),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.of(dialogContext).pop(true),
+                                child: Text(l.save),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed != true || controller.text.trim().isEmpty) return;
+                        await manager.savedLinks.update(
+                          link.id,
+                          controller.text,
+                          tag: tagController.text.trim(),
+                        );
+                        if (!mounted) return;
+                        setState(() {});
+                        messenger.showSnackBar(SnackBar(content: Text(l.linkUpdated)));
+                      } finally {
+                        controller.dispose();
+                        tagController.dispose();
+                      }
+                    }
+
+                    void openLink() {
+                      final uri = Uri.tryParse(link.text.split(RegExp(r'\s+')).first);
+                      if (uri != null && uri.hasScheme) unawaited(launchUrl(uri));
+                    }
+
+                    Future<void> removeLink() async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      await manager.savedLinks.remove(link.id);
+                      if (!mounted) return;
+                      setState(() {});
+                      messenger.showSnackBar(SnackBar(content: Text(l.linkRemoved)));
+                    }
+
                     return Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
@@ -746,77 +818,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              tooltip: l.copy,
-                              icon: const Icon(Icons.copy_all_outlined, size: 20),
-                              onPressed: () async {
-                                final messenger = ScaffoldMessenger.of(context);
-                                await Clipboard.setData(ClipboardData(text: link.text));
-                                if (!mounted) return;
-                                messenger.showSnackBar(
-                                  SnackBar(content: Text(l.linkCopied)),
-                                );
-                              },
-                            ),
-                            IconButton(
-                              tooltip: l.editSaved,
-                              icon: const Icon(Icons.edit_outlined, size: 20),
-                              onPressed: () async {
-                                final messenger = ScaffoldMessenger.of(context);
-                                final controller = TextEditingController(text: link.text);
-                                final tagController = TextEditingController(text: link.tag);
-                                final confirmed = await showDialog<bool>(
-                                  context: context,
-                                  builder: (dialogContext) => AlertDialog(
-                                    title: Text(l.editSaved),
-                                    content: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        TextField(
-                                          controller: controller,
-                                          maxLines: 3,
-                                          autofocus: true,
-                                        ),
-                                        const SizedBox(height: 8),
-                                        TextField(
-                                          controller: tagController,
-                                          decoration: InputDecoration(labelText: l.savedLinkTag),
-                                        ),
-                                      ],
-                                    ),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () => Navigator.of(dialogContext).pop(false),
-                                        child: Text(l.cancel),
-                                      ),
-                                      FilledButton(
-                                        onPressed: () => Navigator.of(dialogContext).pop(true),
-                                        child: Text(l.save),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                                if (confirmed != true || controller.text.trim().isEmpty) return;
-                                await manager.savedLinks.update(
-                                  link.id,
-                                  controller.text,
-                                  tag: tagController.text.trim(),
-                                );
-                                if (!mounted) return;
-                                setState(() {});
-                                messenger.showSnackBar(
-                                  SnackBar(content: Text(l.linkUpdated)),
-                                );
-                              },
-                            ),
-                            IconButton(
-                              tooltip: l.openSaved,
-                              icon: const Icon(Icons.open_in_new, size: 20),
-                              onPressed: () {
-                                final uri = Uri.tryParse(link.text.split(RegExp(r'\s+')).first);
-                                if (uri != null && uri.hasScheme) unawaited(launchUrl(uri));
-                              },
-                            ),
-                            IconButton(
                               tooltip: l.fetchSaved,
                               icon: const Icon(Icons.download_outlined, size: 20),
                               onPressed: () {
@@ -824,18 +825,41 @@ class _HomeScreenState extends State<HomeScreen> {
                                 _handleFetch();
                               },
                             ),
-                            IconButton(
-                              tooltip: l.removeSaved,
-                              icon: const Icon(Icons.delete_outline, size: 20),
-                              onPressed: () async {
-                                final messenger = ScaffoldMessenger.of(context);
-                                await manager.savedLinks.remove(link.id);
-                                if (!mounted) return;
-                                setState(() {});
-                                messenger.showSnackBar(
-                                  SnackBar(content: Text(l.linkRemoved)),
-                                );
+                            // One menu instead of five buttons: the row stays
+                            // readable on narrow phones.
+                            PopupMenuButton<String>(
+                              tooltip: l.moreActions,
+                              icon: const Icon(Icons.more_vert, size: 20),
+                              onSelected: (value) {
+                                switch (value) {
+                                  case 'copy':
+                                    unawaited(copyLink());
+                                  case 'edit':
+                                    unawaited(editLink());
+                                  case 'open':
+                                    openLink();
+                                  case 'remove':
+                                    unawaited(removeLink());
+                                }
                               },
+                              itemBuilder: (context) => [
+                                PopupMenuItem(
+                                  value: 'copy',
+                                  child: Row(children: [const Icon(Icons.copy_all_outlined), const SizedBox(width: 12), Text(l.copy)]),
+                                ),
+                                PopupMenuItem(
+                                  value: 'edit',
+                                  child: Row(children: [const Icon(Icons.edit_outlined), const SizedBox(width: 12), Text(l.editSaved)]),
+                                ),
+                                PopupMenuItem(
+                                  value: 'open',
+                                  child: Row(children: [const Icon(Icons.open_in_new), const SizedBox(width: 12), Text(l.openSaved)]),
+                                ),
+                                PopupMenuItem(
+                                  value: 'remove',
+                                  child: Row(children: [const Icon(Icons.delete_outline), const SizedBox(width: 12), Text(l.removeSaved)]),
+                                ),
+                              ],
                             ),
                           ],
                         ),

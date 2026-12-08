@@ -1548,6 +1548,19 @@ void main() {
     );
   });
 
+  test('settings keep valid fields when one field has the wrong type', () {
+    final settings = TalosSettings.fromJson({
+      'accent': 'aegean',
+      'proxy': 42,
+      'wifiOnly': true,
+      'textScalePercent': 'huge',
+    });
+    expect(settings.accent, 'aegean');
+    expect(settings.proxy, '');
+    expect(settings.wifiOnly, isTrue);
+    expect(settings.textScalePercent, 100);
+  });
+
   test('backup drops folder paths that do not exist here', () async {
     final manager = await DownloadManager.create(engine: FakeEngine());
     final json = jsonEncode({

@@ -27,6 +27,9 @@ class CommandBuilder {
       if (request.playlistItems != null && request.playlistItems!.isNotEmpty) {
         args.addAll(['--playlist-items', request.playlistItems!]);
       }
+      // --playlist-items is a filter, so the order needs its own flags.
+      if (request.playlistOrder == 'reverse') args.add('--playlist-reverse');
+      if (request.playlistOrder == 'shuffle') args.add('--playlist-random');
     } else {
       args.add('--no-playlist');
     }

@@ -209,6 +209,41 @@ void main() {
       expect(args, containsAllInOrder(['--playlist-items', '1-3,7']));
     });
 
+    test('playlist order uses yt-dlp flags, not list order', () {
+      final reversed = CommandBuilder.downloadArgs(
+        DownloadRequest(
+          url: 'https://example.invalid/list',
+          videoMode: true,
+          outputDir: '/downloads',
+          playlistItems: '1,2,3',
+          playlistOrder: 'reverse',
+        ),
+        ffmpegAvailable: false,
+      );
+      expect(reversed, contains('--playlist-reverse'));
+      expect(reversed, isNot(contains('--playlist-random')));
+      final shuffled = CommandBuilder.downloadArgs(
+        DownloadRequest(
+          url: 'https://example.invalid/list',
+          videoMode: true,
+          outputDir: '/downloads',
+          playlistOrder: 'shuffle',
+        ),
+        ffmpegAvailable: false,
+      );
+      expect(shuffled, contains('--playlist-random'));
+      final normal = CommandBuilder.downloadArgs(
+        DownloadRequest(
+          url: 'https://example.invalid/list',
+          videoMode: true,
+          outputDir: '/downloads',
+        ),
+        ffmpegAvailable: false,
+      );
+      expect(normal, isNot(contains('--playlist-reverse')));
+      expect(normal, isNot(contains('--playlist-random')));
+    });
+
     test('subtitles carry the configured language', () {
       final args = CommandBuilder.downloadArgs(
         DownloadRequest(

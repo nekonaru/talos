@@ -10,6 +10,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -29,6 +30,9 @@ class TalosEngineBridge(private val application: Application) {
     // and replayed on the next onListen, so the queue cannot hang forever.
     private val pendingEvents = java.util.concurrent.ConcurrentLinkedQueue<Map<String, Any?>>()
     private val mainHandler = Handler(Looper.getMainLooper())
+    // Short calls share a bounded pool: spamming probes must not create
+    // hundreds of threads that all block on the Python lock.
+    private val workerPool = Executors.newFixedThreadPool(4)
 
     fun attach(flutterEngine: FlutterEngine) {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
@@ -55,17 +59,17 @@ class TalosEngineBridge(private val application: Application) {
         method.setMethodCallHandler { call, result ->
             when (call.method) {
                 "status" -> {
-                    Thread {
+                    workerPool.execute {
                         val status = statusMap()
                         mainHandler.post { result.success(status) }
-                    }.start()
+                    }
                 }
                 "setup" -> {
-                    Thread {
+                    workerPool.execute {
                         ensureStartedCatching()
                         val ok = statusMap()["ready"] as? Boolean ?: false
                         mainHandler.post { result.success(ok) }
-                    }.start()
+                    }
                 }
                 "probe" -> {
                     val url = call.argument<String>("url")
@@ -74,7 +78,7 @@ class TalosEngineBridge(private val application: Application) {
                         result.error("bad_args", "A url is required", null)
                         return@setMethodCallHandler
                     }
-                    Thread {
+                    workerPool.execute {
                         val output = try {
                             ensureStarted()
                             Python.getInstance().getModule("talos_engine").callAttr("probe", url, proxy)?.toString()
@@ -89,7 +93,7 @@ class TalosEngineBridge(private val application: Application) {
                                 result.error("probe_failed", "Could not read media information", null)
                             }
                         }
-                    }.start()
+                    }
                 }
                 "start" -> {
                     val taskId = call.argument<String>("taskId")
@@ -145,7 +149,7 @@ class TalosEngineBridge(private val application: Application) {
                 "cancel" -> {
                     val taskId = call.argument<String>("taskId")
                     if (!taskId.isNullOrEmpty()) {
-                        Thread {
+                        workerPool.execute {
                             try {
                                 ensureStarted()
                                 val engine = Python.getInstance().getModule("talos_engine")
@@ -162,14 +166,14 @@ class TalosEngineBridge(private val application: Application) {
                             } catch (_: Exception) {
                                 // Nothing to cancel; the task either never started or is already done.
                             }
-                        }.start()
+                        }
                     }
                     result.success(true)
                 }
                 "custom" -> {
                     val template = call.argument<String>("template") ?: ""
                     val url = call.argument<String>("url") ?: ""
-                    Thread {
+                    workerPool.execute {
                         val output = try {
                             ensureStarted()
                             Python.getInstance().getModule("talos_engine").callAttr("custom", template, url)?.toString() ?: ""
@@ -177,7 +181,7 @@ class TalosEngineBridge(private val application: Application) {
                             "Command failed: ${e.message}"
                         }
                         mainHandler.post { result.success(output) }
-                    }.start()
+                    }
                 }
                 else -> result.notImplemented()
             }

@@ -245,14 +245,10 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
 
     String? items;
     if (widget.probe.isPlaylist && widget.probe.entries.isNotEmpty) {
-      var indices = (_selected.toList()..sort());
-      if (_playlistOrder == 'reverse') {
-        indices = indices.reversed.toList();
-      } else if (_playlistOrder == 'shuffle') {
-        indices.shuffle();
-      }
-      // Always send an explicit list for playlists so the chosen order is
-      // honored, even when every entry is selected.
+      final indices = (_selected.toList()..sort());
+      // Always send an explicit list for playlists so only the chosen entries
+      // download. The order is applied by yt-dlp flags: --playlist-items is a
+      // filter and ignores the order of the list itself.
       items = indices.join(',');
     }
 
@@ -284,6 +280,7 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
       useAria2: settings.useAria2,
       concurrentFragments: settings.concurrentFragments,
       playlistItems: items,
+      playlistOrder: _playlistOrder,
       includePlaylist: widget.probe.isPlaylist,
       ffmpegPath: settings.ffmpegPath,
       sponsorBlockCategories: settings.sponsorBlockEnabled ? settings.sponsorBlockCategories : '',
@@ -535,8 +532,10 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                           ),
                         ),
                       );
-                      if (!mounted) return;
-                      setState(() => _formatSelector = selected);
+                      // A dismissed sheet returns null: keep the current
+                      // choice instead of silently falling back to Auto.
+                      if (!mounted || selected == null) return;
+                      setState(() => _formatSelector = selected.isEmpty ? null : selected);
                     },
                   ),
                 const SizedBox(height: 12),

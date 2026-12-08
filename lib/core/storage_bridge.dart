@@ -32,11 +32,12 @@ class TalosStorageBridge {
     }
   }
 
-  /// Available free storage in megabytes, or null when unavailable.
-  static Future<int?> freeSpaceMb() async {
+  /// Available free storage in megabytes on the volume holding [path], or
+  /// null when unavailable. Without [path] the app's own storage is measured.
+  static Future<int?> freeSpaceMb([String? path]) async {
     if (!Platform.isAndroid) return null;
     try {
-      final value = await _channel.invokeMethod<int>('freeSpaceMb');
+      final value = await _channel.invokeMethod<int>('freeSpaceMb', {'path': path});
       return value != null && value >= 0 ? value : null;
     } on PlatformException {
       return null;

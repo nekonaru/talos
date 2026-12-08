@@ -123,6 +123,7 @@
   "play": "Putar",
   "pause": "Jeda",
   "moreActions": "Aksi lainnya",
+  "deleteCommandConfirm": "Hapus template command ini?",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

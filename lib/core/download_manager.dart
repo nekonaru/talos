@@ -561,7 +561,7 @@ class DownloadManager extends ChangeNotifier {
         if (minFree > 0) {
           final freeMb = freeSpaceOverride != null
               ? await freeSpaceOverride!()
-              : await TalosStorageBridge.freeSpaceMb();
+              : await TalosStorageBridge.freeSpaceMb(next.request.outputDir);
           if (freeMb != null && freeMb < minFree) {
             next.stage = 'lowStorage';
             notifyListeners();
