@@ -16,9 +16,9 @@ class IntentBridge {
 
     private var eventSink: EventChannel.EventSink? = null
     private var intentChannel: MethodChannel? = null
-    // A share delivered before Dart subscribes is buffered and replayed on
-    // onListen, so a cold-start share is never dropped in that gap.
-    private var bufferedUrl: String? = null
+    // Shares delivered before Dart subscribes are buffered and replayed on
+    // onListen, so no cold-start share is dropped in that gap.
+    private val bufferedUrls = mutableListOf<String>()
     // App shortcuts (search, downloads, pause) from a cold start wait here
     // until Flutter asks for them.
     private var pendingShortcut: String? = null
@@ -48,9 +48,11 @@ class IntentBridge {
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                     eventSink = events
-                    bufferedUrl?.let { url ->
-                        events?.success(url)
-                        bufferedUrl = null
+                    if (bufferedUrls.isNotEmpty()) {
+                        // One batch event keeps every shared link instead of
+                        // letting the last one overwrite the others.
+                        events?.success(bufferedUrls.joinToString("\n"))
+                        bufferedUrls.clear()
                     }
                 }
 
@@ -73,15 +75,18 @@ class IntentBridge {
         if (sink != null) {
             sink.success(url)
         } else {
-            // Dart has not subscribed yet (cold start). Keep the latest link
-            // and replay it when the event channel is listened to.
-            bufferedUrl = url
+            // Dart has not subscribed yet (cold start). Keep the links and
+            // replay them when the event channel is listened to.
+            bufferedUrls.add(url)
         }
     }
 
     private fun extractShortcut(intent: Intent?): String? {
         if (intent?.action != ACTION_SHORTCUT) return null
-        return intent.getStringExtra("shortcut")
+        val shortcut = intent.getStringExtra("shortcut") ?: return null
+        // The activity is exported, so any app can send this intent. Only the
+        // three known ids are honored.
+        return if (shortcut in setOf("search", "downloads", "pause")) shortcut else null
     }
 
     private fun extractShareUrl(intent: Intent?): String? {

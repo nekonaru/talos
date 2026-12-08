@@ -139,6 +139,13 @@ class _HomeScreenState extends State<HomeScreen> {
     // Shared links only arrive on Android.
     if (!Platform.isAndroid) return;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // Install the handler before the initial reads: a warm shortcut can be
+      // delivered while they are awaited.
+      _intentChannel.setMethodCallHandler((call) async {
+        if (call.method == 'shortcut' && call.arguments is String) {
+          _applyShortcut(call.arguments as String);
+        }
+      });
       String? shared;
       String? shortcut;
       try {
@@ -149,12 +156,6 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (!mounted) return;
       if (shortcut != null && shortcut.isNotEmpty) _applyShortcut(shortcut);
-      // Warm shortcut taps arrive while the app is running.
-      _intentChannel.setMethodCallHandler((call) async {
-        if (call.method == 'shortcut' && call.arguments is String) {
-          _applyShortcut(call.arguments as String);
-        }
-      });
       if (shared != null && shared.isNotEmpty) {
         _sharedUrlApplied = true;
         _urlController.text = shared;

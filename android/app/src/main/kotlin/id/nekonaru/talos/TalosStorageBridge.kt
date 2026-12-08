@@ -19,10 +19,12 @@ import android.content.ContentResolver
 import android.os.Environment
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * Bridge to Android's Storage Access Framework so users can pick any
@@ -56,9 +58,31 @@ import java.io.File
  */
 class TalosStorageBridge(private val context: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
+    // File copies can be many gigabytes, so they never run on the platform
+    // (main) thread. One worker keeps copies ordered and bounded.
+    private val ioExecutor = Executors.newSingleThreadExecutor()
     private var pendingResult: MethodChannel.Result? = null
+    @Volatile
     private var treeUriString: String? = null
     private var hostActivity: Activity? = null
+
+    /** Runs [work] off the main thread and delivers its result on it. */
+    private fun <T> runInBackground(result: MethodChannel.Result, work: () -> T?) {
+        ioExecutor.execute {
+            val value = try {
+                work()
+            } catch (_: Exception) {
+                null
+            }
+            mainHandler.post {
+                try {
+                    result.success(value)
+                } catch (_: Exception) {
+                    // The engine may be detached by now.
+                }
+            }
+        }
+    }
 
     companion object {
         const val CHANNEL = "id.nekonaru.talos/storage"
@@ -93,11 +117,22 @@ class TalosStorageBridge(private val context: Context) {
         hostActivity = activity
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         treeUriString = prefs.getString(KEY_TREE, null)
-        if (treeUriString != null) {
-            val tree = DocumentFile.fromTreeUri(context, Uri.parse(treeUriString))
-            if (tree == null || !tree.isDirectory || !tree.exists()) {
-                treeUriString = null
-                prefs.edit().remove(KEY_TREE).apply()
+        val stored = treeUriString
+        if (stored != null) {
+            // Validating a persisted tree is a ContentResolver query, possibly
+            // on a slow or cloud-backed provider: never block the first frame.
+            ioExecutor.execute {
+                val tree = try {
+                    DocumentFile.fromTreeUri(context, Uri.parse(stored))
+                } catch (_: Exception) {
+                    null
+                }
+                if (tree == null || !tree.isDirectory || !tree.exists()) {
+                    if (treeUriString == stored) {
+                        treeUriString = null
+                        prefs.edit().remove(KEY_TREE).apply()
+                    }
+                }
             }
         }
         val messenger = flutterEngine.dartExecutor.binaryMessenger
@@ -115,7 +150,15 @@ class TalosStorageBridge(private val context: Context) {
                                 Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
                         )
                     }
-                    activity.startActivityForResult(intent, PICK_TREE)
+                    try {
+                        activity.startActivityForResult(intent, PICK_TREE)
+                    } catch (e: Exception) {
+                        // No document picker on this device: release the Dart
+                        // future instead of leaving it pending forever.
+                        val pending = pendingResult
+                        pendingResult = null
+                        pending?.error("pick_failed", e.message, null)
+                    }
                 }
                 "clearTree" -> {
                     val previous = treeUriString
@@ -143,16 +186,16 @@ class TalosStorageBridge(private val context: Context) {
                     isBatteryLow(call.argument<Int>("threshold") ?: 20),
                 )
                 "isCharging" -> result.success(isCharging())
-                "freeSpaceMb" -> result.success(freeSpaceMb())
+                "freeSpaceMb" -> result.success(freeSpaceMb(call.argument<String>("path")))
                 "copyToTree" -> {
                     val localPath = call.argument<String>("localPath") ?: ""
                     val displayName = call.argument<String>("displayName") ?: ""
-                    result.success(copyToTree(localPath, displayName))
+                    runInBackground(result) { copyToTree(localPath, displayName) }
                 }
                 "saveToDownloads" -> {
                     val localPath = call.argument<String>("localPath") ?: ""
                     val displayName = call.argument<String>("displayName") ?: ""
-                    result.success(saveToDownloads(localPath, displayName))
+                    runInBackground(result) { saveToDownloads(localPath, displayName) }
                 }
                 "requestFirstLaunchPermissions" -> result.success(requestFirstLaunchPermissions())
                 "androidSdkInt" -> result.success(Build.VERSION.SDK_INT)
@@ -179,11 +222,11 @@ class TalosStorageBridge(private val context: Context) {
 
     /** Persist the URI grant and store it for future use. */
     fun onPickedTree(treeUri: Uri?) {
-        mainHandler.post {
-            pendingResult?.success(treeUri?.toString())
-            pendingResult = null
-        }
-        if (treeUri == null) return
+        val pending = pendingResult
+        pendingResult = null
+        mainHandler.post { pending?.success(treeUri?.toString()) }
+        // A late result from an older picker must not replace a newer choice.
+        if (treeUri == null || pending == null) return
         try {
             context.contentResolver.takePersistableUriPermission(
                 treeUri,
@@ -213,10 +256,24 @@ class TalosStorageBridge(private val context: Context) {
         }
     }
 
+    /**
+     * Android 7+ forbids handing file:// URIs to another app, so plain paths
+     * are exposed through the declared FileProvider instead.
+     */
+    private fun contentUri(uri: Uri): Uri {
+        if (uri.scheme != "file") return uri
+        val path = uri.path ?: return uri
+        return try {
+            FileProvider.getUriForFile(context, "${context.packageName}.fileProvider", File(path))
+        } catch (_: Exception) {
+            uri
+        }
+    }
+
     /** Open a content or file URI with the app's default handler. */
     private fun openUri(uriString: String): Boolean {
         return try {
-            val uri = Uri.parse(uriString)
+            val uri = contentUri(Uri.parse(uriString))
             val mime = context.contentResolver.getType(uri) ?: "*/*"
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, mime)
@@ -238,7 +295,7 @@ class TalosStorageBridge(private val context: Context) {
     /** Share a content or file URI through the Android share sheet. */
     private fun shareUri(uriString: String): Boolean {
         return try {
-            val uri = Uri.parse(uriString)
+            val uri = contentUri(Uri.parse(uriString))
             val mime = context.contentResolver.getType(uri) ?: "*/*"
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = mime
@@ -272,17 +329,28 @@ class TalosStorageBridge(private val context: Context) {
         return displayName
     }
 
+    /**
+     * A file name is a single path segment: separators and dot-dot would
+     * escape the target folder on the legacy path and confuse providers.
+     */
+    private fun safeDisplayName(name: String): String {
+        val cleaned = name.replace('/', '_').replace('\\', '_').trim()
+        return if (cleaned.isEmpty() || cleaned == "." || cleaned == "..") "download" else cleaned
+    }
+
     private fun copyToTree(localPath: String, displayName: String): String? {
         val source = File(localPath)
         if (!source.exists()) return null
         val tree = treeUriString?.let { Uri.parse(it) }?.let { DocumentFile.fromTreeUri(context, it) } ?: return null
         val target = talosDir(tree) ?: return null
         if (!target.canWrite()) return null
-        val uniqueName = uniqueTreeFileName(target, displayName)
-        val created = target.createFile(
-            mimeFor(uniqueName),
-            uniqueName,
-        ) ?: return null
+        val uniqueName = uniqueTreeFileName(target, safeDisplayName(displayName))
+        val created = try {
+            target.createFile(mimeFor(uniqueName), uniqueName)
+        } catch (_: Exception) {
+            // A revoked grant or a misbehaving provider throws here.
+            null
+        } ?: return null
         try {
             source.inputStream().use { input ->
                 val output = context.contentResolver.openOutputStream(created.uri)
@@ -290,7 +358,11 @@ class TalosStorageBridge(private val context: Context) {
                 output.use { input.copyTo(it) }
             }
         } catch (e: Exception) {
-            created.delete()
+            try {
+                created.delete()
+            } catch (_: Exception) {
+                // Cleanup is best effort.
+            }
             return null
         }
         return created.uri.toString()
@@ -308,10 +380,11 @@ class TalosStorageBridge(private val context: Context) {
     private fun saveToDownloads(localPath: String, displayName: String): String? {
         val file = File(localPath)
         if (!file.exists()) return null
+        val name = safeDisplayName(displayName)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            saveViaMediaStore(file, displayName)
+            saveViaMediaStore(file, name)
         } else {
-            saveViaLegacyPath(file, displayName)?.absolutePath
+            saveViaLegacyPath(file, name)?.absolutePath
         }
     }
 
@@ -356,7 +429,16 @@ class TalosStorageBridge(private val context: Context) {
                 file.inputStream().use { input -> input.copyTo(output) }
             } ?: throw java.io.IOException("could not open output stream")
             val done = ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }
-            resolver.update(uri, done, null, null)
+            if (resolver.update(uri, done, null, null) <= 0) {
+                // The row would stay pending and invisible: drop it and
+                // report failure instead of a phantom success.
+                try {
+                    resolver.delete(uri, null, null)
+                } catch (_: Exception) {
+                    // Best effort cleanup.
+                }
+                return null
+            }
             uri.toString()
         } catch (_: Exception) {
             try {
@@ -478,9 +560,13 @@ class TalosStorageBridge(private val context: Context) {
         }
     }
 
-    private fun freeSpaceMb(): Long {
+    private fun freeSpaceMb(path: String?): Long {
         return try {
-            StatFs(context.filesDir.path).availableBytes / (1024L * 1024L)
+            // Measure the volume that will receive the file. SAF content URIs
+            // cannot be measured, so those fall back to app storage.
+            val target = if (!path.isNullOrBlank() && !path.startsWith("content://")) File(path) else null
+            val dir = target?.takeIf { it.exists() } ?: context.filesDir
+            StatFs(dir.path).availableBytes / (1024L * 1024L)
         } catch (_: Exception) {
             -1L
         }
