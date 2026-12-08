@@ -25,13 +25,21 @@ class DownloadPreset {
   factory DownloadPreset.fromJson(Map<String, dynamic> json) {
     final name = json['name'] as String?;
     if (name == null || name.trim().isEmpty) throw const FormatException('preset name');
+    // A restored or hand-edited preset may hold values the dropdowns do not
+    // offer, which would trip their assert. Coerce to the known choices.
+    const heights = [0, 2160, 1440, 1080, 720, 480, 360];
+    const audioFormats = ['mp3', 'm4a', 'opus', 'flac', 'best'];
+    const audioBitrates = ['128', '192', '256', '320'];
+    final height = (json['maxHeight'] as num?)?.toInt() ?? 720;
+    final format = json['audioFormat'] as String? ?? 'mp3';
+    final bitrate = json['audioBitrate'] as String? ?? '192';
     return DownloadPreset(
       id: json['id'] as String? ?? '',
       name: name,
       videoMode: (json['videoMode'] as bool?) ?? true,
-      maxHeight: (json['maxHeight'] as num?)?.toInt() ?? 720,
-      audioFormat: json['audioFormat'] as String? ?? 'mp3',
-      audioBitrate: json['audioBitrate'] as String? ?? '192',
+      maxHeight: heights.contains(height) ? height : 720,
+      audioFormat: audioFormats.contains(format) ? format : 'mp3',
+      audioBitrate: audioBitrates.contains(bitrate) ? bitrate : '192',
       embedSubtitles: (json['embedSubtitles'] as bool?) ?? true,
       embedMetadata: (json['embedMetadata'] as bool?) ?? true,
       formatSelector: json['formatSelector'] as String?,

@@ -535,8 +535,10 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                           ),
                         ),
                       );
-                      if (!mounted) return;
-                      setState(() => _formatSelector = selected);
+                      // A dismissed sheet returns null: keep the current
+                      // choice instead of silently falling back to Auto.
+                      if (!mounted || selected == null) return;
+                      setState(() => _formatSelector = selected.isEmpty ? null : selected);
                     },
                   ),
                 const SizedBox(height: 12),

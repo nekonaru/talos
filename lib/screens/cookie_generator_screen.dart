@@ -7,6 +7,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../app_scope.dart';
 import '../core/secure_file.dart';
 import '../gen/app_localizations.dart';
+import 'error_message.dart';
 
 /// Sign into a supported site in an in-app WebView, then export the session
 /// cookies as a cookies.txt file for yt-dlp.
@@ -20,18 +21,19 @@ class CookieGeneratorScreen extends StatefulWidget {
 class _CookieGeneratorScreenState extends State<CookieGeneratorScreen> {
   WebViewController? _controller;
   final _urlController = TextEditingController(text: 'https://www.youtube.com');
+  final _urlFocus = FocusNode();
   bool _saving = false;
   bool _webCanGoBack = false;
   String? _loadedUrl;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     // WebView is only supported on Android and iOS.
-    if (!Platform.isAndroid && !Platform.isIOS) {
-      return;
-    }
+    if (_controller != null || (!Platform.isAndroid && !Platform.isIOS)) return;
+    // Theme is only available from here, not from initState.
     final controller = WebViewController();
+    _controller = controller;
     controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Theme.of(context).scaffoldBackgroundColor)
@@ -40,7 +42,8 @@ class _CookieGeneratorScreenState extends State<CookieGeneratorScreen> {
           onUrlChange: (change) {
             if (change.url != null) {
               _loadedUrl = change.url;
-              _urlController.text = change.url!;
+              // Never overwrite what the user is typing.
+              if (!_urlFocus.hasFocus) _urlController.text = change.url!;
             }
             // Keep the system Back gesture in sync with WebView history.
             _controller?.canGoBack().then((can) {
@@ -52,12 +55,12 @@ class _CookieGeneratorScreenState extends State<CookieGeneratorScreen> {
         ),
       )
       ..loadRequest(Uri.parse(_urlController.text));
-    _controller = controller;
   }
 
   @override
   void dispose() {
     _urlController.dispose();
+    _urlFocus.dispose();
     super.dispose();
   }
 
@@ -129,7 +132,9 @@ class _CookieGeneratorScreenState extends State<CookieGeneratorScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyError(context, error))),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -184,6 +189,7 @@ class _CookieGeneratorScreenState extends State<CookieGeneratorScreen> {
                       Expanded(
                         child: TextField(
                           controller: _urlController,
+                          focusNode: _urlFocus,
                           keyboardType: TextInputType.url,
                           textInputAction: TextInputAction.go,
                           onSubmitted: (_) => _reload(),

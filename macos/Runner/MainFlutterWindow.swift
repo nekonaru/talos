@@ -7,6 +7,8 @@ class MainFlutterWindow: NSWindow {
     let windowFrame = self.frame
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
+    // Remember size and position across launches.
+    self.setFrameAutosaveName("TalosMainWindow")
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 

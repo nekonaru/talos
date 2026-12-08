@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -139,7 +140,13 @@ class _CommandsScreenState extends State<CommandsScreen> {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => _RunOutputDialog(template: template, stream: stream),
+      builder: (context) => _RunOutputDialog(
+        template: template,
+        stream: stream,
+        // Android runs the command as one blocking native call, so the UI
+        // cannot stop it: offer Close instead of a Cancel that does nothing.
+        canCancel: !Platform.isAndroid,
+      ),
     );
   }
 
@@ -153,7 +160,12 @@ class _CommandsScreenState extends State<CommandsScreen> {
       appBar: AppBar(
         title: Text(l.commands),
         actions: [
-          IconButton(tooltip: l.addCommand, icon: const Icon(Icons.add), onPressed: _editTemplate),
+          IconButton(
+            tooltip: l.addCommand,
+            icon: const Icon(Icons.add),
+            // Nothing can be added until the store has loaded.
+            onPressed: store == null ? null : _editTemplate,
+          ),
         ],
       ),
       body: _loadFailed
@@ -221,34 +233,65 @@ class _CommandsScreenState extends State<CommandsScreen> {
 /// when the dialog closes. The log stays readable and Cancel is available for
 /// long-running commands.
 class _RunOutputDialog extends StatefulWidget {
-  const _RunOutputDialog({required this.template, required this.stream});
+  const _RunOutputDialog({
+    required this.template,
+    required this.stream,
+    this.canCancel = true,
+  });
 
   final CommandTemplate template;
   final Stream<String> stream;
+  final bool canCancel;
 
   @override
   State<_RunOutputDialog> createState() => _RunOutputDialogState();
 }
 
 class _RunOutputDialogState extends State<_RunOutputDialog> {
+  // A verbose command can print thousands of lines. Keeping a bounded tail
+  // protects memory and layout.
+  static const _maxLines = 500;
+
   final lines = <String>[];
   StreamSubscription<String>? _subscription;
   bool _running = true;
+  Timer? _updateTimer;
+
+  void _addLine(String line) {
+    lines.add(line);
+    if (lines.length > _maxLines) {
+      lines.removeRange(0, lines.length - _maxLines);
+    }
+  }
+
+  // Coalesce bursts of lines into one rebuild.
+  void _scheduleUpdate() {
+    _updateTimer ??= Timer(const Duration(milliseconds: 100), () {
+      _updateTimer = null;
+      if (mounted) setState(() {});
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     _subscription = widget.stream.listen(
       (line) {
-        if (mounted) setState(() => lines.add(line));
+        if (!mounted) return;
+        _addLine(line);
+        _scheduleUpdate();
       },
       onDone: () {
+        _updateTimer?.cancel();
+        _updateTimer = null;
         if (mounted) setState(() => _running = false);
       },
       onError: (Object error) {
+        _updateTimer?.cancel();
+        _updateTimer = null;
         if (mounted) {
           setState(() {
-            lines.add(error.toString());
+            _addLine(error.toString());
             _running = false;
           });
         }
@@ -258,6 +301,7 @@ class _RunOutputDialogState extends State<_RunOutputDialog> {
 
   @override
   void dispose() {
+    _updateTimer?.cancel();
     unawaited(_subscription?.cancel());
     super.dispose();
   }
@@ -281,24 +325,32 @@ class _RunOutputDialogState extends State<_RunOutputDialog> {
             borderRadius: BorderRadius.circular(12),
           ),
           padding: const EdgeInsets.all(12),
-          child: SingleChildScrollView(
-            reverse: true,
-            child: Text(
-              lines.isEmpty ? l.logEmpty : lines.join('\n'),
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-            ),
-          ),
+          child: lines.isEmpty
+              ? Text(
+                  l.logEmpty,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                )
+              : ListView.builder(
+                  reverse: true,
+                  itemCount: lines.length,
+                  itemBuilder: (context, index) => Text(
+                    // reverse shows the newest line at the bottom.
+                    lines[lines.length - 1 - index],
+                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                  ),
+                ),
         ),
       ),
       actions: [
-        if (_running)
+        if (_running && widget.canCancel)
           TextButton(onPressed: _cancel, child: Text(l.cancel)),
         if (_running)
           const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-        FilledButton(
-          onPressed: _running ? null : () => Navigator.of(context).pop(),
-          child: Text(l.close),
-        ),
+        if (!_running || !widget.canCancel)
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l.close),
+          ),
       ],
     );
   }

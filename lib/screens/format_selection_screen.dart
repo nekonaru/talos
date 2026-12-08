@@ -165,7 +165,9 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
             width: double.infinity,
             height: 52,
             child: FilledButton.icon(
-              onPressed: () => Navigator.of(context).pop(_selector),
+              // An empty string means Auto; null means the sheet was
+              // dismissed, so the caller can tell the two apart.
+              onPressed: () => Navigator.of(context).pop(_selector ?? ''),
               icon: const Icon(Icons.check_rounded),
               label: Text(l.download),
             ),
