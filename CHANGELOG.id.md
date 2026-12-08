@@ -5,6 +5,23 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.66.0
+
+Wave polish untuk penanganan jendela Windows, aksesibilitas, dan pipeline log Android.
+
+### Peningkatan
+
+- **Ingat jendela.** Windows membuka lagi di posisi dan ukuran terakhir, termasuk maximized, dan mengabaikan posisi yang tidak terlihat di monitor mana pun.
+- **Ukuran minimum.** Jendela desktop tidak bisa diperkecil sampai layout rusak.
+- **Format aksesibel.** Baris video dan audio mengumumkan pilihan sebagai grup radio, dan ukuran tak dikenal dilokalkan.
+- **Diagnostics lebih jelas.** Pengaturan menampilkan Aktif atau Nonaktif alih-alih Granted atau Denied, dan jumlah tugas diperbarui langsung.
+- **Log engine.** Buffer baris Android dipecah pada carriage return dan dibatasi, jadi output progres tidak bisa menumbuhkan memori tanpa batas.
+- **134 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.66.0-windows-x64.zip`. Linux: `Talos-v0.66.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.65.0
 
 Pass audit kedua untuk bridge Android, runner desktop, dan layar yang tersisa.

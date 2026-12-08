@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.66.0
+
+A polish wave for Windows window handling, accessibility and the Android log pipeline.
+
+### Improvements
+
+- **Window memory.** Windows reopens at the last position and size, including maximized, and ignores a position no monitor would show.
+- **Minimum size.** The desktop window cannot shrink below a usable layout.
+- **Accessible formats.** Video and audio rows announce their selection as a radio group, and an unknown size is localized.
+- **Clearer diagnostics.** Settings show On or Off instead of Granted or Denied, and the task count updates live.
+- **Engine log.** The Android line buffer splits on carriage returns and is capped, so progress output cannot grow memory without bound.
+- **134 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.66.0-windows-x64.zip`. Linux: `Talos-v0.66.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.65.0
 
 A second audit pass across the Android bridges, desktop runners and remaining screens.
