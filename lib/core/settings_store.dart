@@ -80,7 +80,24 @@ class TalosSettings {
   });
 
   factory TalosSettings.fromJson(Map<String, dynamic> json) {
-    // Persisted values may come from an older build or a hand-edited file.
+    // Persisted values may come from an older build, a backup from another
+    // platform or a hand-edited file. Every field is read defensively so one
+    // wrong type cannot discard all the others.
+    String? str(String key) {
+      final value = json[key];
+      return value is String ? value : null;
+    }
+
+    int? number(String key) {
+      final value = json[key];
+      return value is num ? value.toInt() : null;
+    }
+
+    bool boolean(String key, bool fallback) {
+      final value = json[key];
+      return value is bool ? value : fallback;
+    }
+
     // Normalize fixed-choice fields so a stale value can never crash a
     // DropdownButton with "value not in items".
     String choice(String? value, List<String> allowed, String fallback) =>
@@ -88,70 +105,70 @@ class TalosSettings {
     int intChoice(int? value, List<int> allowed, int fallback) =>
         value != null && allowed.contains(value) ? value : fallback;
     return TalosSettings(
-      themeMode: choice(json['themeMode'] as String?, const ['system', 'light', 'dark'], 'system'),
-      accent: json['accent'] as String? ?? 'bronze',
-      downloadFolder: json['downloadFolder'] as String?,
-      downloadFolderSAF: json['downloadFolderSAF'] as String? ?? '',
-      filenameTemplate: json['filenameTemplate'] as String? ?? '%(title)s.%(ext)s',
-      defaultMaxHeight: intChoice((json['defaultMaxHeight'] as num?)?.toInt(), const [0, 2160, 1440, 1080, 720, 480, 360], 720),
-      defaultAudioFormat: choice(json['defaultAudioFormat'] as String?, const ['mp3', 'm4a', 'opus', 'flac', 'best'], 'mp3'),
-      defaultAudioBitrate: choice(json['defaultAudioBitrate'] as String?, const ['128', '192', '256', '320'], '192'),
-      proxy: json['proxy'] as String? ?? '',
-      rateLimit: json['rateLimit'] as String? ?? '',
-      useAria2: json['useAria2'] as bool? ?? false,
-      concurrentFragments: intChoice((json['concurrentFragments'] as num?)?.toInt(), const [1, 2, 4, 8, 16], 4),
-      embedSubtitles: json['embedSubtitles'] as bool? ?? true,
-      embedMetadata: json['embedMetadata'] as bool? ?? true,
-      ffmpegPath: json['ffmpegPath'] as String? ?? '',
-      sponsorBlockEnabled: json['sponsorBlockEnabled'] as bool? ?? false,
-      sponsorBlockCategories: json['sponsorBlockCategories'] as String? ?? 'sponsor',
-      cookiesPath: json['cookiesPath'] as String? ?? '',
-      subtitleLanguage: json['subtitleLanguage'] as String? ?? 'en',
-      privateMode: json['privateMode'] as bool? ?? false,
-      restrictFilenames: json['restrictFilenames'] as bool? ?? false,
-      downloadArchive: json['downloadArchive'] as bool? ?? false,
-      cropArtwork: json['cropArtwork'] as bool? ?? false,
-      subtitleFormat: json['subtitleFormat'] as String? ?? '',
-      clipStartSeconds: (json['clipStartSeconds'] as num?)?.toInt(),
-      clipEndSeconds: (json['clipEndSeconds'] as num?)?.toInt(),
-      forceIpv4: json['forceIpv4'] as bool? ?? false,
-      remuxContainer: choice(json['remuxContainer'] as String?, const ['', 'mp4', 'mkv', 'webm'], ''),
-      maxFilesize: json['maxFilesize'] as String? ?? '',
-      userAgent: json['userAgent'] as String? ?? '',
-      formatSort: json['formatSort'] as String? ?? '',
-      videoFolder: json['videoFolder'] as String?,
-      audioFolder: json['audioFolder'] as String?,
-      autoUpdateEngine: json['autoUpdateEngine'] as bool? ?? false,
-      engineChannel: choice(json['engineChannel'] as String?, const ['stable', 'nightly'], 'stable'),
-      autoRetryAttempts: intChoice((json['autoRetryAttempts'] as num?)?.toInt(), const [0, 1, 2, 3], 1),
-      downloadNotification: json['downloadNotification'] as bool? ?? true,
-      downloadSubtitles: json['downloadSubtitles'] as bool? ?? true,
-      autoSubtitle: json['autoSubtitle'] as bool? ?? false,
-      keepSubtitles: json['keepSubtitles'] as bool? ?? false,
-      customCommandDirectory: json['customCommandDirectory'] as String?,
-      historyRetentionDays: intChoice((json['historyRetentionDays'] as num?)?.toInt(), const [0, 7, 30, 90], 0),
-      wifiOnly: json['wifiOnly'] as bool? ?? false,
-      customHeaders: json['customHeaders'] as String? ?? '',
-      queuePaused: json['queuePaused'] as bool? ?? false,
-      quietHoursEnabled: json['quietHoursEnabled'] as bool? ?? false,
-      quietStartHour: intChoice((json['quietStartHour'] as num?)?.toInt(), List<int>.generate(24, (i) => i), 22),
-      quietEndHour: intChoice((json['quietEndHour'] as num?)?.toInt(), List<int>.generate(24, (i) => i), 6),
-      batterySaverEnabled: json['batterySaverEnabled'] as bool? ?? false,
-      batteryThreshold: intChoice((json['batteryThreshold'] as num?)?.toInt(), const [5, 10, 20, 30], 20),
-      folderRules: json['folderRules'] as String? ?? '',
-      retryBackoff: choice(json['retryBackoff'] as String?, const ['linear', 'exponential'], 'linear'),
-      stallTimeoutMinutes: intChoice((json['stallTimeoutMinutes'] as num?)?.toInt(), const [0, 2, 5, 10, 30], 0),
-      autoOpen: json['autoOpen'] as bool? ?? false,
-      autoShare: json['autoShare'] as bool? ?? false,
-      autoFavorite: json['autoFavorite'] as bool? ?? false,
-      autoCleanTemp: json['autoCleanTemp'] as bool? ?? false,
-      lastSeenVersion: json['lastSeenVersion'] as String? ?? '',
-      chargingOnly: json['chargingOnly'] as bool? ?? false,
-      setupChecklistDone: json['setupChecklistDone'] as bool? ?? false,
-      compactCards: json['compactCards'] as bool? ?? false,
-      hapticsEnabled: json['hapticsEnabled'] as bool? ?? true,
-      minFreeSpaceMb: intChoice((json['minFreeSpaceMb'] as num?)?.toInt(), const [0, 500, 1000, 5000], 0),
-      textScalePercent: intChoice((json['textScalePercent'] as num?)?.toInt(), const [100, 110, 125, 150], 100),
+      themeMode: choice(str('themeMode'), const ['system', 'light', 'dark'], 'system'),
+      accent: str('accent') ?? 'bronze',
+      downloadFolder: str('downloadFolder'),
+      downloadFolderSAF: str('downloadFolderSAF') ?? '',
+      filenameTemplate: str('filenameTemplate') ?? '%(title)s.%(ext)s',
+      defaultMaxHeight: intChoice(number('defaultMaxHeight'), const [0, 2160, 1440, 1080, 720, 480, 360], 720),
+      defaultAudioFormat: choice(str('defaultAudioFormat'), const ['mp3', 'm4a', 'opus', 'flac', 'best'], 'mp3'),
+      defaultAudioBitrate: choice(str('defaultAudioBitrate'), const ['128', '192', '256', '320'], '192'),
+      proxy: str('proxy') ?? '',
+      rateLimit: str('rateLimit') ?? '',
+      useAria2: boolean('useAria2', false),
+      concurrentFragments: intChoice(number('concurrentFragments'), const [1, 2, 4, 8, 16], 4),
+      embedSubtitles: boolean('embedSubtitles', true),
+      embedMetadata: boolean('embedMetadata', true),
+      ffmpegPath: str('ffmpegPath') ?? '',
+      sponsorBlockEnabled: boolean('sponsorBlockEnabled', false),
+      sponsorBlockCategories: str('sponsorBlockCategories') ?? 'sponsor',
+      cookiesPath: str('cookiesPath') ?? '',
+      subtitleLanguage: str('subtitleLanguage') ?? 'en',
+      privateMode: boolean('privateMode', false),
+      restrictFilenames: boolean('restrictFilenames', false),
+      downloadArchive: boolean('downloadArchive', false),
+      cropArtwork: boolean('cropArtwork', false),
+      subtitleFormat: str('subtitleFormat') ?? '',
+      clipStartSeconds: number('clipStartSeconds'),
+      clipEndSeconds: number('clipEndSeconds'),
+      forceIpv4: boolean('forceIpv4', false),
+      remuxContainer: choice(str('remuxContainer'), const ['', 'mp4', 'mkv', 'webm'], ''),
+      maxFilesize: str('maxFilesize') ?? '',
+      userAgent: str('userAgent') ?? '',
+      formatSort: str('formatSort') ?? '',
+      videoFolder: str('videoFolder'),
+      audioFolder: str('audioFolder'),
+      autoUpdateEngine: boolean('autoUpdateEngine', false),
+      engineChannel: choice(str('engineChannel'), const ['stable', 'nightly'], 'stable'),
+      autoRetryAttempts: intChoice(number('autoRetryAttempts'), const [0, 1, 2, 3], 1),
+      downloadNotification: boolean('downloadNotification', true),
+      downloadSubtitles: boolean('downloadSubtitles', true),
+      autoSubtitle: boolean('autoSubtitle', false),
+      keepSubtitles: boolean('keepSubtitles', false),
+      customCommandDirectory: str('customCommandDirectory'),
+      historyRetentionDays: intChoice(number('historyRetentionDays'), const [0, 7, 30, 90], 0),
+      wifiOnly: boolean('wifiOnly', false),
+      customHeaders: str('customHeaders') ?? '',
+      queuePaused: boolean('queuePaused', false),
+      quietHoursEnabled: boolean('quietHoursEnabled', false),
+      quietStartHour: intChoice(number('quietStartHour'), List<int>.generate(24, (i) => i), 22),
+      quietEndHour: intChoice(number('quietEndHour'), List<int>.generate(24, (i) => i), 6),
+      batterySaverEnabled: boolean('batterySaverEnabled', false),
+      batteryThreshold: intChoice(number('batteryThreshold'), const [5, 10, 20, 30], 20),
+      folderRules: str('folderRules') ?? '',
+      retryBackoff: choice(str('retryBackoff'), const ['linear', 'exponential'], 'linear'),
+      stallTimeoutMinutes: intChoice(number('stallTimeoutMinutes'), const [0, 2, 5, 10, 30], 0),
+      autoOpen: boolean('autoOpen', false),
+      autoShare: boolean('autoShare', false),
+      autoFavorite: boolean('autoFavorite', false),
+      autoCleanTemp: boolean('autoCleanTemp', false),
+      lastSeenVersion: str('lastSeenVersion') ?? '',
+      chargingOnly: boolean('chargingOnly', false),
+      setupChecklistDone: boolean('setupChecklistDone', false),
+      compactCards: boolean('compactCards', false),
+      hapticsEnabled: boolean('hapticsEnabled', true),
+      minFreeSpaceMb: intChoice(number('minFreeSpaceMb'), const [0, 500, 1000, 5000], 0),
+      textScalePercent: intChoice(number('textScalePercent'), const [100, 110, 125, 150], 100),
     );
   }
 
