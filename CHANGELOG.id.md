@@ -26,7 +26,7 @@ Pass audit kedua untuk bridge Android, runner desktop, dan layar yang tersisa.
 - **Player.** Play di akhir memulai ulang dari awal, slider seek membacakan waktu, dan buka eksternal menangani error.
 - **Preset.** Preset hasil restore dengan nilai tak dikenal jatuh ke pilihan valid alih-alih membuat dropdown crash.
 - **Diagnostics.** Retry membersihkan status dan pesan error lama.
-- **133 test lulus**, analyzer bersih, dan nol em/en dash.
+- **134 test lulus**, analyzer bersih, dan nol em/en dash.
 
 ### Download / Instalasi
 

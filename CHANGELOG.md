@@ -26,7 +26,7 @@ A second audit pass across the Android bridges, desktop runners and remaining sc
 - **Player.** Play at the end restarts from the beginning, the seek slider announces a time, and opening externally handles errors.
 - **Presets.** Restored presets with unknown values fall back to valid choices instead of crashing a dropdown.
 - **Diagnostics.** A retry clears stale status and error text.
-- **133 tests passing**, analyzer clean and zero em/en dashes.
+- **134 tests passing**, analyzer clean and zero em/en dashes.
 
 ### Download / Install
 
