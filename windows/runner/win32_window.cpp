@@ -26,6 +26,53 @@ constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
   L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
 
+// Window placement is remembered per user so the app reopens where it was.
+constexpr const wchar_t kWindowPlacementRegKey[] = L"Software\\nekonaru\\Talos";
+constexpr const wchar_t kWindowPlacementRegValue[] = L"WindowPlacement";
+
+void SaveWindowPlacement(HWND window) {
+  WINDOWPLACEMENT placement{};
+  placement.length = sizeof(placement);
+  if (!GetWindowPlacement(window, &placement)) {
+    return;
+  }
+  HKEY key = nullptr;
+  if (RegCreateKeyExW(HKEY_CURRENT_USER, kWindowPlacementRegKey, 0, nullptr,
+                      REG_OPTION_NON_VOLATILE, KEY_WRITE, nullptr, &key,
+                      nullptr) != ERROR_SUCCESS) {
+    return;
+  }
+  RegSetValueExW(key, kWindowPlacementRegValue, 0, REG_BINARY,
+                 reinterpret_cast<const BYTE*>(&placement),
+                 sizeof(placement));
+  RegCloseKey(key);
+}
+
+bool LoadWindowPlacement(WINDOWPLACEMENT* placement) {
+  HKEY key = nullptr;
+  if (RegOpenKeyExW(HKEY_CURRENT_USER, kWindowPlacementRegKey, 0, KEY_READ,
+                    &key) != ERROR_SUCCESS) {
+    return false;
+  }
+  DWORD size = sizeof(*placement);
+  DWORD type = 0;
+  const LSTATUS status =
+      RegQueryValueExW(key, kWindowPlacementRegValue, nullptr, &type,
+                       reinterpret_cast<LPBYTE>(placement), &size);
+  RegCloseKey(key);
+  if (status != ERROR_SUCCESS || type != REG_BINARY ||
+      size != sizeof(*placement)) {
+    return false;
+  }
+  placement->length = sizeof(*placement);
+  // Ignore a position no monitor would show, for example after unplugging
+  // the display the window was last on.
+  if (!MonitorFromRect(&placement->rcNormalPosition, MONITOR_DEFAULTTONULL)) {
+    return false;
+  }
+  return true;
+}
+
 // The number of Win32Window objects that currently exist.
 static int g_active_window_count = 0;
 
@@ -145,11 +192,19 @@ bool Win32Window::Create(const std::wstring& title,
   }
 
   UpdateTheme(window);
+  has_saved_placement_ = LoadWindowPlacement(&saved_placement_);
 
   return OnCreate();
 }
 
 bool Win32Window::Show() {
+  if (has_saved_placement_) {
+    has_saved_placement_ = false;
+    // SetWindowPlacement honors the saved show state (normal or maximized).
+    if (SetWindowPlacement(window_handle_, &saved_placement_)) {
+      return true;
+    }
+  }
   return ShowWindow(window_handle_, SW_SHOWNORMAL);
 }
 
@@ -179,6 +234,19 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_CLOSE:
+      SaveWindowPlacement(hwnd);
+      return DefWindowProc(hwnd, message, wparam, lparam);
+
+    case WM_GETMINMAXINFO: {
+      // Keep the window large enough for the narrowest Flutter layout.
+      auto info = reinterpret_cast<MINMAXINFO*>(lparam);
+      const double scale = GetDpiForWindow(hwnd) / 96.0;
+      info->ptMinTrackSize.x = static_cast<LONG>(420 * scale);
+      info->ptMinTrackSize.y = static_cast<LONG>(360 * scale);
+      return 0;
+    }
+
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();
