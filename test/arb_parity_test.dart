@@ -34,21 +34,22 @@ void main() {
   });
 
   test('ARB placeholder metadata matches keys that contain a placeholder', () {
-    final path = 'lib/l10n/app_en.arb';
-    final arb = _readArb(path);
-    for (final entry in arb.entries) {
-      final key = entry.key;
-      if (key.startsWith('@')) continue;
-      final value = entry.value;
-      if (value is! String) continue;
-      final placeholders = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}').allMatches(value).map((m) => m.group(1)!).toSet();
-      if (placeholders.isEmpty) continue;
-      final meta = arb['@$key'];
-      expect(meta, isNotNull, reason: '$key in $path has placeholders but no @$key metadata');
-      expect(meta, isA<Map>(), reason: '$key @$key metadata must be an object');
-      final defined = (meta as Map)['placeholders'] as Map?;
-      expect(defined, isNotNull, reason: '$key @$key.placeholders missing in $path');
-      expect(defined!.keys.toSet(), placeholders, reason: '$key placeholder names mismatch in $path');
+    for (final path in ['lib/l10n/app_en.arb', 'lib/l10n/app_id.arb']) {
+      final arb = _readArb(path);
+      for (final entry in arb.entries) {
+        final key = entry.key;
+        if (key.startsWith('@')) continue;
+        final value = entry.value;
+        if (value is! String) continue;
+        final placeholders = RegExp(r'\{([a-zA-Z][a-zA-Z0-9_]*)\}').allMatches(value).map((m) => m.group(1)!).toSet();
+        if (placeholders.isEmpty) continue;
+        final meta = arb['@$key'];
+        expect(meta, isNotNull, reason: '$key in $path has placeholders but no @$key metadata');
+        expect(meta, isA<Map>(), reason: '$key @$key metadata must be an object');
+        final defined = (meta as Map)['placeholders'] as Map?;
+        expect(defined, isNotNull, reason: '$key @$key.placeholders missing in $path');
+        expect(defined!.keys.toSet(), placeholders, reason: '$key placeholder names mismatch in $path');
+      }
     }
   });
 }

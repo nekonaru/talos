@@ -55,6 +55,11 @@ void main() {
       await writeFileAtomic(File(blocked.path), 'new');
       expect(await blocked.exists(), isTrue);
       expect(await target.readAsString(), 'old');
+      final leftovers = root
+          .listSync()
+          .where((entity) => entity.path.endsWith('.tmp'))
+          .toList();
+      expect(leftovers, isEmpty);
     });
   });
 }
