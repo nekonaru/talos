@@ -5,6 +5,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.71.0
+
+Native Android hardening: one activity instance, responsive controls, safer storage and cleaner cancels.
+
+### Improvements
+
+- **Responsive controls.** Status, setup and cancel run on their own small pool, so a long probe cannot block them.
+- **Storage.** Re-picking a folder releases the old grant, read-only grants are cleared correctly, and deletes run off the main thread.
+- **Open and share.** Plain file paths now go through FileProvider.
+- **Free space gate.** The space check measures the folder the file will really land on.
+- **Cancel.** A cancelled download removes its leftover files, and on Linux and macOS the ffmpeg child is signalled too.
+- **Robust parsing.** Probe JSON never contains NaN or infinity, and a dash-leading URL in a custom command is placed after an end-of-options marker.
+
+### Bug fixes
+
+- **Second engine instance.** Shortcuts, shares and the Quick Settings tile reuse the running activity instead of creating a second engine and isolate.
+- **Overlapping folder picks.** A second pick request is refused while one picker is open, so its result cannot be routed to the wrong future.
+- **Persisted folder grant.** Choosing a new folder no longer leaks the previous grant until Android refuses new ones.
+- **138 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.71.0-windows-x64.zip`. Linux: `Talos-v0.71.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.70.0
 
 A third audit pass with fixes across dialogs, the queue, sharing and startup.

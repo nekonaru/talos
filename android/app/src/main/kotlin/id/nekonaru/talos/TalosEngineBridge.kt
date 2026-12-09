@@ -33,6 +33,9 @@ class TalosEngineBridge(private val application: Application) {
     // Short calls share a bounded pool: spamming probes must not create
     // hundreds of threads that all block on the Python lock.
     private val workerPool = Executors.newFixedThreadPool(4)
+    // Status, setup and cancel must never queue behind a long probe or a
+    // stuck custom command, so they get their own small pool.
+    private val controlPool = Executors.newFixedThreadPool(2)
 
     fun attach(flutterEngine: FlutterEngine) {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
@@ -59,13 +62,13 @@ class TalosEngineBridge(private val application: Application) {
         method.setMethodCallHandler { call, result ->
             when (call.method) {
                 "status" -> {
-                    workerPool.execute {
+                    controlPool.execute {
                         val status = statusMap()
                         mainHandler.post { result.success(status) }
                     }
                 }
                 "setup" -> {
-                    workerPool.execute {
+                    controlPool.execute {
                         ensureStartedCatching()
                         val ok = statusMap()["ready"] as? Boolean ?: false
                         mainHandler.post { result.success(ok) }
@@ -149,7 +152,7 @@ class TalosEngineBridge(private val application: Application) {
                 "cancel" -> {
                     val taskId = call.argument<String>("taskId")
                     if (!taskId.isNullOrEmpty()) {
-                        workerPool.execute {
+                        controlPool.execute {
                             try {
                                 ensureStarted()
                                 val engine = Python.getInstance().getModule("talos_engine")
