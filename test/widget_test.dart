@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talos/core/format.dart';
+import 'package:talos/screens/player_screen.dart';
 
 void main() {
   group('format helpers', () {
@@ -41,6 +42,30 @@ void main() {
     test('formatDuration renders h:mm:ss', () {
       expect(formatDuration(const Duration(seconds: 65)), '1:05');
       expect(formatDuration(const Duration(seconds: 3725)), '1:02:05');
+    });
+  });
+
+  group('skipTarget', () {
+    test('clamps to the start', () {
+      expect(
+        skipTarget(const Duration(seconds: 3), const Duration(seconds: -10), const Duration(minutes: 5)),
+        Duration.zero,
+      );
+    });
+
+    test('clamps to a known duration', () {
+      expect(
+        skipTarget(const Duration(seconds: 290), const Duration(seconds: 30), const Duration(minutes: 5)),
+        const Duration(minutes: 5),
+      );
+    });
+
+    test('does not clamp against an unknown duration', () {
+      // Some containers report duration 0; clamping would restart the video.
+      expect(
+        skipTarget(const Duration(seconds: 30), const Duration(seconds: 30), Duration.zero),
+        const Duration(seconds: 60),
+      );
     });
   });
 

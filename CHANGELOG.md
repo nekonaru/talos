@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.69.0
+
+Fetching and bulk queueing now work while a download runs, and skipping in the player no longer restarts the video.
+
+### Improvements
+
+- **Probe while downloading.** On Android, reading a link's details no longer waits behind the running download, so more links can be pasted and queued at any time.
+- **Open externally.** The player header always offers opening the file in the system player.
+- **Landscape audio.** The audio player scrolls instead of overflowing when the controls leave little height.
+
+### Bug fixes
+
+- **Player restart.** Skipping a file whose duration is late or zero used to seek back to the start; the skip buttons now use the real position.
+- **Dead slider.** The seek bar is disabled until a duration is known, so it no longer snaps back as if broken.
+- **137 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.69.0-windows-x64.zip`. Linux: `Talos-v0.69.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.68.0
 
 Notification actions that follow the queue state, plus Android system integration for back gestures and per-app language.

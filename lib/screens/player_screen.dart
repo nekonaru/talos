@@ -9,6 +9,16 @@ import '../core/history_store.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
 
+/// Target of a relative skip. The duration is only used when known: some
+/// containers report it late or as zero, and clamping against zero would
+/// always seek back to the start.
+Duration skipTarget(Duration position, Duration delta, Duration duration) {
+  final target = position + delta;
+  var clamped = target < Duration.zero ? Duration.zero : target;
+  if (duration > Duration.zero && clamped > duration) clamped = duration;
+  return clamped;
+}
+
 /// In-app player for finished downloads. Works for both video and audio.
 ///
 /// File paths are played directly. Android content URIs are passed to the
@@ -136,6 +146,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
+        actions: [
+          // Escape hatch for files the built-in player cannot seek in.
+          if (_ready)
+            IconButton(
+              tooltip: AppLocalizations.of(context)!.openWithSystemPlayer,
+              icon: const Icon(Icons.open_in_new),
+              onPressed: _openExternally,
+            ),
+        ],
       ),
       body: body,
     );
@@ -151,8 +170,12 @@ class _AudioView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Scroll instead of overflowing when the controls leave little height,
+    // for example a phone in landscape.
     return Center(
-      child: Column(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           _Artwork(
@@ -176,6 +199,7 @@ class _AudioView extends StatelessWidget {
             ),
           ],
         ],
+        ),
       ),
     );
   }
@@ -313,10 +337,7 @@ class _PlayerControlsState extends State<_PlayerControls> {
 
   void _skip(Duration delta) {
     final value = _controller.value;
-    final target = value.position + delta;
-    _controller.seekTo(
-      target < Duration.zero ? Duration.zero : (target > value.duration ? value.duration : target),
-    );
+    _controller.seekTo(skipTarget(value.position, delta, value.duration));
   }
 
   static String _label(Duration d) {
@@ -335,6 +356,9 @@ class _PlayerControlsState extends State<_PlayerControls> {
     final position = value.position.inMilliseconds;
     final fraction = total > 0 ? (position / total).clamp(0.0, 1.0) : 0.0;
     final seeking = _dragging ? _dragValue : fraction;
+    // Without a duration the slider cannot map a position, so it is disabled
+    // instead of snapping back and looking broken.
+    final seekable = total > 0;
 
     return Container(
       color: Colors.black,
@@ -357,19 +381,17 @@ class _PlayerControlsState extends State<_PlayerControls> {
               semanticFormatterCallback: (v) => total > 0
                   ? '${_label(Duration(milliseconds: (v * total).round()))} / ${_label(value.duration)}'
                   : _label(value.position),
-              onChangeStart: (v) {
+              onChangeStart: !seekable ? null : (v) {
                 _wasPlaying = value.isPlaying;
                 if (value.isPlaying) _controller.pause();
                 _dragging = true;
               },
-              onChanged: (v) {
+              onChanged: !seekable ? null : (v) {
                 _dragValue = v;
                 setState(() {});
               },
-              onChangeEnd: (v) {
-                if (total > 0) {
-                  _controller.seekTo(Duration(milliseconds: (v * total).round()));
-                }
+              onChangeEnd: !seekable ? null : (v) {
+                _controller.seekTo(Duration(milliseconds: (v * total).round()));
                 if (_wasPlaying) _controller.play();
                 _dragging = false;
               },

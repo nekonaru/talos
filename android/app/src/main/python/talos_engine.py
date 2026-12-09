@@ -172,23 +172,47 @@ def version():
         return 'unknown'
 
 
-def probe(url, proxy):
-    argv = ['--dump-single-json', '--flat-playlist', '--skip-download', '--no-warnings']
-    if proxy:
-        argv += ['--proxy', proxy]
-    argv += ['--', url]
+class _QuietLogger:
+    """Swallows yt-dlp output: a probe must never write to the shared stdout,
+    which a running download has swapped for its own line writer."""
 
-    buffer = io.StringIO()
-    try:
-        _run(argv, lambda line: buffer.write(line + '\n'), lambda: False,
-             stderr_sink=lambda line: None)
-    except SystemExit as exc:
-        if exc.code not in (0, None):
-            raise RuntimeError('yt-dlp exited with code %s' % exc.code)
-    except Exception:
-        traceback.print_exc()
-        raise
-    return buffer.getvalue()
+    def debug(self, msg):
+        pass
+
+    def info(self, msg):
+        pass
+
+    def warning(self, msg):
+        pass
+
+    def error(self, msg):
+        pass
+
+
+def probe(url, proxy):
+    """Read media metadata through the yt-dlp Python API.
+
+    The CLI path needs the process-wide stdout swap (and its lock), so it
+    would wait behind a running download. The API with a no-op logger writes
+    nothing globally and can run while a download is in progress.
+    """
+    import yt_dlp
+
+    params = {
+        'quiet': True,
+        'no_warnings': True,
+        'skip_download': True,
+        'extract_flat': True,
+        'noprogress': True,
+        'logger': _QuietLogger(),
+    }
+    if proxy:
+        params['proxy'] = proxy
+    with yt_dlp.YoutubeDL(params) as ydl:
+        info = ydl.extract_info(url, download=False)
+        if info is None:
+            raise RuntimeError('Could not read media information')
+        return json.dumps(ydl.sanitize_info(info))
 
 
 def custom(template, url):
