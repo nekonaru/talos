@@ -86,7 +86,7 @@ class IntentBridge {
         val shortcut = intent.getStringExtra("shortcut") ?: return null
         // The activity is exported, so any app can send this intent. Only the
         // three known ids are honored.
-        return if (shortcut in setOf("search", "downloads", "pause")) shortcut else null
+        return if (shortcut in setOf("search", "downloads", "pause", "toggle_queue")) shortcut else null
     }
 
     private fun extractShareUrl(intent: Intent?): String? {

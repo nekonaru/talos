@@ -132,6 +132,9 @@ class _HomeScreenState extends State<HomeScreen> {
         talosTabRequest.value = 1;
       case 'pause':
         unawaited(TalosScope.read(context).setQueuePaused(true));
+      case 'toggle_queue':
+        final manager = TalosScope.read(context);
+        unawaited(manager.setQueuePaused(!manager.settings.value.queuePaused));
     }
   }
 

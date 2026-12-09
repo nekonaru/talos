@@ -5,6 +5,21 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.67.0
+
+Integrasi native Android: tile Quick Settings, merge yang bisa dibatalkan, dan unduhan yang ter-scan.
+
+### Peningkatan
+
+- **Tile Quick Settings.** Tambahkan tile Talos ke panel sistem untuk menjeda atau melanjutkan antrean tanpa membuka aplikasi.
+- **Merge bisa dibatalkan.** Membatalkan saat merge FFmpeg kini benar-benar menghentikan FFmpeg dan membuang output parsialnya, bukan menyelesaikan merge dulu.
+- **Terlihat di galeri.** File yang disimpan di Android 7-9 di-scan, jadi galeri dan aplikasi file langsung melihatnya.
+- **134 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.67.0-windows-x64.zip`. Linux: `Talos-v0.67.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.66.0
 
 Wave polish untuk penanganan jendela Windows, aksesibilitas, dan pipeline log Android.
