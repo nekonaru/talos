@@ -122,18 +122,23 @@ class _LineWriter(io.TextIOBase):
 _OUTPUT_LOCK = threading.Lock()
 
 # FFmpegKit runs synchronously on the Python thread, so a cancel flag cannot
-# interrupt it. Keep the active session id so the Kotlin bridge can cancel it.
+# interrupt it. Keep the active session id so the Kotlin bridge can cancel it,
+# and a flag for the window where executeWithArguments has not returned yet.
 _active_ffmpeg_session = None
+_merge_running = False
 
 
 def cancel_merge():
     global _active_ffmpeg_session
     session = _active_ffmpeg_session
-    if session is None:
-        return
     try:
         from com.arthenica.ffmpegkit import FFmpegKit
-        FFmpegKit.cancel(session.getSessionId())
+        if session is not None:
+            FFmpegKit.cancel(session.getSessionId())
+        elif _merge_running:
+            # The synchronous call has not returned, so there is no session
+            # object to name: cancel every running FFmpeg session.
+            FFmpegKit.cancel()
     except Exception:
         pass
 
@@ -222,7 +227,7 @@ def _dedupe(path):
 
 
 def _safe_merge(parts, on_line, is_cancelled=None):
-    global _active_ffmpeg_session
+    global _active_ffmpeg_session, _merge_running
     """Merge separate video and audio files with the bundled FFmpeg.
 
     Returns ``(output_path, error)``. Exactly one of the two is non-None.
@@ -261,15 +266,27 @@ def _safe_merge(parts, on_line, is_cancelled=None):
         if out_ext == 'mp4':
             args += ['-movflags', '+faststart']
         args.append(out_path)
-        session = FFmpegKit.executeWithArguments(args)
-        _active_ffmpeg_session = session
+        # Close the window where a cancel arrives just before the flag is set.
+        if is_cancelled and is_cancelled():
+            raise DownloadCancelled()
+        _merge_running = True
         try:
+            session = FFmpegKit.executeWithArguments(args)
+            _active_ffmpeg_session = session
+            if is_cancelled and is_cancelled():
+                # The cancel stopped FFmpeg; never keep its partial output.
+                try:
+                    os.remove(out_path)
+                except OSError:
+                    pass
+                raise DownloadCancelled()
             if not ReturnCode.isSuccess(session.getReturnCode()):
                 message = session.getAllLogsAsString() or 'unknown FFmpeg error'
                 on_line('[Merger] Merge failed (exit / logs below):\n%s' % message)
                 return None, 'Merge failed for %s: %s' % (base, message)
         finally:
             _active_ffmpeg_session = None
+            _merge_running = False
     except DownloadCancelled:
         raise
     except Exception:
@@ -277,6 +294,10 @@ def _safe_merge(parts, on_line, is_cancelled=None):
         return None, 'Merge failed for %s' % base
 
     if is_cancelled and is_cancelled():
+        try:
+            os.remove(out_path)
+        except OSError:
+            pass
         raise DownloadCancelled()
 
     for p in parts:

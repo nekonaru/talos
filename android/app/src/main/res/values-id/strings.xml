@@ -3,4 +3,5 @@
     <string name="shortcut_search">Cari tautan</string>
     <string name="shortcut_downloads">Unduhan</string>
     <string name="shortcut_pause">Jeda antrean</string>
+    <string name="tile_label">Antrean Talos</string>
 </resources>

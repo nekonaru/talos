@@ -19,6 +19,7 @@ import android.content.ContentResolver
 import android.os.Environment
 import android.Manifest
 import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import io.flutter.embedding.engine.FlutterEngine
@@ -403,6 +404,18 @@ class TalosStorageBridge(private val context: Context) {
             }
             file.inputStream().use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }
+            }
+            // API 24-28 has no MediaStore insert: scan so gallery and file
+            // apps see the file immediately.
+            try {
+                MediaScannerConnection.scanFile(
+                    context,
+                    arrayOf(target.absolutePath),
+                    null,
+                    null,
+                )
+            } catch (_: Exception) {
+                // Scanning is best effort; the file is already written.
             }
             target
         } catch (_: Exception) {
