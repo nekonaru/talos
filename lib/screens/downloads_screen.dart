@@ -169,14 +169,17 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
       return;
     }
     final current = entry.filePath.split(Platform.pathSeparator).last;
-    final controller = TextEditingController(text: current);
+    // A plain variable instead of a controller: a controller disposed right
+    // after the dialog can still be used during its exit animation.
+    var newName = current;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l.renameFile),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: current,
           decoration: InputDecoration(labelText: l.fileName),
+          onChanged: (value) => newName = value,
         ),
         actions: [
           TextButton(
@@ -191,7 +194,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
       ),
     );
     if (confirmed != true) return;
-    final path = await DownloadFileActions.rename(entry.filePath, controller.text);
+    final path = await DownloadFileActions.rename(entry.filePath, newName);
     if (path == null) {
       if (context.mounted) {
         messenger.showSnackBar(
@@ -218,14 +221,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
       );
       return;
     }
-    final controller = TextEditingController();
+    var destination = '';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l.moveFile),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
           decoration: InputDecoration(labelText: l.destinationFolder),
+          onChanged: (value) => destination = value,
         ),
         actions: [
           TextButton(
@@ -239,8 +242,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
         ],
       ),
     );
-    if (confirmed != true || controller.text.trim().isEmpty) return;
-    final path = await DownloadFileActions.move(entry.filePath, controller.text);
+    destination = destination.trim();
+    if (confirmed != true || destination.isEmpty) return;
+    final path = await DownloadFileActions.move(entry.filePath, destination);
     if (path == null) {
       if (context.mounted) {
         messenger.showSnackBar(
@@ -419,7 +423,11 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     if (selected.isEmpty) return;
     final files = <XFile>[];
     for (final entry in selected) {
-      if (await File(entry.filePath).exists()) {
+      // Android 10+ and SAF rows store content URIs, which File cannot see.
+      // The native bridge shares those through the system sheet.
+      if (entry.filePath.startsWith('content://')) {
+        await TalosStorageBridge.shareUri(entry.filePath);
+      } else if (await File(entry.filePath).exists()) {
         files.add(XFile(entry.filePath));
       }
     }
@@ -431,7 +439,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     final l = AppLocalizations.of(context)!;
     final selected = entries.where((e) => _selectedIds.contains(e.id)).toList();
     if (selected.isEmpty) return;
-    final controller = TextEditingController(text: 'Download {index}');
+    var pattern = 'Download {index}';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -441,7 +449,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
           children: [
             Text(l.renameSelectedHint, style: Theme.of(dialogContext).textTheme.bodySmall),
             const SizedBox(height: 8),
-            TextField(controller: controller),
+            TextFormField(
+              initialValue: pattern,
+              onChanged: (value) => pattern = value,
+            ),
           ],
         ),
         actions: [
@@ -456,17 +467,19 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
         ],
       ),
     );
+    pattern = pattern.trim();
     if (confirmed != true || !context.mounted) return;
     final manager = TalosScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final pattern = controller.text.trim();
     if (pattern.isEmpty) return;
     var renamed = 0;
     for (var i = 0; i < selected.length; i++) {
       final entry = selected[i];
-      final ext = entry.filePath.contains('.')
-          ? entry.filePath.substring(entry.filePath.lastIndexOf('.'))
-          : '';
+      // Only the file name matters: a dot in a parent folder is not an
+      // extension.
+      final base = entry.filePath.split(Platform.pathSeparator).last;
+      final dot = base.lastIndexOf('.');
+      final ext = dot > 0 ? base.substring(dot) : '';
       final name = pattern.replaceAll('{index}', '${i + 1}') + ext;
       final path = await DownloadFileActions.rename(entry.filePath, name);
       if (path != null) {
@@ -512,7 +525,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
   Future<void> _showLog(BuildContext context, DownloadTask task) async {
     final l = AppLocalizations.of(context)!;
     final log = task.log;
-    final queryController = TextEditingController();
+    var queryText = '';
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -529,7 +542,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
         ),
         content: StatefulBuilder(
           builder: (dialogContext, setState) {
-            final query = queryController.text.trim().toLowerCase();
+            final query = queryText.trim().toLowerCase();
             final lines = query.isEmpty
                 ? log
                 : log.where((line) => line.toLowerCase().contains(query)).toList();
@@ -539,8 +552,7 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
               child: Column(
                 children: [
                   TextField(
-                    controller: queryController,
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (value) => setState(() => queryText = value),
                     decoration: InputDecoration(
                       hintText: l.searchLogHint,
                       prefixIcon: const Icon(Icons.search),
@@ -551,7 +563,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                   Expanded(
                     child: SingleChildScrollView(
                       child: Text(
-                        lines.isEmpty ? l.logEmpty : lines.take(200).join('\n'),
+                        // The newest lines matter most, so keep the tail.
+                        lines.isEmpty
+                            ? l.logEmpty
+                            : (lines.length > 200 ? lines.sublist(lines.length - 200) : lines).join('\n'),
                         style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
                       ),
                     ),
@@ -901,9 +916,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                         background: Container(
                           alignment: Alignment.centerRight,
                           padding: const EdgeInsets.only(right: 20),
-                          color: Theme.of(context).colorScheme.errorContainer,
-                          child: Icon(Icons.delete_outline,
-                              color: Theme.of(context).colorScheme.onErrorContainer),
+                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          // The file stays on disk: this only removes the row.
+                          child: Icon(Icons.playlist_remove,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant),
                         ),
                         onDismissed: (_) =>
                             unawaited(manager.history.remove(entry.id)),

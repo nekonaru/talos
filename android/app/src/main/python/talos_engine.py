@@ -148,19 +148,22 @@ def _run(argv, on_line, is_cancelled, on_destination=None, stderr_sink=None):
 
     with _OUTPUT_LOCK:
         writer = _LineWriter(on_line, is_cancelled, on_destination)
-        # Probe output must contain only the JSON written to stdout. Any
-        # diagnostic on stderr would otherwise be appended to the payload and
-        # break jsonDecode on the Dart side.
-        err_writer = _LineWriter(stderr_sink or (lambda line: None), is_cancelled)
+        # stderr carries yt-dlp's ERROR diagnostics. The desktop engine keeps
+        # them in the same log, so Android does too unless a caller opts out.
+        err_writer = _LineWriter(stderr_sink or on_line, is_cancelled)
         old_out, old_err = sys.stdout, sys.stderr
         sys.stdout, sys.stderr = writer, err_writer
         try:
             yt_dlp.main(list(argv))
-            writer.flush()
-            err_writer.flush()
             return 0
         finally:
-            sys.stdout, sys.stderr = old_out, old_err
+            # yt-dlp always ends with SystemExit, so flushing after main()
+            # would never run and the last partial line would be lost.
+            try:
+                writer.flush()
+                err_writer.flush()
+            finally:
+                sys.stdout, sys.stderr = old_out, old_err
 
 
 def version():
@@ -402,6 +405,11 @@ def run(task_id, argv_json, merge=False):
                 outputs.append(merged)
             else:
                 outputs.extend(group)
+        # Files outside any merge group (a pre-muxed playlist entry, a
+        # subtitle) must still be reported or they are never saved.
+        for part in parts:
+            if not _F_PART.match(part):
+                outputs.append(part)
         if outputs:
             return json.dumps({'status': 'done', 'outputs': outputs})
       except DownloadCancelled:

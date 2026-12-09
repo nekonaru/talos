@@ -5,6 +5,39 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.70.0
+
+Pass audit ketiga dengan perbaikan di dialog, antrean, berbagi, dan startup.
+
+### Peningkatan
+
+- **Impor antrean.** Item antrean hasil impor dan restore kini masuk ke antrean yang berjalan dan mulai diunduh, bukan hanya ditulis ke disk.
+- **Ekspor antrean live.** Ekspor membaca antrean manager, bukan file terakhir.
+- **Keamanan cleanup.** Pembersihan file sementara menunggu antrean kosong, dan sapuan startup berjalan setelah antrean dipulihkan.
+- **Filter tag.** Filter yang tag-nya sudah hilang tidak lagi menyembunyikan semua saved link.
+- **Dialog batch.** Dua ketukan cepat tidak lagi membuka dialog batch dua kali.
+- **Retensi history.** Mengubah pengaturan retensi langsung memangkas, bukan saat launch berikutnya.
+
+### Perbaikan bug
+
+- **Dialog What's new.** Kini tampil dari bawah MaterialApp alih-alih melempar error setiap launch, dan versi ditandai setelah dialog benar-benar muncul.
+- **Output merge.** File di luar grup merge (entry yang sudah muxed, subtitle) tidak lagi dibuang saat grup lain berhasil di-merge.
+- **Ekor log.** Baris terakhir parsial dan diagnostik stderr tidak lagi hilang.
+- **Berbagi massal.** Content URI yang dipilih dibagikan lewat sheet sistem alih-alih dilewati.
+- **Pemilih format.** Beralih antara Video dan Audio membersihkan selector yang dipilih untuk mode lain.
+- **Clip range.** Menghapus hanya satu batas kini benar-benar berlaku.
+- **Baris swipe.** Ikonnya sesuai dengan aksinya: hapus dari daftar, file tetap ada.
+- **Rename.** Ekstensi diambil dari nama file, bukan folder induk yang mengandung titik.
+- **Revisi history.** Rename atau move file menyegarkan tampilan cache seperti rincian folder.
+- **Deteksi URL.** Tanda baca di akhir dibuang.
+- **Layout intro.** Intro bisa digulir di layar pendek dan text scale besar.
+- **Dialog log.** Baris terbaru yang tampil, bukan yang terlama.
+- **138 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.70.0-windows-x64.zip`. Linux: `Talos-v0.70.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.69.0
 
 Mengambil link dan mengantrekan banyak unduhan kini bisa saat ada unduhan berjalan, dan skip di player tidak lagi memutar ulang video dari awal.

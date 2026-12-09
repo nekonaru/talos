@@ -135,6 +135,10 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
                 child: Transform.scale(
                   scale: 1 + exit * 0.02,
                   child: Center(
+                    // Short screens and large text scales must scroll, not
+                    // overflow.
+                    child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -213,6 +217,7 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
                           child: Text(l.tapToSkip, style: theme.textTheme.bodySmall),
                         ),
                       ],
+                    ),
                     ),
                   ),
                 ),

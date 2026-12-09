@@ -39,6 +39,12 @@ void main() {
       expect(formatEta(-3), '0s');
     });
 
+    test('trimUrlPunctuation drops swallowed punctuation', () {
+      expect(trimUrlPunctuation('https://example.com/a).'), 'https://example.com/a');
+      expect(trimUrlPunctuation('https://example.com/a_(b)'), 'https://example.com/a_(b)');
+      expect(trimUrlPunctuation('https://example.com/a?x=1'), 'https://example.com/a?x=1');
+    });
+
     test('formatDuration renders h:mm:ss', () {
       expect(formatDuration(const Duration(seconds: 65)), '1:05');
       expect(formatDuration(const Duration(seconds: 3725)), '1:02:05');

@@ -29,6 +29,9 @@ class _TalosAppState extends State<TalosApp> with WidgetsBindingObserver {
   Timer? _permissionPromptTimer;
   Timer? _whatsNewTimer;
   bool _introDone = false;
+  // The state's own context is above MaterialApp, so it has no Navigator or
+  // Localizations. Dialogs must be shown from below it.
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
@@ -36,14 +39,18 @@ class _TalosAppState extends State<TalosApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     if (!widget.showIntro) {
       _schedulePermissionPrompt();
-    } else {
-      _whatsNewTimer = Timer(const Duration(seconds: 3), _showWhatsNew);
     }
   }
 
   void _onIntroDone() {
     setState(() => _introDone = true);
     _schedulePermissionPrompt();
+    // Only now is the shell on screen, and the dialog should not cover the
+    // intro animation.
+    _whatsNewTimer?.cancel();
+    _whatsNewTimer = Timer(const Duration(milliseconds: 600), () {
+      if (mounted) unawaited(_showWhatsNew());
+    });
   }
 
   void _schedulePermissionPrompt() {
@@ -78,14 +85,15 @@ class _TalosAppState extends State<TalosApp> with WidgetsBindingObserver {
     final manager = widget.manager;
     final previous = manager.settings.value.lastSeenVersion;
     if (previous.isNotEmpty && previous == TalosInfo.appVersion) return;
-    final l = AppLocalizations.of(context)!;
+    // Use a context below MaterialApp: this State's context has no Navigator
+    // or Localizations, which made the dialog throw and never appear.
+    final dialogContext = _navigatorKey.currentContext;
+    if (dialogContext == null) return;
+    final l = AppLocalizations.of(dialogContext);
+    if (l == null) return;
     final version = TalosInfo.appVersion;
-    await manager.settings.mutate(
-      (s) => s.copyWith(lastSeenVersion: version),
-    );
-    if (!mounted) return;
     await showDialog<void>(
-      context: context,
+      context: dialogContext,
       builder: (dialogContext) => AlertDialog(
         title: Text(l.whatsNew),
         content: Text(l.whatsNewBody(version)),
@@ -107,6 +115,9 @@ class _TalosAppState extends State<TalosApp> with WidgetsBindingObserver {
         ],
       ),
     );
+    // Mark it seen only after it was actually shown, so a failed display
+    // retries on the next launch.
+    await manager.settings.mutate((s) => s.copyWith(lastSeenVersion: version));
   }
 
   Future<void> _promptPermissions() async {
@@ -128,6 +139,7 @@ class _TalosAppState extends State<TalosApp> with WidgetsBindingObserver {
           final settings = widget.manager.settings.value;
           return MaterialApp(
             title: 'Talos',
+            navigatorKey: _navigatorKey,
             debugShowCheckedModeBanner: false,
             theme: TalosTheme.build(brightness: Brightness.light, accent: settings.accentValue),
             darkTheme: TalosTheme.build(brightness: Brightness.dark, accent: settings.accentValue),
