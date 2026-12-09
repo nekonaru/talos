@@ -18,6 +18,7 @@ Future<void> main() async {
   registerTalosNotificationActions((action) async {
     if (action == 'open_downloads') talosTabRequest.value = 1;
     if (action == 'pause_queue') await manager.setQueuePaused(true);
+    if (action == 'resume_queue') await manager.setQueuePaused(false);
   });
   unawaited(_maybeAutoUpdateEngine(manager));
   // Permissions are requested by the app after the first frame settles.

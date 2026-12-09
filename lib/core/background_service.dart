@@ -77,12 +77,34 @@ Future<void> requestTalosNotificationPermission() async {
 
 /// Updates the notification text without starting the service. Used for
 /// throttled progress updates while a download runs.
-List<NotificationButton> _talosNotificationButtons() => const [
-      NotificationButton(id: 'pause_queue', text: 'Pause'),
+List<NotificationButton> _talosNotificationButtons({bool paused = false}) => [
+      paused
+          ? const NotificationButton(id: 'resume_queue', text: 'Resume')
+          : const NotificationButton(id: 'pause_queue', text: 'Pause'),
     ];
 
 int? _lastTextUpdateMs;
 bool _textUpdateInFlight = false;
+String _lastNotificationText = '';
+bool _queuePaused = false;
+
+/// Re-renders the notification action after the queue is paused or resumed.
+/// The text is the last one shown, so the notification does not flicker.
+Future<void> refreshForegroundQueueState(bool paused) async {
+  _queuePaused = paused;
+  if (!Platform.isAndroid || _lastNotificationText.isEmpty) return;
+  try {
+    if (await FlutterForegroundTask.isRunningService) {
+      await FlutterForegroundTask.updateService(
+        notificationTitle: 'Talos',
+        notificationText: _lastNotificationText,
+        notificationButtons: _talosNotificationButtons(paused: paused),
+      );
+    }
+  } catch (_) {
+    // Notification updates are best effort.
+  }
+}
 
 /// Updates the notification text without starting the service. Used for
 /// throttled progress updates while a download runs. At most one update is
@@ -94,11 +116,12 @@ Future<void> updateForegroundServiceText(String text) async {
   if (last != null && now - last < 500) return;
   _textUpdateInFlight = true;
   try {
+    _lastNotificationText = text;
     if (await FlutterForegroundTask.isRunningService) {
       await FlutterForegroundTask.updateService(
         notificationTitle: 'Talos',
         notificationText: text,
-        notificationButtons: _talosNotificationButtons(),
+        notificationButtons: _talosNotificationButtons(paused: _queuePaused),
       );
       // Only a pushed update consumes the throttle slot.
       _lastTextUpdateMs = DateTime.now().millisecondsSinceEpoch;

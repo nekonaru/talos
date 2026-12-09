@@ -19,7 +19,9 @@
         android:label="Talos"
         android:name="${applicationName}"
         android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher">
+        android:enableOnBackInvokedCallback="true"
+        android:icon="@mipmap/ic_launcher"
+        android:localeConfig="@xml/locales_config">
         <meta-data
             android:name="android.app.shortcuts"
             android:resource="@xml/shortcuts" />

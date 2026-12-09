@@ -384,6 +384,7 @@ class DownloadManager extends ChangeNotifier {
   /// finish; only the head of the queue is held back.
   Future<void> setQueuePaused(bool paused) async {
     await _settings.mutate((s) => s.copyWith(queuePaused: paused));
+    await refreshForegroundQueueState(paused);
     if (!paused) kickQueue();
   }
 

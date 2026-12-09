@@ -5,6 +5,21 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.68.0
+
+Aksi notifikasi yang mengikuti status antrean, plus integrasi sistem Android untuk gesture back dan bahasa per aplikasi.
+
+### Peningkatan
+
+- **Aksi notifikasi dinamis.** Notifikasi yang berjalan menampilkan Jeda, atau Lanjutkan saat antrean dijeda.
+- **Predictive back.** Android 14+ menampilkan pratinjau back sistem alih-alih pop biasa.
+- **Bahasa per aplikasi.** Inggris dan Indonesia muncul di pemilih bahasa aplikasi Android 13+.
+- **134 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.68.0-windows-x64.zip`. Linux: `Talos-v0.68.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.67.0
 
 Integrasi native Android: tile Quick Settings, merge yang bisa dibatalkan, dan unduhan yang ter-scan.
