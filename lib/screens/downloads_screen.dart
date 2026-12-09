@@ -618,6 +618,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
     final tasks = manager.tasks.where((t) => t.status != TaskStatus.completed).toList();
+    // Entrance animation bookkeeping stays bounded across a long session.
+    if (tasks.isEmpty) _animatedTaskIds.clear();
     final history = manager.history.entries;
     // This screen rebuilds on every throttled progress tick. Sorting up to 300
     // history rows each time is wasted work, so cache by store revision and

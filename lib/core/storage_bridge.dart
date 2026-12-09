@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -103,11 +104,16 @@ class TalosStorageBridge {
   /// URI string, or null/empty when cancelled or on an unexpected platform.
   static Future<String?> pickDownloadsTree() async {
     try {
-      final result = await _channel.invokeMethod<String>('pickTree');
+      // A picker that never delivers a result must not leave the UI waiting.
+      final result = await _channel
+          .invokeMethod<String>('pickTree')
+          .timeout(const Duration(minutes: 5));
       return (result != null && result.isNotEmpty) ? result : null;
     } on PlatformException {
       return null;
     } on MissingPluginException {
+      return null;
+    } on TimeoutException {
       return null;
     }
   }
