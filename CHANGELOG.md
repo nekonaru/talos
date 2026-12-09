@@ -5,6 +5,39 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.70.0
+
+A third audit pass with fixes across dialogs, the queue, sharing and startup.
+
+### Improvements
+
+- **Queue import.** Imported and restored queue items now join the running queue and start, instead of only being written to disk.
+- **Live queue export.** Export reads the manager's queue, not the last saved file.
+- **Cleanup safety.** Temporary cleanup waits for an empty queue, and the startup sweep runs after the queue is restored.
+- **Tag filter.** A filter whose tag disappeared no longer hides every saved link.
+- **Batch dialog.** Two quick taps can no longer open the batch dialog twice.
+- **History retention.** Changing the retention setting prunes immediately instead of at the next launch.
+
+### Bug fixes
+
+- **What's new dialog.** It now shows from below MaterialApp instead of throwing on every launch, and the version is marked seen only after it appears.
+- **Merge outputs.** Files outside a merge group (pre-muxed entries, subtitles) are no longer dropped when another group merged.
+- **Log tail.** The final partial line and stderr diagnostics are no longer lost.
+- **Bulk share.** Selected content URIs are shared through the system sheet instead of being skipped.
+- **Format selector.** Switching between Video and Audio clears a selector picked for the other mode.
+- **Clip range.** Clearing only one bound now takes effect.
+- **Swipe row.** The icon matches what a swipe does: remove from the list, keep the file.
+- **Rename.** The extension comes from the file name, not a dotted parent folder.
+- **History revision.** Renaming or moving a file refreshes cached views like the folder breakdown.
+- **URL detection.** Trailing punctuation is trimmed.
+- **Intro layout.** The intro scrolls on short screens and at large text scale.
+- **Log dialog.** The newest lines are shown, not the oldest.
+- **138 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.70.0-windows-x64.zip`. Linux: `Talos-v0.70.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.69.0
 
 Fetching and bulk queueing now work while a download runs, and skipping in the player no longer restarts the video.
