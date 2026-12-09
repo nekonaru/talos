@@ -5,6 +5,30 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.71.0
+
+Pengerasan native Android: satu instance activity, kontrol responsif, penyimpanan lebih aman, dan pembatalan yang bersih.
+
+### Peningkatan
+
+- **Kontrol responsif.** Status, setup, dan cancel berjalan di pool kecil sendiri, jadi probe panjang tidak bisa memblokirnya.
+- **Penyimpanan.** Memilih ulang folder melepas grant lama, grant read-only dibersihkan dengan benar, dan penghapusan berjalan di luar main thread.
+- **Buka dan bagikan.** Path file biasa kini lewat FileProvider.
+- **Gate ruang kosong.** Pengecekan ruang mengukur folder tempat file benar-benar akan disimpan.
+- **Pembatalan.** Unduhan yang dibatalkan membersihkan file sisanya, dan di Linux serta macOS proses ffmpeg anaknya ikut dihentikan.
+- **Parsing kokoh.** JSON probe tidak pernah berisi NaN atau infinity, dan URL berawalan strip di command kustom diletakkan setelah penanda akhir opsi.
+
+### Perbaikan bug
+
+- **Instance engine kedua.** Shortcut, share, dan tile Quick Settings memakai ulang activity yang berjalan alih-alih membuat engine dan isolate kedua.
+- **Pemilihan folder bersamaan.** Permintaan pilih kedua ditolak saat picker masih terbuka, jadi hasilnya tidak salah future.
+- **Grant folder tersimpan.** Memilih folder baru tidak lagi membocorkan grant sebelumnya sampai Android menolak grant baru.
+- **138 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.71.0-windows-x64.zip`. Linux: `Talos-v0.71.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.70.0
 
 Pass audit ketiga dengan perbaikan di dialog, antrean, berbagi, dan startup.

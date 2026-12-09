@@ -140,9 +140,12 @@ class TalosStorageBridge(private val context: Context) {
         MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "pickTree" -> {
-                    // A second pick before the first result arrives would leave
-                    // the first Dart future unresolved forever.
-                    pendingResult?.success(null)
+                    // One picker at a time: a second picker would deliver its
+                    // result to the wrong Dart future.
+                    if (pendingResult != null) {
+                        result.success(null)
+                        return@setMethodCallHandler
+                    }
                     pendingResult = result
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
                         addFlags(
@@ -164,16 +167,7 @@ class TalosStorageBridge(private val context: Context) {
                 "clearTree" -> {
                     val previous = treeUriString
                     if (!previous.isNullOrEmpty()) {
-                        try {
-                            val uri = Uri.parse(previous)
-                            context.contentResolver.releasePersistableUriPermission(
-                                uri,
-                                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                            )
-                        } catch (_: Exception) {
-                            // The grant may already be gone; forgetting the
-                            // folder must still succeed.
-                        }
+                        releaseTreePermission(Uri.parse(previous))
                     }
                     treeUriString = null
                     prefs.edit().remove(KEY_TREE).apply()
@@ -208,16 +202,37 @@ class TalosStorageBridge(private val context: Context) {
                     val uriString = call.argument<String>("uri") ?: ""
                     result.success(shareUri(uriString))
                 }
+                // A tree walk and a provider delete can be slow on a cloud
+                // provider: keep them off the platform thread.
                 "deleteInTree" -> {
                     val displayName = call.argument<String>("displayName") ?: ""
-                    result.success(deleteInTree(displayName))
+                    runInBackground(result) { deleteInTree(displayName) }
                 }
                 "deleteUri" -> {
                     val uri = call.argument<String>("uri") ?: ""
-                    result.success(deleteUri(Uri.parse(uri)))
+                    runInBackground(result) { deleteUri(Uri.parse(uri)) }
                 }
                 else -> result.notImplemented()
             }
+        }
+    }
+
+    /** Releases a persisted tree grant, trying read+write then read only. */
+    private fun releaseTreePermission(uri: Uri) {
+        val resolver = context.contentResolver
+        try {
+            resolver.releasePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+            return
+        } catch (_: Exception) {
+            // Possibly a read-only grant: try that before giving up.
+        }
+        try {
+            resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: Exception) {
+            // The grant may already be gone.
         }
     }
 
@@ -228,6 +243,12 @@ class TalosStorageBridge(private val context: Context) {
         mainHandler.post { pending?.success(treeUri?.toString()) }
         // A late result from an older picker must not replace a newer choice.
         if (treeUri == null || pending == null) return
+        // Releasing the previous grant keeps us under Android's per-app
+        // persisted grant limit.
+        val previous = treeUriString
+        if (!previous.isNullOrEmpty() && previous != treeUri.toString()) {
+            releaseTreePermission(Uri.parse(previous))
+        }
         try {
             context.contentResolver.takePersistableUriPermission(
                 treeUri,
@@ -262,8 +283,11 @@ class TalosStorageBridge(private val context: Context) {
      * are exposed through the declared FileProvider instead.
      */
     private fun contentUri(uri: Uri): Uri {
-        if (uri.scheme != "file") return uri
-        val path = uri.path ?: return uri
+        if (uri.scheme == "content") return uri
+        // Callers pass both file:// URIs and bare paths ("/storage/..."),
+        // whose parsed scheme is empty.
+        val path = if (uri.scheme == "file") uri.path else uri.toString()
+        if (path.isNullOrEmpty()) return uri
         return try {
             FileProvider.getUriForFile(context, "${context.packageName}.fileProvider", File(path))
         } catch (_: Exception) {

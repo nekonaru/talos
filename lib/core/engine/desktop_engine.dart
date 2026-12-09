@@ -31,6 +31,14 @@ Future<void> killProcessTree(Process process) async {
     } catch (_) {
       // Fall back to the direct kill below.
     }
+  } else if (!Platform.isAndroid && !Platform.isIOS) {
+    // Best effort on POSIX: ffmpeg runs as a direct child of yt-dlp, and a
+    // surviving child keeps the pipes open so the session never finishes.
+    try {
+      await Process.run('pkill', ['-TERM', '-P', '${process.pid}']);
+    } catch (_) {
+      // pkill may not exist; the direct kill is still done.
+    }
   }
   process.kill();
 }

@@ -567,9 +567,14 @@ class DownloadManager extends ChangeNotifier {
         }
         final minFree = _settings.value.minFreeSpaceMb;
         if (minFree > 0) {
+          // Measure the volume the file will really land on: a folder rule
+          // can redirect it to another disk.
+          final targetDir =
+              folderForUrl(_settings.value.folderRules, next.request.url) ??
+                  next.request.outputDir;
           final freeMb = freeSpaceOverride != null
               ? await freeSpaceOverride!()
-              : await TalosStorageBridge.freeSpaceMb(next.request.outputDir);
+              : await TalosStorageBridge.freeSpaceMb(targetDir);
           if (freeMb != null && freeMb < minFree) {
             next.stage = 'lowStorage';
             notifyListeners();

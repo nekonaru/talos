@@ -8,6 +8,7 @@ The Dart side parses the lines with the same parser used on desktop.
 """
 
 import io
+import math
 import os
 import re
 import sys
@@ -192,6 +193,17 @@ class _QuietLogger:
         pass
 
 
+def _finite(value):
+    """Replace NaN and infinity: Dart's jsonDecode rejects them."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {key: _finite(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_finite(item) for item in value]
+    return value
+
+
 def probe(url, proxy):
     """Read media metadata through the yt-dlp Python API.
 
@@ -215,13 +227,19 @@ def probe(url, proxy):
         info = ydl.extract_info(url, download=False)
         if info is None:
             raise RuntimeError('Could not read media information')
-        return json.dumps(ydl.sanitize_info(info))
+        return json.dumps(_finite(ydl.sanitize_info(info)))
 
 
 def custom(template, url):
     parts = []
+    guarded = False
     for token in shlex.split(template or ''):
-        parts.append(token.replace('{url}', url))
+        substituted = token.replace('{url}', url)
+        # A URL that starts with a dash must not be parsed as an option.
+        if not guarded and '{url}' in token and substituted.startswith('-'):
+            parts.append('--')
+            guarded = True
+        parts.append(substituted)
     buffer = io.StringIO()
     if not parts:
         return 'The command template is empty.'
@@ -371,9 +389,19 @@ def run(task_id, argv_json, merge=False):
     except Exception:
         return json.dumps({'status': 'error', 'message': 'Invalid engine arguments'})
 
+    def drop_files(paths):
+        for path in paths or []:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
     try:
         _run(argv, on_line, is_cancelled, on_destination if merge else None)
     except DownloadCancelled:
+        # No history row is written for a cancelled task, so its files would
+        # be orphaned in private storage.
+        drop_files(state.get('files'))
         return json.dumps({'status': 'cancelled'})
     except SystemExit as exc:
         if exc.code in (0, None):
@@ -397,6 +425,8 @@ def run(task_id, argv_json, merge=False):
         outputs = []
         for group in groups.values():
             if is_cancelled():
+                drop_files(outputs)
+                drop_files(state.get('files'))
                 return json.dumps({'status': 'cancelled'})
             merged, error = _safe_merge(group, on_line, is_cancelled)
             if error:
@@ -413,6 +443,8 @@ def run(task_id, argv_json, merge=False):
         if outputs:
             return json.dumps({'status': 'done', 'outputs': outputs})
       except DownloadCancelled:
+        drop_files(outputs)
+        drop_files(state.get('files'))
         return json.dumps({'status': 'cancelled'})
 
     return json.dumps({'status': 'done', 'outputs': parts})
