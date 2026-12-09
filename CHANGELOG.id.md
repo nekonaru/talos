@@ -5,6 +5,25 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.73.0
+
+Pass pembersihan terakhir: lompat cepat menjangkau semua bagian pengaturan, posisi jendela tetap benar setelah ditutup saat minimized, dan file antrean dari versi lebih baru tidak pernah ditimpa.
+
+### Peningkatan
+
+- **Lompat cepat.** Semua bagian pengaturan ter-mount, jadi chip menjangkau Jaringan, Tampilan, dan Cadangan juga.
+- **Posisi jendela.** Menutup aplikasi Windows saat minimized tidak lagi membukanya kembali dalam keadaan minimized.
+
+### Perbaikan bug
+
+- **File antrean lebih baru.** Antrean yang ditulis versi Talos lebih baru disisihkan sebagai `queue.json.newer` alih-alih ditimpa.
+- **Pemilih folder.** Picker yang tidak pernah mengembalikan hasil dilepas setelah lima menit alih-alih membuat UI menunggu selamanya.
+- **140 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.73.0-windows-x64.zip`. Linux: `Talos-v0.73.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.72.0
 
 Pass penguatan test suite: jalur paling berisiko kini tercakup dan beberapa test yang bisa lulus tanpa membuktikan apa pun diperketat.

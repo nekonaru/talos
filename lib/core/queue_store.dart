@@ -80,7 +80,15 @@ class QueueStore {
         throw const FormatException('Unexpected queue payload');
       }
       if (decoded is Map<String, dynamic> && decoded['version'] != 2) {
-        // A newer build wrote this file: keep it untouched.
+        // A newer build wrote this file: keep it aside so the next save of
+        // this (older) build cannot overwrite it.
+        try {
+          final newer = File('${file.path}.newer');
+          if (await newer.exists()) await newer.delete();
+          await file.rename(newer.path);
+        } catch (_) {
+          // Quarantine is best effort.
+        }
         return const [];
       }
       final rawItems = decoded is List ? decoded : (decoded as Map<String, dynamic>)['items'] as List;

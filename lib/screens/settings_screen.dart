@@ -635,10 +635,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l.settings)),
-      body: ListView(
+      // Eager rather than a lazy ListView: quick jump needs every section
+      // mounted to scroll to it, and the page rebuilds only on store changes.
+      body: SingleChildScrollView(
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           SectionLabel(l.quickJump),
           Wrap(
             spacing: 8,
@@ -1664,6 +1668,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

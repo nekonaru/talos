@@ -36,6 +36,10 @@ void SaveWindowPlacement(HWND window) {
   if (!GetWindowPlacement(window, &placement)) {
     return;
   }
+  // Closing while minimized must not make the next launch start minimized.
+  if (placement.showCmd == SW_SHOWMINIMIZED) {
+    placement.showCmd = SW_SHOWNORMAL;
+  }
   HKEY key = nullptr;
   if (RegCreateKeyExW(HKEY_CURRENT_USER, kWindowPlacementRegKey, 0, nullptr,
                       REG_OPTION_NON_VOLATILE, KEY_WRITE, nullptr, &key,

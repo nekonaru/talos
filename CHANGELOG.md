@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.73.0
+
+A final cleanup pass: quick jump reaches every settings section, window placement survives a minimized close, and a newer queue file is never overwritten.
+
+### Improvements
+
+- **Quick jump.** Every settings section is mounted, so the chips reach Network, Appearance and Backup too.
+- **Window placement.** Closing the Windows app while minimized no longer reopens it minimized.
+
+### Bug fixes
+
+- **Newer queue file.** A queue written by a newer Talos is set aside as `queue.json.newer` instead of being overwritten.
+- **Folder picker.** A picker that never returns is released after five minutes instead of leaving the UI waiting forever.
+- **140 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.73.0-windows-x64.zip`. Linux: `Talos-v0.73.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.72.0
 
 A test-suite hardening pass: the riskiest paths are now covered and several tests that could pass without proving anything were tightened.
