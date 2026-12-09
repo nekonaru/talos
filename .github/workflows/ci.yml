@@ -107,6 +107,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Some Windows runner images no longer ship unzip, and the Flutter
+      # action unpacks its SDK with it.
+      - name: Ensure unzip
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+          }
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.47.0"
