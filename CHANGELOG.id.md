@@ -5,6 +5,26 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.69.0
+
+Mengambil link dan mengantrekan banyak unduhan kini bisa saat ada unduhan berjalan, dan skip di player tidak lagi memutar ulang video dari awal.
+
+### Peningkatan
+
+- **Probe saat mengunduh.** Di Android, membaca detail link tidak lagi menunggu unduhan yang berjalan, jadi link lain bisa ditempel dan diantrekan kapan saja.
+- **Buka eksternal.** Header player selalu menawarkan membuka file di player sistem.
+- **Audio landscape.** Player audio bisa digulir alih-alih meluber saat kontrol menyisakan sedikit tinggi.
+- **137 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Perbaikan bug
+
+- **Player mengulang.** Skip pada file yang durasinya terlambat atau nol dulu kembali ke awal; tombol skip kini memakai posisi sebenarnya.
+- **Slider mati.** Bar seek dinonaktifkan sampai durasi diketahui, jadi tidak lagi memantul balik seolah rusak.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.69.0-windows-x64.zip`. Linux: `Talos-v0.69.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.68.0
 
 Aksi notifikasi yang mengikuti status antrean, plus integrasi sistem Android untuk gesture back dan bahasa per aplikasi.
