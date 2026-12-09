@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.72.0
+
+A test-suite hardening pass: the riskiest paths are now covered and several tests that could pass without proving anything were tightened.
+
+### Improvements
+
+- **Queue lifecycle coverage.** New tests import a queue into the running manager, assert duplicate ids are ignored, and check that a restored task actually starts.
+- **CSV round trip.** An export is imported back and every field is compared.
+- **Backup fields.** The request copy and JSON round trip now check playlist order, proxy, height, SponsorBlock, remux and more.
+- **Real assertions.** The private-mode test now proves the task finished, the broken-stream test proves the queue keeps going, and the atomic-write failure test checks temp cleanup.
+- **Bilingual parity.** The placeholder metadata test now checks both language files.
+- **Deterministic cleanup.** The retry test restores its static override through tearDown.
+- **140 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.72.0-windows-x64.zip`. Linux: `Talos-v0.72.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.71.0
 
 Native Android hardening: one activity instance, responsive controls, safer storage and cleaner cancels.

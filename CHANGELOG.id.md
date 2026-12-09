@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.72.0
+
+Pass penguatan test suite: jalur paling berisiko kini tercakup dan beberapa test yang bisa lulus tanpa membuktikan apa pun diperketat.
+
+### Peningkatan
+
+- **Coverage lifecycle antrean.** Test baru mengimpor antrean ke manager yang berjalan, memastikan id duplikat diabaikan, dan memeriksa bahwa task hasil restore benar-benar mulai.
+- **Round trip CSV.** Hasil ekspor diimpor kembali dan setiap field dibandingkan.
+- **Field backup.** Copy request dan round trip JSON kini memeriksa urutan playlist, proxy, tinggi, SponsorBlock, remux, dan lainnya.
+- **Assertion nyata.** Test private mode kini membuktikan task selesai, test broken stream membuktikan antrean terus jalan, dan test kegagalan atomic write memeriksa pembersihan file sementara.
+- **Parity dua bahasa.** Test metadata placeholder kini memeriksa kedua file bahasa.
+- **Cleanup deterministik.** Test retry memulihkan override statisnya lewat tearDown.
+- **140 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.72.0-windows-x64.zip`. Linux: `Talos-v0.72.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.71.0
 
 Pengerasan native Android: satu instance activity, kontrol responsif, penyimpanan lebih aman, dan pembatalan yang bersih.

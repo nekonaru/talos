@@ -264,6 +264,9 @@ void main() {
     });
     await tester.pump();
 
+    // The task must really have finished: an empty history alone would also
+    // hold if it were still running or had failed.
+    expect(manager.tasks, isEmpty);
     expect(manager.history.entries, isEmpty);
   });
 
@@ -783,22 +786,29 @@ void main() {
     final engine = BrokenStreamEngine();
     final manager = await DownloadManager.create(engine: engine);
     await manager.settings.mutate((s) => s.copyWith(autoRetryAttempts: 0));
-    await manager.enqueue(
-      DownloadRequest(
-        url: 'https://example.invalid/broken',
-        videoMode: true,
-        outputDir: 'out',
-      ),
-      title: 'Broken',
-      kind: HistoryKind.video,
-    );
-    for (var i = 0; i < 200; i++) {
-      if (manager.tasks.single.status == TaskStatus.failed) break;
+    for (final title in ['Broken 1', 'Broken 2']) {
+      await manager.enqueue(
+        DownloadRequest(
+          url: 'https://example.invalid/$title',
+          videoMode: true,
+          outputDir: 'out',
+        ),
+        title: title,
+        kind: HistoryKind.video,
+      );
+    }
+    // Both tasks must reach a terminal state: if the pump stayed locked after
+    // the first failure, the second would remain queued forever.
+    for (var i = 0; i < 300; i++) {
+      if (manager.tasks.length == 2 &&
+          manager.tasks.every((t) => t.status == TaskStatus.failed)) {
+        break;
+      }
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
-    final task = manager.tasks.single;
-    expect(task.status, TaskStatus.failed);
-    expect(task.error, contains('event stream'));
+    expect(manager.tasks, hasLength(2));
+    expect(manager.tasks.map((t) => t.status), everyElement(TaskStatus.failed));
+    expect(manager.tasks.first.error, contains('event stream'));
   });
 
   test('download args place an end-of-options marker before the URL', () {
@@ -888,6 +898,29 @@ void main() {
     expect(commands.templates.first.name, 'Cmd');
   });
 
+  test('queue import joins the running manager', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    // Paused so the imported task stays queued instead of starting.
+    await manager.settings.mutate((s) => s.copyWith(queuePaused: true));
+    final item = QueuedDownload(
+      id: 'imp1',
+      title: 'Imported',
+      url: 'https://example.invalid/imp',
+      kind: HistoryKind.video,
+      request: DownloadRequest(
+        url: 'https://example.invalid/imp',
+        videoMode: true,
+        outputDir: 'out',
+      ),
+    );
+    expect(await manager.importQueue([item]), 1);
+    expect(manager.tasks, hasLength(1));
+    expect(manager.tasks.single.title, 'Imported');
+    // The same id is not added twice.
+    expect(await manager.importQueue([item]), 0);
+    expect(manager.tasks, hasLength(1));
+  });
+
   test('auto retry re-runs a transient failure once', () async {
     final engine = FlakyEngine([
       SessionOutcome(error: 'network error'),
@@ -898,6 +931,9 @@ void main() {
       (s) => s.copyWith(autoRetryAttempts: 1, privateMode: false),
     );
     DownloadManager.retryDelayBase = const Duration(milliseconds: 10);
+    // Restore even when an expectation below fails, or every later test in
+    // this file would run with a 10 ms retry base.
+    addTearDown(() => DownloadManager.retryDelayBase = const Duration(seconds: 2));
     await manager.enqueue(
       DownloadRequest(
         url: 'https://example.invalid/watch?v=retry',
@@ -921,7 +957,6 @@ void main() {
       await Future.delayed(const Duration(milliseconds: 10));
     }
     expect(manager.tasks, isEmpty);
-    DownloadManager.retryDelayBase = const Duration(seconds: 2);
   });
 
   test('retry copy preserves every request field', () {
@@ -929,17 +964,33 @@ void main() {
       url: 'https://example.invalid/watch?v=copy',
       videoMode: false,
       outputDir: 'old',
+      maxHeight: 480,
       audioFormat: 'flac',
+      proxy: 'http://proxy:8080',
+      playlistItems: '1,3',
+      playlistOrder: 'reverse',
+      sponsorBlockCategories: 'sponsor',
+      downloadSubtitles: false,
+      keepSubtitles: true,
       customHeaders: 'Referer: https://example.invalid/',
       formatSelector: 'bestaudio',
       outputFilename: 'Song.flac',
+      scheduledAtMs: 999,
     );
     final copy = original.copyWith(outputDir: 'new');
     expect(copy.outputDir, 'new');
+    expect(copy.maxHeight, 480);
     expect(copy.audioFormat, 'flac');
+    expect(copy.proxy, 'http://proxy:8080');
+    expect(copy.playlistItems, '1,3');
+    expect(copy.playlistOrder, 'reverse');
+    expect(copy.sponsorBlockCategories, 'sponsor');
+    expect(copy.downloadSubtitles, isFalse);
+    expect(copy.keepSubtitles, isTrue);
     expect(copy.customHeaders, 'Referer: https://example.invalid/');
     expect(copy.formatSelector, 'bestaudio');
     expect(copy.outputFilename, 'Song.flac');
+    expect(copy.scheduledAtMs, 999);
   });
 
   test('download request survives a JSON round trip', () {
@@ -959,6 +1010,16 @@ void main() {
       clipEndSeconds: 30,
       outputFilename: 'Song(1).flac',
       scheduledAtMs: 123456,
+      playlistItems: '2,4',
+      playlistOrder: 'shuffle',
+      maxHeight: 1080,
+      sponsorBlockCategories: 'intro',
+      remuxContainer: 'mkv',
+      maxFilesize: '500M',
+      userAgent: 'TalosTest/1.0',
+      downloadArchive: 'archive.txt',
+      concurrentFragments: 8,
+      useAria2: true,
     );
     final restored = DownloadRequest.fromJson(original.toJson());
     expect(restored.url, original.url);
@@ -971,6 +1032,16 @@ void main() {
     expect(restored.outputFilename, 'Song(1).flac');
     expect(restored.keepSubtitles, isTrue);
     expect(restored.scheduledAtMs, 123456);
+    expect(restored.playlistItems, '2,4');
+    expect(restored.playlistOrder, 'shuffle');
+    expect(restored.maxHeight, 1080);
+    expect(restored.sponsorBlockCategories, 'intro');
+    expect(restored.remuxContainer, 'mkv');
+    expect(restored.maxFilesize, '500M');
+    expect(restored.userAgent, 'TalosTest/1.0');
+    expect(restored.downloadArchive, 'archive.txt');
+    expect(restored.concurrentFragments, 8);
+    expect(restored.useAria2, isTrue);
   });
 
   test('queue store reads legacy plain list format', () async {
@@ -1025,6 +1096,12 @@ void main() {
     expect(manager.tasks, hasLength(1));
     expect(manager.tasks.first.title, 'Restored item');
     expect(manager.tasks.first.request.audioFormat, 'opus');
+    // A restored task must actually start, not only sit in the list.
+    for (var i = 0; i < 100 && manager.tasks.first.status != TaskStatus.running; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(manager.tasks.first.status, TaskStatus.running);
+    expect(manager.tasks.first.attempts, 1);
     await manager.resetAll();
     await QueueStore.save([]);
   });
@@ -1502,6 +1579,30 @@ void main() {
     expect(csv, contains('"/tmp/a,b.mp4"'));
     expect(csv.trim().split('\n'), hasLength(2));
     await store.clear();
+  });
+
+  test('history CSV export and import round trip', () async {
+    final store = await HistoryStore.load();
+    await store.clear();
+    await store.add(HistoryEntry(
+      id: 'round',
+      title: 'A, "quoted"\nsecond line',
+      url: 'https://example.invalid/round',
+      filePath: '/tmp/round.mp4',
+      kind: HistoryKind.audio,
+      dateMs: 4242,
+      sizeBytes: 77,
+      favorite: true,
+    ));
+    final rows = historyFromCsv(store.exportCsv());
+    expect(rows, hasLength(1));
+    expect(rows.first.title, 'A, "quoted"\nsecond line');
+    expect(rows.first.url, 'https://example.invalid/round');
+    expect(rows.first.kind, HistoryKind.audio);
+    expect(rows.first.filePath, '/tmp/round.mp4');
+    expect(rows.first.dateMs, 4242);
+    expect(rows.first.sizeBytes, 77);
+    expect(rows.first.favorite, isTrue);
   });
 
   test('history retention drops only old rows', () async {

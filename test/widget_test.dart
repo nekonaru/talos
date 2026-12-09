@@ -75,7 +75,8 @@ void main() {
     });
   });
 
-  testWidgets('material app shell builds', (tester) async {
+  // Deliberately a plain MaterialApp: the real app is pumped in app_test.
+  testWidgets('material app smoke test', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
