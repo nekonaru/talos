@@ -126,22 +126,6 @@ class DownloadManager extends ChangeNotifier {
       }
     }
     final history = await historyFuture;
-    final retention = settings.value.historyRetentionDays;
-    if (retention > 0) {
-      final cutoff = DateTime.now()
-          .subtract(Duration(days: retention))
-          .millisecondsSinceEpoch;
-      await history.pruneBefore(cutoff);
-    }
-    if (settings.value.autoCleanTemp) {
-      try {
-        final support = await getApplicationSupportDirectory();
-        await cleanTemporaryFiles(support);
-        await cleanTemporaryFiles(Directory(outputDir));
-      } catch (_) {
-        // Cleanup is best effort and must never delay app startup.
-      }
-    }
     final manager = DownloadManager._(
       engine ?? createEngine(),
       history,
@@ -163,7 +147,30 @@ class DownloadManager extends ChangeNotifier {
       }
       if (manager._tasks.isNotEmpty) unawaited(manager._pump());
     }
+    await manager.applyHistoryRetention();
+    // After the restore: a queued task may still own an old .part file, and
+    // deleting it would restart that download from zero.
+    if (settings.value.autoCleanTemp && manager._tasks.isEmpty) {
+      try {
+        final support = await getApplicationSupportDirectory();
+        await cleanTemporaryFiles(support);
+        await cleanTemporaryFiles(Directory(outputDir));
+      } catch (_) {
+        // Cleanup is best effort and must never delay app startup.
+      }
+    }
     return manager;
+  }
+
+  /// Drops history rows older than the configured retention. Safe to call
+  /// whenever the retention setting changes.
+  Future<void> applyHistoryRetention() async {
+    final days = _settings.value.historyRetentionDays;
+    if (days <= 0) return;
+    final cutoff = DateTime.now()
+        .subtract(Duration(days: days))
+        .millisecondsSinceEpoch;
+    await _history.pruneBefore(cutoff);
   }
 
   SettingsStore get settings => _settings;
@@ -841,6 +848,24 @@ class DownloadManager extends ChangeNotifier {
       final copiedPaths = <String>[];
       final sizes = <int?>[];
 
+      // Intermediate streams (the raw video/audio parts) are deleted once the
+      // engine merges them, but their Destination lines were already recorded.
+      // Saving a missing path would fail the whole task, or add ghost history
+      // rows on desktop. Only drop a missing path when a later output really
+      // survived (the merged file), never when nothing exists at all.
+      bool survives(String path) =>
+          path.startsWith('content://') || File(path).existsSync();
+      final keptPaths = <String>[];
+      for (var i = 0; i < task.outputPaths.length; i++) {
+        final path = task.outputPaths[i];
+        final superseded = !survives(path) &&
+            task.outputPaths.skip(i + 1).any(survives);
+        if (!superseded) keptPaths.add(path);
+      }
+      task.outputPaths
+        ..clear()
+        ..addAll(keptPaths);
+
       for (final localPath in task.outputPaths) {
         // A cancel can arrive while the engine is finishing or while a file
         // is being copied. Never write history for a cancelled task.
@@ -978,6 +1003,49 @@ class DownloadManager extends ChangeNotifier {
     await _maybeStopForeground();
   }
 
+  QueuedDownload _toQueued(DownloadTask task) => QueuedDownload(
+        id: task.id,
+        title: task.title,
+        url: task.url,
+        kind: task.kind,
+        request: task.request,
+        thumbnailUrl: task.thumbnailUrl,
+        attempts: task.attempts,
+      );
+
+  /// Snapshot of the work that survives a restart, for export.
+  List<QueuedDownload> exportQueue() => [
+        for (final task in _tasks)
+          if (task.status == TaskStatus.queued || task.status == TaskStatus.running)
+            _toQueued(task),
+      ];
+
+  /// Adds persisted queue items to the live queue and starts them. Without
+  /// this, an imported queue would only exist on disk and be overwritten by
+  /// the next persist of the running manager.
+  Future<int> importQueue(Iterable<QueuedDownload> items) async {
+    var added = 0;
+    for (final item in items) {
+      if (_tasks.any((task) => task.id == item.id)) continue;
+      _tasks.add(DownloadTask(
+        id: item.id,
+        title: item.title,
+        url: item.url,
+        kind: item.kind,
+        request: item.request,
+        thumbnailUrl: item.thumbnailUrl,
+      )
+        ..attempts = item.attempts
+        ..status = TaskStatus.queued);
+      added++;
+    }
+    if (added == 0) return 0;
+    notifyListeners();
+    await _persistQueue();
+    kickQueue();
+    return added;
+  }
+
   /// Saves pending and running work. Running tasks are restored as queued,
   /// which resumes them after a process kill with their request intact.
   Future<void> _persistQueue() async {
@@ -987,19 +1055,7 @@ class DownloadManager extends ChangeNotifier {
     _queuePersistScheduled = true;
     await Future<void>.microtask(() {});
     _queuePersistScheduled = false;
-    await QueueStore.save([
-      for (final task in _tasks)
-        if (task.status == TaskStatus.queued || task.status == TaskStatus.running)
-          QueuedDownload(
-            id: task.id,
-            title: task.title,
-            url: task.url,
-            kind: task.kind,
-            request: task.request,
-            thumbnailUrl: task.thumbnailUrl,
-            attempts: task.attempts,
-          ),
-    ]);
+    await QueueStore.save(exportQueue());
   }
 
   static bool _retryable(String? error) {

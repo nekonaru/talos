@@ -34,6 +34,26 @@ String formatEta(double? seconds) {
   return '${hours}h ${(minutes % 60).toString().padLeft(2, '0')}m';
 }
 
+/// Removes punctuation that a URL regex can swallow, for example the closing
+/// parenthesis in "(https://example.com/a)" or a trailing sentence period.
+String trimUrlPunctuation(String value) {
+  var url = value;
+  const trailing = '.,;:!?\'"';
+  while (url.isNotEmpty) {
+    final last = url[url.length - 1];
+    if (trailing.contains(last)) {
+      url = url.substring(0, url.length - 1);
+    } else if ((last == ')' && !url.contains('(')) ||
+        (last == ']' && !url.contains('[')) ||
+        (last == '}' && !url.contains('{'))) {
+      url = url.substring(0, url.length - 1);
+    } else {
+      break;
+    }
+  }
+  return url;
+}
+
 String formatDuration(Duration? duration) {
   if (duration == null) return '';
   final total = duration.inSeconds;

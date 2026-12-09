@@ -14,7 +14,6 @@ import '../app_scope.dart';
 import '../core/app_info.dart';
 import '../core/history_store.dart';
 import '../core/backup.dart';
-import '../core/engine/models.dart';
 import '../core/motion.dart';
 import '../core/command_template_store.dart';
 import '../core/queue_store.dart';
@@ -238,9 +237,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _cleanTemporaryFiles() async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.read(context);
-    // A stalled or paused download keeps its .part file untouched, so age
-    // cannot tell it apart from a leftover. Wait until nothing is running.
-    if (manager.tasks.any((task) => task.status == TaskStatus.running)) {
+    // A waiting or paused download keeps its .part file untouched, so age
+    // cannot tell it apart from a leftover. Wait until the queue is empty.
+    if (manager.activeTasks.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.cleanTempBusy)));
       return;
     }
@@ -283,15 +282,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.read(context);
     final messenger = ScaffoldMessenger.of(context);
-    final controller = TextEditingController();
+    var csvText = '';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l.importHistory),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
           maxLines: 8,
           decoration: InputDecoration(hintText: l.historyCsvPasteHint),
+          onChanged: (value) => csvText = value,
         ),
         actions: [
           TextButton(
@@ -306,7 +305,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (confirmed != true) return;
-    final entries = historyFromCsv(controller.text.trim());
+    final entries = historyFromCsv(csvText.trim());
     if (entries.isEmpty) {
       if (mounted) messenger.showSnackBar(SnackBar(content: Text(l.backupInvalid)));
       return;
@@ -322,7 +321,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _exportQueue() async {
     final l = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
-    final queue = await QueueStore.load();
+    // Live queue: the file may lag behind the last status change.
+    final queue = TalosScope.read(context).exportQueue();
     final json = const JsonEncoder.withIndent('  ').convert([
       for (final item in queue) item.toJson(),
     ]);
@@ -335,15 +335,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.read(context);
     final messenger = ScaffoldMessenger.of(context);
-    final controller = TextEditingController();
+    var pasted = '';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(l.importQueue),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
           maxLines: 6,
           decoration: InputDecoration(hintText: l.queuePasteHint),
+          onChanged: (value) => pasted = value,
         ),
         actions: [
           TextButton(
@@ -359,19 +359,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (confirmed != true) return;
     try {
-      final decoded = jsonDecode(controller.text.trim());
+      final decoded = jsonDecode(pasted.trim());
       if (decoded is! List) throw const FormatException('not a list');
       final items = <QueuedDownload>[];
       for (final item in decoded) {
-        if (item is Map<String, dynamic>) {
+        if (item is! Map<String, dynamic>) continue;
+        try {
+          // One bad row must not discard the rest of the import.
           items.add(QueuedDownload.fromJson(item));
-        }
+        } catch (_) {}
       }
-      await QueueStore.save(items);
-      manager.kickQueue();
+      if (items.isEmpty) throw const FormatException('no items');
+      final added = await manager.importQueue(items);
       if (!mounted) return;
       messenger.showSnackBar(
-        SnackBar(content: Text(l.queueImported(items.length))),
+        SnackBar(content: Text(l.queueImported(added))),
       );
     } catch (_) {
       if (mounted) {
@@ -438,7 +440,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _importBackup() async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
-    final controller = TextEditingController();
+    var pasted = '';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -449,10 +451,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             Text(l.backupImportConfirmBody),
             const SizedBox(height: 12),
-            TextField(
-              controller: controller,
+            TextFormField(
               maxLines: 6,
               decoration: InputDecoration(hintText: l.backupPasteHint),
+              onChanged: (value) => pasted = value,
             ),
           ],
         ),
@@ -470,7 +472,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (confirmed != true) return;
     try {
-      await TalosBackup.restoreJson(manager, controller.text.trim());
+      await TalosBackup.restoreJson(manager, pasted.trim());
       await manager.refreshOutputDirectory();
       // Restored settings may have removed a gate that was holding the queue.
       manager.kickQueue();
@@ -1035,9 +1037,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               : l.historyRetentionDays(days)),
                         ),
                     ],
-                    onChanged: (value) => manager.settings.mutate(
-                      (s) => s.copyWith(historyRetentionDays: value ?? 0),
-                    ),
+                    onChanged: (value) async {
+                      await manager.settings.mutate(
+                        (s) => s.copyWith(historyRetentionDays: value ?? 0),
+                      );
+                      // Apply right away instead of at the next launch.
+                      await manager.applyHistoryRetention();
+                    },
                   ),
                 ),
                 if (Theme.of(context).platform == TargetPlatform.android)
@@ -1256,9 +1262,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     final result = await _clipRangeDialog(ctx, settings.clipStartSeconds, settings.clipEndSeconds);
                     if (!mounted) return;
                     if (result == null) return;
-                    await manager.settings.mutate((s) => result.$1 == null && result.$2 == null
-                        ? s.copyWith(clearClipRange: true)
-                        : s.copyWith(clipStartSeconds: result.$1, clipEndSeconds: result.$2));
+                    // Null means "this bound was cleared", not "keep it".
+                    await manager.settings.mutate((s) => s.copyWith(
+                          clipStartSeconds: result.$1,
+                          clipEndSeconds: result.$2,
+                          clearClipStart: result.$1 == null,
+                          clearClipEnd: result.$2 == null,
+                        ));
                   },
                 ),
                 ListTile(

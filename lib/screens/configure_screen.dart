@@ -96,9 +96,9 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
 
   Future<void> _filterPlaylist(List<PlaylistEntry> entries) async {
     final l = AppLocalizations.of(context)!;
-    final minController = TextEditingController();
-    final maxController = TextEditingController();
-    final queryController = TextEditingController();
+    var minText = '';
+    var maxText = '';
+    var query = '';
     final applied = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -106,21 +106,21 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: minController,
+            TextFormField(
               keyboardType: TextInputType.number,
               decoration: InputDecoration(labelText: l.filterMinMinutes),
+              onChanged: (value) => minText = value,
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: maxController,
+            TextFormField(
               keyboardType: TextInputType.number,
               decoration: InputDecoration(labelText: l.filterMaxMinutes),
+              onChanged: (value) => maxText = value,
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: queryController,
+            TextFormField(
               decoration: InputDecoration(labelText: l.filterTitleContains),
+              onChanged: (value) => query = value,
             ),
           ],
         ),
@@ -137,13 +137,13 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
       ),
     );
     if (applied != true) return;
-    final min = int.tryParse(minController.text.trim());
-    final max = int.tryParse(maxController.text.trim());
+    final min = int.tryParse(minText.trim());
+    final max = int.tryParse(maxText.trim());
     final matches = filterPlaylistEntries(
       entries,
       minSeconds: min == null ? null : min * 60,
       maxSeconds: max == null ? null : max * 60,
-      query: queryController.text,
+      query: query,
     );
     if (!mounted) return;
     if (matches.isEmpty) {
@@ -511,7 +511,12 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                     ButtonSegment(value: false, icon: const Icon(Icons.music_note_outlined), label: Text(l.modeAudio)),
                   ],
                   selected: {_videoMode},
-                  onSelectionChanged: (selection) => setState(() => _videoMode = selection.first),
+                  onSelectionChanged: (selection) => setState(() {
+                    _videoMode = selection.first;
+                    // A selector picked for one mode is invalid in the other:
+                    // a video-only id would override the audio format choice.
+                    _formatSelector = null;
+                  }),
                 ),
                 if (probe.formats.isNotEmpty)
                   ListTile(

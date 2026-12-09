@@ -363,6 +363,8 @@ class HistoryStore extends ChangeNotifier {
         break;
       }
     }
+    // Screens cache derived views (folder breakdown) by revision.
+    revision++;
     notifyListeners();
     await _persist();
   }

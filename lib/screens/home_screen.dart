@@ -103,7 +103,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<String> _detectUrls(String text) {
-    return RegExp(r'https?://\S+').allMatches(text).map((m) => m.group(0)!).where((u) => u.length > 10).toList();
+    return RegExp(r'https?://\S+')
+        .allMatches(text)
+        .map((m) => trimUrlPunctuation(m.group(0)!))
+        .where((u) => u.length > 10)
+        .toList();
   }
 
   Future<void> _saveCurrentLink() async {
@@ -142,6 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Shared links only arrive on Android.
     if (!Platform.isAndroid) return;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       // Install the handler before the initial reads: a warm shortcut can be
       // delivered while they are awaited.
       _intentChannel.setMethodCallHandler((call) async {
@@ -288,32 +293,33 @@ class _HomeScreenState extends State<HomeScreen> {
     // otherwise use the URLs detected in the input field.
     final urls = sourceUrls ?? _detectUrls(_urlController.text);
     if (urls.length < 2 || _busy) return;
-    final l = AppLocalizations.of(context)!;
-    final mode = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => SimpleDialog(
-        title: Text(l.batchFetchTitle),
-        children: [
-          ListTile(
-            leading: const Icon(Icons.movie_outlined),
-            title: Text(l.batchFetchVideo),
-            onTap: () => Navigator.of(dialogContext).pop('video'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.music_note_outlined),
-            title: Text(l.batchFetchAudio),
-            onTap: () => Navigator.of(dialogContext).pop('audio'),
-          ),
-        ],
-      ),
-    );
-    if (mode == null) return;
-    final isAudio = mode == 'audio';
-    if (!mounted) return;
-    final manager = TalosScope.of(context);
-    final settings = manager.settings.value;
+    // Claim the flow before the dialog: two quick taps would otherwise open
+    // two dialogs and enqueue the same URLs twice.
     setState(() => _busy = true);
+    final l = AppLocalizations.of(context)!;
     try {
+      final mode = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          title: Text(l.batchFetchTitle),
+          children: [
+            ListTile(
+              leading: const Icon(Icons.movie_outlined),
+              title: Text(l.batchFetchVideo),
+              onTap: () => Navigator.of(dialogContext).pop('video'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.music_note_outlined),
+              title: Text(l.batchFetchAudio),
+              onTap: () => Navigator.of(dialogContext).pop('audio'),
+            ),
+          ],
+        ),
+      );
+      if (mode == null || !mounted) return;
+      final isAudio = mode == 'audio';
+      final manager = TalosScope.of(context);
+      final settings = manager.settings.value;
       // Ensure the engine is ready before probing. Errors are handled by the
       // outer catch so the user gets one clear message.
       if (!_engineReady) await _setupEngine();
@@ -426,6 +432,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final manager = TalosScope.of(context);
     final theme = Theme.of(context);
     final recent = manager.history.entries.take(4).toList();
+    final savedTags = {
+      for (final link in manager.savedLinks.entries)
+        if (link.tag.isNotEmpty) link.tag,
+    };
+    // A filter whose tag no longer exists would hide every saved link with no
+    // visible chip to clear it.
+    final activeTagFilter =
+        savedTags.contains(_savedTagFilter) ? _savedTagFilter : '';
 
     return Scaffold(
       body: SafeArea(
@@ -696,22 +710,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  if ({
-                    for (final link in manager.savedLinks.entries)
-                      if (link.tag.isNotEmpty) link.tag,
-                  }.isNotEmpty)
+                  if (savedTags.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Wrap(
                         spacing: 8,
                         children: [
-                          for (final tag in {
-                            for (final link in manager.savedLinks.entries)
-                              if (link.tag.isNotEmpty) link.tag,
-                          })
+                          for (final tag in savedTags)
                             FilterChip(
                               label: Semantics(label: l.tagLabel(tag), child: Text(tag)),
-                              selected: _savedTagFilter == tag,
+                              selected: activeTagFilter == tag,
                               onSelected: (selected) => setState(
                                 () => _savedTagFilter = selected ? tag : '',
                               ),
@@ -720,10 +728,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   Builder(builder: (context) {
-                    final links = _savedTagFilter.isEmpty
+                    final links = activeTagFilter.isEmpty
                         ? manager.savedLinks.entries
                         : manager.savedLinks.entries
-                            .where((link) => link.tag == _savedTagFilter)
+                            .where((link) => link.tag == activeTagFilter)
                             .toList();
                     return ListView.builder(
                     shrinkWrap: true,

@@ -153,7 +153,9 @@ class TalosBackup {
           // Skip one bad row, keep the rest of the queue.
         }
       }
-      await QueueStore.save(entries);
+      // Import into the live manager: writing only the file would be
+      // overwritten by the next persist and never run.
+      await manager.importQueue(entries);
     }
   }
 }
