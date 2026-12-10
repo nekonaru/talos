@@ -451,9 +451,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openFile(HistoryEntry entry) async {
-    // Finished downloads open in the built-in player.
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => PlayerScreen(entry: entry)));
+    // Finished downloads open in the built-in player, queued with the full
+    // finished history so next and previous have somewhere to go.
+    final queue = TalosScope.of(context).history.entries.toList();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PlayerScreen(entry: entry, queue: queue),
+      ),
+    );
   }
 
   @override

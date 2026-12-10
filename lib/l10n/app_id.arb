@@ -130,6 +130,16 @@
   "showAll": "Tampilkan semua",
   "showLess": "Tampilkan lebih sedikit",
   "playbackSpeed": "Kecepatan putar",
+  "nextTrack": "Track berikutnya",
+  "previousTrack": "Track sebelumnya",
+  "sleepTimer": "Timer tidur",
+  "sleepOff": "Mati",
+  "sleepMinutes": "{count} mnt",
+  "@sleepMinutes": { "placeholders": { "count": { "type": "int" } } },
+  "setRepeatA": "Atur awal ulang",
+  "setRepeatB": "Atur akhir ulang",
+  "clearRepeat": "Hapus ulang",
+  "volume": "Volume",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

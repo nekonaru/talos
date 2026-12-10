@@ -5,6 +5,28 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.82.0
+
+Player pro: antrean putar dengan auto-advance, gesture sentuh, kontrol auto-hide, timer tidur, dan ulangi A-B.
+
+### Fitur baru
+
+- **Antrean putar.** Membuka item selesai kini mengantrekan daftar tempat kamu membukanya. Tombol berikutnya dan sebelumnya (dan tombol N dan P di desktop) berpindah di dalamnya, Sebelumnya memulai ulang track bila kamu sudah lebih dari 3 detik, dan pemutaran maju sendiri saat track berakhir.
+- **Gesture sentuh.** Ketuk dua kali sisi kiri atau kanan video untuk seek 10 detik, ketuk dua kali tengah untuk putar atau jeda, dan seret vertikal di paruh kanan untuk mengubah volume, dengan label di layar.
+- **Kontrol auto-hide.** Saat memutar, kontrol memudar setelah 3 detik dan bar sistem tersembunyi (mode immersive). Ketuk untuk memunculkannya lagi. Jeda selalu menampilkannya lagi.
+- **Timer tidur.** Jeda pemutaran setelah 5 sampai 60 menit dari menu timer. Berpindah track membatalkannya.
+- **Ulangi A-B.** Tandai bagian dengan tombol A dan B dan bagian itu berulang sampai kamu menghapusnya. Loop ini menang atas antrean, jadi bagian yang diulang tidak pernah lompat ke track berikutnya.
+
+### Peningkatan
+
+- **Keyboard.** N dan P kini berpindah dalam antrean, di samping tombol spasi dan panah yang sudah ada.
+- **Resume per track.** Berpindah track menyimpan posisi track keluar dan memulihkan posisi track masuk, seperti sebelumnya.
+- **157 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.82.0-windows-x64.zip`. Linux: `Talos-v0.82.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.81.0
 
 Fondasi desain dan motion: skala tipografi bersama, transisi tab searah, hero ke player, skeleton loading, empty state berilustrasi, dan undo untuk penghapusan.

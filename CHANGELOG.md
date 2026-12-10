@@ -5,6 +5,28 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.82.0
+
+Player pro: playback queue with auto-advance, touch gestures, auto-hiding controls, a sleep timer, and A-B repeat.
+
+### New features
+
+- **Playback queue.** Opening a finished item now queues the list you opened it from. Next and previous buttons (and the N and P keys on desktop) move through it, Previous restarts the track when you are more than 3 seconds in, and playback advances on its own when a track ends.
+- **Touch gestures.** Double-tap the left or right side of a video to seek 10 seconds, double-tap the center to play or pause, and drag vertically on the right half to change volume, with an on-screen label.
+- **Auto-hide controls.** While playing, the controls fade after 3 seconds and the system bars hide (immersive mode). Tap to bring them back. Pausing always shows them again.
+- **Sleep timer.** Pause playback after 5 to 60 minutes from the bedtime menu. Switching tracks cancels it.
+- **A-B repeat.** Mark a section with the A and B buttons and it loops until you clear it. The loop wins over queue advance, so a repeated section never skips to the next track.
+
+### Improvements
+
+- **Keyboard.** N and P now move through the queue, next to the existing space and arrow keys.
+- **Resume kept per track.** Switching tracks saves the outgoing position and restores the incoming one, as before.
+- **157 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.82.0-windows-x64.zip`. Linux: `Talos-v0.82.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.81.0
 
 Design foundation and motion: a shared type scale, directional tab transitions, hero flights into the player, skeleton loading, illustrated empty states, and undo for removals.

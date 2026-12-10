@@ -1090,7 +1090,8 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                                   _toggleSelection(entry.id),
                               onLongPress: () => _enterSelection(entry.id),
                               onCopyPath: () => _copyPath(entry.filePath),
-                              onOpen: () => _openEntry(context, entry),
+                              onOpen: () =>
+                                  _openEntry(context, entry, finished),
                               onOpenExternal: () =>
                                   _openWithSystem(entry.filePath),
                               onToggleFavorite: () => unawaited(
@@ -1147,9 +1148,16 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     }
   }
 
-  Future<void> _openEntry(BuildContext context, HistoryEntry entry) async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => PlayerScreen(entry: entry)));
+  Future<void> _openEntry(
+    BuildContext context,
+    HistoryEntry entry,
+    List<HistoryEntry> queue,
+  ) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PlayerScreen(entry: entry, queue: queue),
+      ),
+    );
   }
 
   Future<void> _openWithSystem(String path) async {

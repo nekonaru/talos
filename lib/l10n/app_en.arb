@@ -124,6 +124,16 @@
   "showAll": "Show all",
   "showLess": "Show less",
   "playbackSpeed": "Playback speed",
+  "nextTrack": "Next track",
+  "previousTrack": "Previous track",
+  "sleepTimer": "Sleep timer",
+  "sleepOff": "Off",
+  "sleepMinutes": "{count} min",
+  "@sleepMinutes": { "placeholders": { "count": { "type": "int" } } },
+  "setRepeatA": "Set repeat start",
+  "setRepeatB": "Set repeat end",
+  "clearRepeat": "Clear repeat",
+  "volume": "Volume",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {
