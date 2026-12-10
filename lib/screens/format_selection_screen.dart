@@ -20,6 +20,8 @@ class FormatSelectionScreen extends StatefulWidget {
 class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
   String? _videoId;
   String? _audioId;
+  // A muxed stream carries both, so it is selected on its own.
+  String? _muxedId;
 
   /// A stored selector such as `bv*[height<=720]+ba` is not made of plain
   /// format ids. Keep it verbatim until the user deliberately picks a stream.
@@ -54,11 +56,26 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
     return list;
   }
 
-  bool get _bestMode => !_keepInitial && _videoId == null && _audioId == null;
+  /// Formats that already contain video and audio. Some sites only offer
+  /// these, and then the manual mode used to be empty.
+  List<YtdlpFormat> get _muxedFormats {
+    final list = widget.probe.formats
+        .where((f) => f.vcodec != 'none' && f.vcodec != 'images' && f.acodec != 'none' && f.ext.isNotEmpty)
+        .toList();
+    list.sort((a, b) {
+      if (a.recommended != b.recommended) return a.recommended ? -1 : 1;
+      return (b.height ?? 0).compareTo(a.height ?? 0);
+    });
+    return list;
+  }
+
+  bool get _bestMode =>
+      !_keepInitial && _videoId == null && _audioId == null && _muxedId == null;
 
   String? get _selector {
     if (_keepInitial) return widget.initialSelector;
     if (_bestMode) return null;
+    if (_muxedId != null) return _muxedId;
     if (_videoId != null && _audioId != null) return '$_videoId+$_audioId';
     return _videoId ?? _audioId;
   }
@@ -71,9 +88,11 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
       final parts = initial.split('+');
       final vFormats = _videoFormats;
       final aFormats = _audioFormats;
+      final mFormats = _muxedFormats;
       for (final p in parts) {
         if (vFormats.any((f) => f.id == p)) _videoId ??= p;
         if (aFormats.any((f) => f.id == p)) _audioId ??= p;
+        if (mFormats.any((f) => f.id == p)) _muxedId ??= p;
       }
       // An id that matches no known format is left unselected rather than
       // forced into _videoId, which would build an invalid selector. Keep the
@@ -88,6 +107,7 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
     final theme = Theme.of(context);
     final videoFormats = _videoFormats;
     final audioFormats = _audioFormats;
+    final muxedFormats = _muxedFormats;
 
     return Scaffold(
       appBar: AppBar(title: Text(l.formatSelection)),
@@ -110,9 +130,14 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
                 if (selection.first) {
                   _videoId = null;
                   _audioId = null;
+                  _muxedId = null;
                 } else {
-                  _videoId ??= videoFormats.isNotEmpty ? videoFormats.first.id : null;
-                  _audioId ??= audioFormats.isNotEmpty ? audioFormats.first.id : null;
+                  if (videoFormats.isNotEmpty) _videoId ??= videoFormats.first.id;
+                  if (audioFormats.isNotEmpty) _audioId ??= audioFormats.first.id;
+                  // Muxed-only sites have nothing else to select.
+                  if (_videoId == null && _audioId == null && muxedFormats.isNotEmpty) {
+                    _muxedId ??= muxedFormats.first.id;
+                  }
                 }
               });
             },
@@ -126,6 +151,7 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
               child: ListTile(
                 onTap: () => setState(() {
                   _keepInitial = false;
+                  _muxedId = null;
                   _videoId = format.id;
                 }),
                 leading: Icon(_videoId == format.id ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: theme.colorScheme.primary, size: 20),
@@ -138,7 +164,32 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
                 dense: true,
               ),
             ),
-          if (videoFormats.isEmpty)
+          // Some sites only offer streams that already contain both tracks.
+          if (videoFormats.isEmpty && muxedFormats.isNotEmpty)
+            for (final format in muxedFormats)
+              Semantics(
+                checked: _muxedId == format.id,
+                inMutuallyExclusiveGroup: true,
+                child: ListTile(
+                  onTap: () => setState(() {
+                    _keepInitial = false;
+                    _videoId = null;
+                    _audioId = null;
+                    _muxedId = format.id;
+                  }),
+                  leading: Icon(_muxedId == format.id ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: theme.colorScheme.primary, size: 20),
+                  title: Text(format.recommended
+                      ? '★ ${l.recommended} · ${format.resolution ?? format.note}  (${format.ext.toUpperCase()})'
+                      : '${format.resolution ?? format.note}  (${format.ext.toUpperCase()})'),
+                  subtitle: Text([
+                    format.filesize != null ? formatBytes(format.filesize!) : l.unknownSize,
+                    if (format.vcodec != null) format.vcodec!,
+                    if (format.acodec != null) format.acodec!,
+                  ].join('  ·  '), style: theme.textTheme.bodySmall),
+                  dense: true,
+                ),
+              ),
+          if (videoFormats.isEmpty && muxedFormats.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Text(l.noVideoFormats, style: theme.textTheme.bodyMedium),
@@ -151,6 +202,7 @@ class _FormatSelectionScreenState extends State<FormatSelectionScreen> {
               child: ListTile(
                 onTap: () => setState(() {
                   _keepInitial = false;
+                  _muxedId = null;
                   _audioId = format.id;
                 }),
                 leading: Icon(_audioId == format.id ? Icons.radio_button_checked : Icons.radio_button_unchecked, color: theme.colorScheme.primary, size: 20),

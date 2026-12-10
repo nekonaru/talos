@@ -5,6 +5,25 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.75.0
+
+Polesan desktop dan mobile: kontrol keyboard di player, ukuran jendela Linux yang diingat, lock engine yang lebih aman, dan pemilih format yang lebih kuat.
+
+### Peningkatan
+
+- **Keyboard desktop.** Space memutar atau menjeda di player dan tombol panah seek 10 detik.
+- **Ingat jendela Linux.** Jendela dibuka lagi dengan ukuran terakhirnya.
+- **Lock engine terbatas.** Command yang macet tidak lagi bisa memblokir antrean selamanya: unduhan berhenti dengan pesan jelas, dan command kustom menolak menunggu di belakang unduhan yang berjalan.
+- **Pemilih format lebih kuat.** Situs yang hanya menyediakan stream gabungan kini punya baris yang bisa dipilih di mode manual.
+- **Saved link.** Home menampilkan pratinjau singkat dengan Tampilkan semua alih-alih membangun semua kartu.
+- **Dialog command.** Save dinonaktifkan sampai kedua kolom terisi.
+- **Kecepatan player.** Menu kecepatan menawarkan 0.5x sampai 2x.
+- **143 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.75.0-windows-x64.zip`. Linux: `Talos-v0.75.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.74.0
 
 Polesan akhir engine native: merge dilacak per unduhan, output probe terisolasi penuh, dan progres fragment tidak bisa race lagi.

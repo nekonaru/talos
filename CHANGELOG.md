@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.75.0
+
+Desktop and mobile polish: keyboard control in the player, a remembered Linux window size, safer engine locking, and a stronger format picker.
+
+### Improvements
+
+- **Desktop keyboard.** Space plays or pauses in the player and the arrow keys seek 10 seconds.
+- **Linux window memory.** The window reopens at its last size.
+- **Bounded engine lock.** A stuck command can no longer block the queue forever: downloads give up with a clear error, and custom commands refuse to wait behind a running download.
+- **Stronger format picker.** Sites that only offer combined streams now have selectable rows in manual mode.
+- **Saved links.** Home shows a short preview with Show all instead of building every card.
+- **Command dialog.** Save is disabled until both fields are filled.
+- **Player speed.** A speed menu offers 0.5x to 2x.
+- **143 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.75.0-windows-x64.zip`. Linux: `Talos-v0.75.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.74.0
 
 Final native engine polish: merges are tracked per download, probe output is fully isolated, and fragment progress can no longer race.

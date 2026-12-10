@@ -46,7 +46,8 @@ class _CommandsScreenState extends State<CommandsScreen> {
     final argsController = TextEditingController(text: existing?.args ?? '{url}');
     final result = await showDialog<CommandTemplate>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
         title: Text(existing == null ? l.addCommand : l.edit),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -55,6 +56,7 @@ class _CommandsScreenState extends State<CommandsScreen> {
             TextField(
               controller: nameController,
               decoration: InputDecoration(labelText: l.commandName),
+              onChanged: (_) => setDialogState(() {}),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -62,16 +64,19 @@ class _CommandsScreenState extends State<CommandsScreen> {
               decoration: InputDecoration(labelText: l.commandArgs, hintText: l.commandArgsHint),
               minLines: 2,
               maxLines: 4,
+              onChanged: (_) => setDialogState(() {}),
             ),
           ],
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.cancel)),
           FilledButton(
-            onPressed: () {
+            // Disabled instead of a silent no-op when a field is empty.
+            onPressed: nameController.text.trim().isEmpty || argsController.text.trim().isEmpty
+                ? null
+                : () {
               final name = nameController.text.trim();
               final args = argsController.text.trim();
-              if (name.isEmpty || args.isEmpty) return;
               Navigator.of(context).pop(CommandTemplate(
                 id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toRadixString(16),
                 name: name,
@@ -81,6 +86,7 @@ class _CommandsScreenState extends State<CommandsScreen> {
             child: Text(l.save),
           ),
         ],
+        ),
       ),
     ).whenComplete(() {
       nameController.dispose();

@@ -44,6 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool? _batteryLow;
   AppLifecycleListener? _lifecycleListener;
   bool _sharedUrlApplied = false;
+  bool _showAllSaved = false;
   String _savedTagFilter = '';
   String _homeQuery = '';
   Timer? _searchDebounceTimer;
@@ -733,12 +734,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         : manager.savedLinks.entries
                             .where((link) => link.tag == activeTagFilter)
                             .toList();
-                    return ListView.builder(
+                    // The list is nested in the page scroll view, so every
+                    // row is built anyway. Show a short list by default and
+                    // let the user expand it.
+                    const previewCount = 6;
+                    final visible = _showAllSaved ? links : links.take(previewCount).toList();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                    ListView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    itemCount: links.length,
+                    itemCount: visible.length,
                     itemBuilder: (context, index) {
-                    final link = links[index];
+                    final link = visible[index];
                     Future<void> copyLink() async {
                       final messenger = ScaffoldMessenger.of(context);
                       await Clipboard.setData(ClipboardData(text: link.text));
@@ -877,6 +886,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     );
                     },
+                    ),
+                    if (links.length > previewCount)
+                      TextButton(
+                        onPressed: () => setState(() => _showAllSaved = !_showAllSaved),
+                        child: Text(_showAllSaved ? l.showLess : l.showAll),
+                      ),
+                    ],
                     );
                   }),
                 ],

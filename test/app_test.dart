@@ -1106,6 +1106,54 @@ void main() {
     await QueueStore.save([]);
   });
 
+  test('imported queue items are persisted', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    await manager.settings.mutate((s) => s.copyWith(queuePaused: true));
+    await manager.importQueue([
+      QueuedDownload(
+        id: 'persisted',
+        title: 'Persisted item',
+        url: 'https://example.invalid/persisted',
+        kind: HistoryKind.audio,
+        request: DownloadRequest(
+          url: 'https://example.invalid/persisted',
+          videoMode: false,
+          outputDir: 'out',
+        ),
+      ),
+    ]);
+    final persisted = await QueueStore.load();
+    expect(persisted.map((item) => item.id), contains('persisted'));
+    expect(manager.exportQueue().map((item) => item.id), contains('persisted'));
+    await manager.resetAll();
+    await QueueStore.save([]);
+  });
+
+  test('a queue file from a newer version is quarantined, not lost', () async {
+    final support = await getApplicationSupportDirectory();
+    await support.create(recursive: true);
+    final file = File('${support.path}${Platform.pathSeparator}queue.json');
+    await file.writeAsString('{"version":3,"items":[]}');
+    expect(await QueueStore.load(), isEmpty);
+    expect(await file.exists(), isFalse);
+    final newer = File('${file.path}.newer');
+    expect(await newer.exists(), isTrue);
+    await newer.delete();
+  });
+
+  test('clearing one clip bound keeps the other', () {
+    var settings = TalosSettings(
+      clipStartSeconds: 10,
+      clipEndSeconds: 30,
+    );
+    settings = settings.copyWith(clipEndSeconds: null, clearClipEnd: true);
+    expect(settings.clipStartSeconds, 10);
+    expect(settings.clipEndSeconds, isNull);
+    settings = settings.copyWith(clipStartSeconds: null, clearClipStart: true);
+    expect(settings.clipStartSeconds, isNull);
+    expect(settings.clipEndSeconds, isNull);
+  });
+
   test('desktop engine selects standalone release assets', () {
     final original = debugDefaultTargetPlatformOverride;
     try {
