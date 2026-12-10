@@ -623,6 +623,167 @@ void main() {
     );
   });
 
+  test('parseUrlList skips comments blanks and duplicates', () {
+    final urls = parseUrlList('''
+# a comment
+
+https://example.com/a extra words
+https://example.com/b
+https://example.com/a
+ftp://example.com/nope
+not-a-url
+  https://example.com/c  
+''');
+    expect(urls, [
+      'https://example.com/a',
+      'https://example.com/b',
+      'https://example.com/c',
+    ]);
+    expect(parseUrlList(''), isEmpty);
+    expect(parseUrlList('# only a comment'), isEmpty);
+  });
+
+  test('retry budget is zero for stable failures only', () {
+    expect(
+      retryCategoryForError('ERROR: Permission denied'),
+      RetryCategory.stable,
+    );
+    expect(
+      retryCategoryForError('No space left on device'),
+      RetryCategory.stable,
+    );
+    expect(
+      retryCategoryForError('Connection timed out'),
+      RetryCategory.transient,
+    );
+    expect(
+      retryCategoryForError('HTTP 503 unavailable'),
+      RetryCategory.transient,
+    );
+    expect(retryCategoryForError('something odd'), RetryCategory.unknown);
+    expect(retryBudgetForError('Permission denied', 3), 0);
+    expect(retryBudgetForError('cancelled', 3), 0);
+    expect(retryBudgetForError(null, 3), 0);
+    expect(retryBudgetForError('Connection reset by peer', 2), 2);
+    expect(retryBudgetForError('something odd', 1), 1);
+  });
+
+  test('queue remaining sums known ETAs of waiting tasks', () {
+    DownloadTask task(String id, TaskStatus status, double? eta) {
+      return DownloadTask(
+          id: id,
+          title: id,
+          url: 'https://example.com/$id',
+          kind: HistoryKind.video,
+          request: DownloadRequest(
+            url: 'https://example.com/$id',
+            videoMode: true,
+            outputDir: 'out',
+          ),
+        )
+        ..status = status
+        ..etaSeconds = eta;
+    }
+
+    final remaining = queueRemainingSeconds([
+      task('a', TaskStatus.running, 30),
+      task('b', TaskStatus.queued, 15),
+      task('c', TaskStatus.queued, null),
+      task('d', TaskStatus.paused, 99),
+      task('e', TaskStatus.failed, 99),
+    ]);
+    expect(remaining, const Duration(seconds: 45));
+    expect(queueRemainingSeconds([task('x', TaskStatus.queued, null)]), isNull);
+  });
+
+  test('settings request carries transport headers and audio defaults', () {
+    final settings = TalosSettings(
+      proxy: 'http://127.0.0.1:8080',
+      customHeaders: 'X-Test: 1',
+      cookiesPath: '/tmp/cookies.txt',
+      defaultAudioFormat: 'opus',
+      defaultAudioBitrate: '256',
+      sponsorBlockEnabled: true,
+      sponsorBlockCategories: 'sponsor,selfpromo',
+    );
+    final audio = requestFromSettings(
+      settings,
+      url: 'https://example.com/song',
+      audio: true,
+      outputDir: 'out',
+    );
+    expect(audio.videoMode, isFalse);
+    expect(audio.audioFormat, 'opus');
+    expect(audio.audioBitrate, '256');
+    expect(audio.customHeaders, 'X-Test: 1');
+    expect(audio.proxy, 'http://127.0.0.1:8080');
+    expect(audio.sponsorBlockCategories, 'sponsor,selfpromo');
+
+    final video = requestFromSettings(
+      settings.copyWith(defaultMaxHeight: 0),
+      url: 'https://example.com/clip',
+      audio: false,
+      outputDir: 'out',
+    );
+    expect(video.videoMode, isTrue);
+    expect(video.maxHeight, isNull);
+  });
+
+  test('queue move promote pause and resume keep waiting order', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    await manager.settings.mutate((s) => s.copyWith(queuePaused: true));
+    QueuedDownload item(String id) => QueuedDownload(
+      id: id,
+      title: id,
+      url: 'https://example.com/$id',
+      kind: HistoryKind.video,
+      request: DownloadRequest(
+        url: 'https://example.com/$id',
+        videoMode: true,
+        outputDir: 'out',
+      ),
+    );
+    await manager.importQueue([item('a'), item('b'), item('c')]);
+    List<String> titles() => manager.tasks.map((t) => t.title).toList();
+    expect(titles(), ['a', 'b', 'c']);
+
+    final c = manager.tasks.firstWhere((t) => t.title == 'c');
+    manager.moveTask(c, -1);
+    expect(titles(), ['a', 'c', 'b']);
+    manager.promoteTask(c);
+    expect(titles(), ['c', 'a', 'b']);
+
+    await manager.pauseTask(c);
+    expect(c.status, TaskStatus.paused);
+    // Paused work is still active work: clearing finished rows keeps it.
+    manager.clearFinished();
+    expect(manager.tasks, hasLength(3));
+    expect(manager.activeTasks, hasLength(3));
+    expect(manager.finishedTasks, isEmpty);
+
+    await manager.resumeTask(c);
+    expect(c.status, TaskStatus.queued);
+    expect(titles(), ['c', 'a', 'b']);
+    await manager.resetAll();
+  });
+
+  test('bulk import probes and queues discovered urls', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    await manager.settings.mutate(
+      (s) => s.copyWith(queuePaused: true, customHeaders: 'X-Test: 1'),
+    );
+    final result = await manager.enqueueDiscoveredUrls([
+      'https://example.com/one',
+      'https://example.com/two',
+    ], audio: true);
+    expect(result.queued, 2);
+    expect(result.failed, 0);
+    expect(manager.tasks, hasLength(2));
+    expect(manager.tasks.first.request.videoMode, isFalse);
+    expect(manager.tasks.first.request.customHeaders, 'X-Test: 1');
+    await manager.resetAll();
+  });
+
   test('saved link restore keeps id tag and date for undo', () async {
     final store = await SavedLinkStore.load();
     await store.add('https://example.com/video');

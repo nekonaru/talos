@@ -5,6 +5,27 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.83.0
+
+Antrean pintar: jeda dan lanjut per task, prioritas antrean, impor URL massal, estimasi sisa waktu, dan budget retry per jenis error.
+
+### Fitur baru
+
+- **Jeda dan lanjut per task.** Jeda unduhan yang berjalan atau mengantre tanpa membatalkannya. File sebagian tetap di disk, jadi lanjut meneruskan unduhan alih-alih memulai dari nol. Task yang dijeda bertahan setelah app restart dan tetap dijeda sampai kamu melanjutkannya.
+- **Prioritas antrean.** Pindahkan task yang menunggu ke atas atau bawah, atau kirim ke berikutnya dengan **Jalankan berikutnya**, dari menu task. Unduhan yang berjalan tidak pernah diacak urutannya.
+- **Impor URL.** Tempel daftar tautan di layar Downloads (satu per baris, komentar boleh) dan Talos mem-probe lalu mengantrekan tiap tautan dengan pengaturan globalmu. Satu tautan buruk tidak pernah menghalangi sisanya.
+- **Sisa waktu.** Tab aktif menampilkan estimasi ETA engine saat unduhan berjalan.
+
+### Peningkatan
+
+- **Budget retry per jenis error.** Kegagalan stabil (izin ditolak, disk penuh, URL tidak didukung) tidak lagi membakar retry otomatis yang akan gagal dengan cara yang sama. Kegagalan jaringan dan timeout tetap memakai budget yang dikonfigurasi.
+- **Perbaikan batch fetch.** Unduhan batch kini membawa custom header juga, lewat builder request settings yang sama dengan impor massal.
+- **163 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.83.0-windows-x64.zip`. Linux: `Talos-v0.83.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.82.0
 
 Player pro: antrean putar dengan auto-advance, gesture sentuh, kontrol auto-hide, timer tidur, dan ulangi A-B.

@@ -19,6 +19,7 @@ class QueuedDownload {
     required this.request,
     this.thumbnailUrl,
     this.attempts = 0,
+    this.paused = false,
   });
 
   final String id;
@@ -29,15 +30,20 @@ class QueuedDownload {
   final String? thumbnailUrl;
   final int attempts;
 
+  /// True when the user paused this task. Restored tasks stay paused after
+  /// a restart instead of silently resuming.
+  final bool paused;
+
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'url': url,
-        'kind': kind.name,
-        'request': request.toJson(),
-        'thumbnailUrl': thumbnailUrl,
-        'attempts': attempts,
-      };
+    'id': id,
+    'title': title,
+    'url': url,
+    'kind': kind.name,
+    'request': request.toJson(),
+    'thumbnailUrl': thumbnailUrl,
+    'attempts': attempts,
+    'paused': paused,
+  };
 
   factory QueuedDownload.fromJson(Map<String, dynamic> json) {
     final request = json['request'];
@@ -64,6 +70,7 @@ class QueuedDownload {
       request: parsedRequest,
       thumbnailUrl: json['thumbnailUrl'] as String?,
       attempts: (json['attempts'] as num?)?.toInt() ?? 0,
+      paused: (json['paused'] as bool?) ?? false,
     );
   }
 }
@@ -94,8 +101,12 @@ class QueueStore {
           return const [];
         }
       }
-      final rawItems = decoded is List ? decoded : (decoded as Map<String, dynamic>)['items'];
-      if (rawItems is! List) throw const FormatException('Unexpected queue payload');
+      final rawItems = decoded is List
+          ? decoded
+          : (decoded as Map<String, dynamic>)['items'];
+      if (rawItems is! List) {
+        throw const FormatException('Unexpected queue payload');
+      }
       final result = <QueuedDownload>[];
       for (final item in rawItems) {
         if (item is! Map<String, dynamic>) continue;

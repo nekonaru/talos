@@ -9,8 +9,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_scope.dart';
 import '../core/app_events.dart';
 import '../core/app_info.dart';
-import '../core/engine/models.dart';
 import '../core/format.dart';
+import '../core/download_manager.dart' show requestFromSettings;
 import '../core/history_store.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
@@ -359,48 +359,13 @@ class _HomeScreenState extends State<HomeScreen> {
           final probe = await manager.engine.probe(url, proxy: settings.proxy);
           if (!mounted) return;
           await manager.enqueue(
-            DownloadRequest(
+            requestFromSettings(
+              settings,
               url: probe.webpageUrl,
-              videoMode: !isAudio,
+              audio: isAudio,
               outputDir: outputDir,
-              maxHeight: isAudio
-                  ? null
-                  : (settings.defaultMaxHeight == 0
-                        ? null
-                        : settings.defaultMaxHeight),
-              audioFormat: isAudio ? settings.defaultAudioFormat : 'mp3',
-              audioBitrate: isAudio ? settings.defaultAudioBitrate : '192',
-              embedSubtitles: settings.embedSubtitles,
-              embedMetadata: settings.embedMetadata,
+              archivePath: archivePath,
               includePlaylist: probe.isPlaylist,
-              filenameTemplate: settings.filenameTemplate,
-              // Batch downloads must honour the same transport settings as a
-              // single download, otherwise a configured proxy or cookies file
-              // is silently dropped and every queued item fails.
-              proxy: settings.proxy,
-              rateLimit: settings.rateLimit,
-              useAria2: settings.useAria2,
-              concurrentFragments: settings.concurrentFragments,
-              ffmpegPath: settings.ffmpegPath,
-              sponsorBlockCategories: settings.sponsorBlockEnabled
-                  ? settings.sponsorBlockCategories
-                  : '',
-              cookiesPath: settings.cookiesPath,
-              subtitleLanguage: settings.subtitleLanguage,
-              restrictFilenames: settings.restrictFilenames,
-              cropArtwork: settings.cropArtwork,
-              subtitleFormat: settings.subtitleFormat,
-              forceIpv4: settings.forceIpv4,
-              remuxContainer: settings.remuxContainer,
-              maxFilesize: settings.maxFilesize,
-              userAgent: settings.userAgent,
-              formatSort: settings.formatSort,
-              downloadSubtitles: settings.downloadSubtitles,
-              autoSubtitle: settings.autoSubtitle,
-              keepSubtitles: settings.keepSubtitles,
-              downloadArchive: archivePath,
-              clipStartSeconds: settings.clipStartSeconds,
-              clipEndSeconds: settings.clipEndSeconds,
             ),
             title: probe.title,
             kind: isAudio ? HistoryKind.audio : HistoryKind.video,
