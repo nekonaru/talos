@@ -28,6 +28,7 @@ import 'package:talos/core/queue_store.dart';
 import 'package:talos/core/resume_store.dart';
 import 'package:talos/core/saved_link_store.dart';
 import 'package:talos/core/settings_store.dart';
+import 'package:talos/screens/player_screen.dart';
 import 'package:talos/core/storage_bridge.dart';
 import 'package:talos/core/storage_cleanup.dart';
 
@@ -78,7 +79,10 @@ class FlakyEngine extends FakeEngine {
   int _index = 0;
 
   @override
-  TalosDownloadSession download(DownloadRequest request, {required bool ffmpegAvailable}) {
+  TalosDownloadSession download(
+    DownloadRequest request, {
+    required bool ffmpegAvailable,
+  }) {
     final session = FakeSession();
     sessions.add(session);
     final outcome = outcomes[_index++];
@@ -122,11 +126,11 @@ class BrokenStreamEngine extends FakeEngine {
 class FakeEngine implements TalosEngine {
   @override
   Future<EngineStatus> status() async => EngineStatus(
-        ready: true,
-        version: '2026.10.26',
-        ffmpegPath: null,
-        managed: true,
-      );
+    ready: true,
+    version: '2026.10.26',
+    ffmpegPath: null,
+    managed: true,
+  );
 
   @override
   Future<void> ensureReady({
@@ -137,12 +141,12 @@ class FakeEngine implements TalosEngine {
 
   @override
   Future<MediaProbe> probe(String url, {String proxy = ''}) async => MediaProbe(
-        title: 'Example video',
-        webpageUrl: url,
-        isPlaylist: false,
-        uploader: 'Example channel',
-        duration: const Duration(minutes: 3, seconds: 20),
-      );
+    title: 'Example video',
+    webpageUrl: url,
+    isPlaylist: false,
+    uploader: 'Example channel',
+    duration: const Duration(minutes: 3, seconds: 20),
+  );
 
   DownloadRequest? lastRequest;
   FakeSession? lastSession;
@@ -201,12 +205,14 @@ class FakePathProvider extends PathProviderPlatform {
   Future<String?> getExternalStoragePath() async => _app('external');
 
   @override
-  Future<List<String>?> getExternalCachePaths() async => [_app('externalCache')];
+  Future<List<String>?> getExternalCachePaths() async => [
+    _app('externalCache'),
+  ];
 
   @override
-  Future<List<String>?> getExternalStoragePaths({StorageDirectory? type}) async => [
-        _app('external'),
-      ];
+  Future<List<String>?> getExternalStoragePaths({
+    StorageDirectory? type,
+  }) async => [_app('external')];
 }
 
 void main() {
@@ -219,7 +225,9 @@ void main() {
     DownloadManager.ffmpegProbeOverride = (_) async => true;
   });
 
-  testWidgets('app boots into home and reaches the downloads tab', (tester) async {
+  testWidgets('app boots into home and reaches the downloads tab', (
+    tester,
+  ) async {
     late final DownloadManager manager;
     await tester.runAsync(() async {
       manager = await DownloadManager.create(engine: FakeEngine());
@@ -246,7 +254,10 @@ void main() {
     await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, 'https://example.invalid/watch?v=abc');
+    await tester.enterText(
+      find.byType(TextField).first,
+      'https://example.invalid/watch?v=abc',
+    );
     await tester.pump();
     await tester.tap(find.text('Fetch'));
     await tester.pumpAndSettle();
@@ -256,7 +267,9 @@ void main() {
     // Filename resolution is async so a large output folder cannot block the
     // UI isolate. Pump the test binding so that I/O can complete.
     for (var i = 0; i < 100 && engine.lastSession == null; i++) {
-      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 10)));
+      await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 10)),
+      );
       await tester.pump();
     }
     expect(engine.lastSession, isNotNull);
@@ -284,7 +297,10 @@ void main() {
     await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, 'https://example.invalid/watch?v=abc');
+    await tester.enterText(
+      find.byType(TextField).first,
+      'https://example.invalid/watch?v=abc',
+    );
     await tester.pump();
     await tester.tap(find.text('Fetch'));
     await tester.pumpAndSettle();
@@ -296,7 +312,9 @@ void main() {
     // Filename resolution is async so a large output folder cannot block the
     // UI isolate. Pump the test binding so that I/O can complete.
     for (var i = 0; i < 100 && engine.lastSession == null; i++) {
-      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 10)));
+      await tester.runAsync(
+        () => Future.delayed(const Duration(milliseconds: 10)),
+      );
       await tester.pump();
     }
     expect(engine.lastSession, isNotNull);
@@ -312,10 +330,13 @@ void main() {
     expect(manager.history.entries.first.title, 'Example video');
   });
 
-  testWidgets('custom output filename dedupes against the existing file', (tester) async {
+  testWidgets('custom output filename dedupes against the existing file', (
+    tester,
+  ) async {
     final engine = FakeEngine();
     final outDir = Directory.systemTemp.createTempSync('talos_out');
-    File('${outDir.path}${Platform.pathSeparator}clip.mp4').writeAsStringSync('already here');
+    File('${outDir.path}${Platform.pathSeparator}clip.mp4')
+        .writeAsStringSync('already here');
     late final DownloadManager manager;
     await tester.runAsync(() async {
       manager = await DownloadManager.create(engine: engine);
@@ -338,10 +359,13 @@ void main() {
     expect(engine.lastRequest!.outputFilename, 'clip(1).mp4');
   });
 
-  testWidgets('repeated download of the same video gets a fresh unique name', (tester) async {
+  testWidgets('repeated download of the same video gets a fresh unique name', (
+    tester,
+  ) async {
     final engine = FakeEngine();
     final outDir = Directory.systemTemp.createTempSync('talos_dup');
-    File('${outDir.path}${Platform.pathSeparator}Example video.mp4').writeAsStringSync('first download');
+    File('${outDir.path}${Platform.pathSeparator}Example video.mp4')
+        .writeAsStringSync('first download');
     late final DownloadManager manager;
     await tester.runAsync(() async {
       manager = await DownloadManager.create(engine: engine);
@@ -364,7 +388,9 @@ void main() {
     expect(engine.lastRequest!.outputFilename, 'Example video(1).%(ext)s');
   });
 
-  testWidgets('first download of a video uses the plain title template', (tester) async {
+  testWidgets('first download of a video uses the plain title template', (
+    tester,
+  ) async {
     final engine = FakeEngine();
     final outDir = Directory.systemTemp.createTempSync('talos_first');
     late final DownloadManager manager;
@@ -396,9 +422,19 @@ void main() {
       manager = await DownloadManager.create(engine: engine);
       // Keep the task from starting, then stop it: retry only applies to a
       // task that is no longer running.
-      await manager.settings.mutate((s) => s.copyWith(videoFolder: 'vfolder', audioFolder: 'afolder', queuePaused: true));
+      await manager.settings.mutate(
+        (s) => s.copyWith(
+          videoFolder: 'vfolder',
+          audioFolder: 'afolder',
+          queuePaused: true,
+        ),
+      );
       await manager.enqueue(
-        DownloadRequest(url: 'https://example.invalid/a', videoMode: false, outputDir: 'ignored'),
+        DownloadRequest(
+          url: 'https://example.invalid/a',
+          videoMode: false,
+          outputDir: 'ignored',
+        ),
         title: 'Example audio',
         kind: HistoryKind.audio,
       );
@@ -437,8 +473,16 @@ void main() {
       entry('b', dateMs: 300),
       entry('c', dateMs: 200),
     ];
-    expect(sortedHistory(entries, 'newest').map((e) => e.id).toList(), ['b', 'c', 'a']);
-    expect(sortedHistory(entries, 'oldest').map((e) => e.id).toList(), ['a', 'c', 'b']);
+    expect(sortedHistory(entries, 'newest').map((e) => e.id).toList(), [
+      'b',
+      'c',
+      'a',
+    ]);
+    expect(sortedHistory(entries, 'oldest').map((e) => e.id).toList(), [
+      'a',
+      'c',
+      'b',
+    ]);
   });
 
   test('sortedHistory handles sizes, titles and an unknown sort', () {
@@ -447,10 +491,26 @@ void main() {
       entry('b', dateMs: 300, sizeBytes: null, title: 'Alpha'),
       entry('c', dateMs: 200, sizeBytes: 1000, title: 'charlie'),
     ];
-    expect(sortedHistory(entries, 'largest').map((e) => e.id).toList(), ['c', 'a', 'b']);
-    expect(sortedHistory(entries, 'smallest').map((e) => e.id).toList(), ['b', 'a', 'c']);
-    expect(sortedHistory(entries, 'title').map((e) => e.id).toList(), ['b', 'a', 'c']);
-    expect(sortedHistory(entries, 'bogus').map((e) => e.id).toList(), ['b', 'c', 'a']);
+    expect(sortedHistory(entries, 'largest').map((e) => e.id).toList(), [
+      'c',
+      'a',
+      'b',
+    ]);
+    expect(sortedHistory(entries, 'smallest').map((e) => e.id).toList(), [
+      'b',
+      'a',
+      'c',
+    ]);
+    expect(sortedHistory(entries, 'title').map((e) => e.id).toList(), [
+      'b',
+      'a',
+      'c',
+    ]);
+    expect(sortedHistory(entries, 'bogus').map((e) => e.id).toList(), [
+      'b',
+      'c',
+      'a',
+    ]);
   });
 
   test('removeMany removes only matching ids and persists', () async {
@@ -485,6 +545,84 @@ void main() {
     expect(historyHeroTag('x'), isNot(historyHeroTag('y')));
   });
 
+  test('player queue indexes stop at both ends', () {
+    expect(nextQueueIndex(0, 3), 1);
+    expect(nextQueueIndex(2, 3), isNull);
+    expect(nextQueueIndex(0, 1), isNull);
+    expect(previousQueueIndex(2, 3), 1);
+    expect(previousQueueIndex(0, 3), isNull);
+  });
+
+  test('volume drag raises volume upward and clamps', () {
+    expect(volumeForVerticalDrag(0.5, -100), closeTo(1.0, 0.001));
+    expect(volumeForVerticalDrag(0.5, 100), closeTo(0.0, 0.001));
+    expect(volumeForVerticalDrag(0.5, -500), 1.0);
+    expect(volumeForVerticalDrag(0.5, 500), 0.0);
+    expect(volumeForVerticalDrag(0.8, 0), closeTo(0.8, 0.001));
+  });
+
+  test('auto advance only on completion with a next item', () {
+    expect(shouldAutoAdvance(isCompleted: true, hasNext: true), isTrue);
+    expect(shouldAutoAdvance(isCompleted: true, hasNext: false), isFalse);
+    expect(shouldAutoAdvance(isCompleted: false, hasNext: true), isFalse);
+  });
+
+  test('A-B repeat loops only past a valid range end', () {
+    const start = Duration(seconds: 10);
+    const end = Duration(seconds: 20);
+    expect(
+      shouldLoopRepeat(
+        repeatStart: start,
+        repeatEnd: end,
+        position: const Duration(seconds: 21),
+      ),
+      isTrue,
+    );
+    expect(
+      shouldLoopRepeat(
+        repeatStart: start,
+        repeatEnd: end,
+        position: const Duration(seconds: 15),
+      ),
+      isFalse,
+    );
+    expect(
+      shouldLoopRepeat(
+        repeatStart: end,
+        repeatEnd: start,
+        position: const Duration(seconds: 25),
+      ),
+      isFalse,
+    );
+    expect(
+      shouldLoopRepeat(
+        repeatStart: null,
+        repeatEnd: end,
+        position: const Duration(seconds: 25),
+      ),
+      isFalse,
+    );
+  });
+
+  test('skip target clamps to zero and duration', () {
+    expect(
+      skipTarget(
+        const Duration(seconds: 5),
+        const Duration(seconds: -10),
+        const Duration(seconds: 60),
+      ),
+      Duration.zero,
+    );
+    expect(
+      skipTarget(
+        const Duration(seconds: 55),
+        const Duration(seconds: 30),
+        const Duration(seconds: 60),
+      ),
+      const Duration(seconds: 60),
+    );
+  });
+
   test('saved link restore keeps id tag and date for undo', () async {
     final store = await SavedLinkStore.load();
     await store.add('https://example.com/video');
@@ -509,39 +647,47 @@ void main() {
     final support = await getApplicationSupportDirectory();
     await support.create(recursive: true);
     final file = File('${support.path}${Platform.pathSeparator}history.json');
-    await file.writeAsString(jsonEncode([
-      entry('a', dateMs: 100).toJson(),
-      {'title': 'no id here'},
-      entry('b', dateMs: 200).toJson(),
-    ]));
+    await file.writeAsString(
+      jsonEncode([
+        entry('a', dateMs: 100).toJson(),
+        {'title': 'no id here'},
+        entry('b', dateMs: 200).toJson(),
+      ]),
+    );
     final store = await HistoryStore.load();
     expect(store.entries.map((e) => e.id).toList(), ['b', 'a']);
   });
 
   test('progress parser tolerates malformed numbers', () {
     expect(
-      () => parseYtdlpLine('[download]  10.0% of 1.2.3MiB at 1.2.3MiB/s ETA 00:12'),
+      () => parseYtdlpLine(
+        '[download]  10.0% of 1.2.3MiB at 1.2.3MiB/s ETA 00:12',
+      ),
       returnsNormally,
     );
   });
 
   test('clear flags reset nullable settings fields', () async {
     final store = await SettingsStore.load();
-    await store.mutate((s) => s.copyWith(
-          videoFolder: 'v',
-          audioFolder: 'a',
-          customCommandDirectory: 'c',
-          clipStartSeconds: 5,
-          clipEndSeconds: 10,
-        ));
+    await store.mutate(
+      (s) => s.copyWith(
+        videoFolder: 'v',
+        audioFolder: 'a',
+        customCommandDirectory: 'c',
+        clipStartSeconds: 5,
+        clipEndSeconds: 10,
+      ),
+    );
     expect(store.value.videoFolder, 'v');
     expect(store.value.clipEndSeconds, 10);
-    await store.mutate((s) => s.copyWith(
-          clearVideoFolder: true,
-          clearAudioFolder: true,
-          clearCustomCommandDirectory: true,
-          clearClipRange: true,
-        ));
+    await store.mutate(
+      (s) => s.copyWith(
+        clearVideoFolder: true,
+        clearAudioFolder: true,
+        clearCustomCommandDirectory: true,
+        clearClipRange: true,
+      ),
+    );
     expect(store.value.videoFolder, isNull);
     expect(store.value.audioFolder, isNull);
     expect(store.value.customCommandDirectory, isNull);
@@ -551,18 +697,27 @@ void main() {
 
   test('embedSubtitles switch controls --embed-subs', () {
     DownloadRequest request({required bool embedSubtitles}) => DownloadRequest(
-          url: 'https://example.invalid/a',
-          videoMode: true,
-          outputDir: 'out',
-          downloadSubtitles: true,
-          embedSubtitles: embedSubtitles,
-        );
-    final withEmbed = CommandBuilder.downloadArgs(request(embedSubtitles: true), ffmpegAvailable: true);
-    final withoutEmbed = CommandBuilder.downloadArgs(request(embedSubtitles: false), ffmpegAvailable: true);
+      url: 'https://example.invalid/a',
+      videoMode: true,
+      outputDir: 'out',
+      downloadSubtitles: true,
+      embedSubtitles: embedSubtitles,
+    );
+    final withEmbed = CommandBuilder.downloadArgs(
+      request(embedSubtitles: true),
+      ffmpegAvailable: true,
+    );
+    final withoutEmbed = CommandBuilder.downloadArgs(
+      request(embedSubtitles: false),
+      ffmpegAvailable: true,
+    );
     expect(withEmbed, contains('--embed-subs'));
     expect(withoutEmbed, isNot(contains('--embed-subs')));
     // Without ffmpeg, never embed regardless of the switch.
-    final noFfmpeg = CommandBuilder.downloadArgs(request(embedSubtitles: true), ffmpegAvailable: false);
+    final noFfmpeg = CommandBuilder.downloadArgs(
+      request(embedSubtitles: true),
+      ffmpegAvailable: false,
+    );
     expect(noFfmpeg, isNot(contains('--embed-subs')));
   });
 
@@ -570,14 +725,16 @@ void main() {
     final support = await getApplicationSupportDirectory();
     await support.create(recursive: true);
     final file = File('${support.path}${Platform.pathSeparator}settings.json');
-    await file.writeAsString(jsonEncode({
-      'themeMode': 'old-removed-theme',
-      'defaultMaxHeight': 9999,
-      'defaultAudioFormat': 'wav',
-      'concurrentFragments': 7,
-      'remuxContainer': 'avi',
-      'engineChannel': 'experimental',
-    }));
+    await file.writeAsString(
+      jsonEncode({
+        'themeMode': 'old-removed-theme',
+        'defaultMaxHeight': 9999,
+        'defaultAudioFormat': 'wav',
+        'concurrentFragments': 7,
+        'remuxContainer': 'avi',
+        'engineChannel': 'experimental',
+      }),
+    );
     final store = await SettingsStore.load();
     expect(store.value.themeMode, 'system');
     expect(store.value.defaultMaxHeight, 720);
@@ -589,21 +746,33 @@ void main() {
 
   test('clip sections are well formed and ffmpeg-gated', () {
     DownloadRequest clip({int? start, int? end}) => DownloadRequest(
-          url: 'https://example.invalid/a',
-          videoMode: true,
-          outputDir: 'out',
-          clipStartSeconds: start,
-          clipEndSeconds: end,
-        );
-    final startOnly = CommandBuilder.downloadArgs(clip(start: 10), ffmpegAvailable: true);
+      url: 'https://example.invalid/a',
+      videoMode: true,
+      outputDir: 'out',
+      clipStartSeconds: start,
+      clipEndSeconds: end,
+    );
+    final startOnly = CommandBuilder.downloadArgs(
+      clip(start: 10),
+      ffmpegAvailable: true,
+    );
     expect(startOnly, contains('--download-sections'));
     expect(startOnly[startOnly.indexOf('--download-sections') + 1], '*10-inf');
-    final endOnly = CommandBuilder.downloadArgs(clip(end: 30), ffmpegAvailable: true);
+    final endOnly = CommandBuilder.downloadArgs(
+      clip(end: 30),
+      ffmpegAvailable: true,
+    );
     expect(endOnly[endOnly.indexOf('--download-sections') + 1], '*0-30');
-    final both = CommandBuilder.downloadArgs(clip(start: 10, end: 30), ffmpegAvailable: true);
+    final both = CommandBuilder.downloadArgs(
+      clip(start: 10, end: 30),
+      ffmpegAvailable: true,
+    );
     expect(both[both.indexOf('--download-sections') + 1], '*10-30');
     // Without ffmpeg the section flag is omitted instead of failing at runtime.
-    final noFfmpeg = CommandBuilder.downloadArgs(clip(start: 10), ffmpegAvailable: false);
+    final noFfmpeg = CommandBuilder.downloadArgs(
+      clip(start: 10),
+      ffmpegAvailable: false,
+    );
     expect(noFfmpeg, isNot(contains('--download-sections')));
   });
 
@@ -616,7 +785,10 @@ void main() {
 
   test('folder rules match exact and subdomains', () {
     const rules = 'youtube.com=/videos/yt\n.example.com=/shared\n\ninvalid';
-    expect(folderForUrl(rules, 'https://www.youtube.com/watch?v=1'), '/videos/yt');
+    expect(
+      folderForUrl(rules, 'https://www.youtube.com/watch?v=1'),
+      '/videos/yt',
+    );
     expect(folderForUrl(rules, 'https://youtube.com/watch?v=1'), '/videos/yt');
     expect(folderForUrl(rules, 'https://sub.example.com/a'), '/shared');
     expect(folderForUrl(rules, 'https://other.com/a'), isNull);
@@ -651,11 +823,25 @@ void main() {
 
   test('playlist filter applies duration and title constraints', () {
     final entries = [
-      PlaylistEntry(index: 1, id: 'a', title: 'Short Intro', duration: const Duration(seconds: 30)),
-      PlaylistEntry(index: 2, id: 'b', title: 'Long Talk', duration: const Duration(minutes: 12)),
+      PlaylistEntry(
+        index: 1,
+        id: 'a',
+        title: 'Short Intro',
+        duration: const Duration(seconds: 30),
+      ),
+      PlaylistEntry(
+        index: 2,
+        id: 'b',
+        title: 'Long Talk',
+        duration: const Duration(minutes: 12),
+      ),
       PlaylistEntry(index: 3, id: 'c', title: 'Untitled', duration: null),
     ];
-    final byDuration = filterPlaylistEntries(entries, minSeconds: 60, maxSeconds: 600);
+    final byDuration = filterPlaylistEntries(
+      entries,
+      minSeconds: 60,
+      maxSeconds: 600,
+    );
     expect(byDuration.map((e) => e.index), isEmpty);
     final byTitle = filterPlaylistEntries(entries, query: 'talk');
     expect(byTitle.map((e) => e.index), [2]);
@@ -677,10 +863,7 @@ void main() {
     await store.update(id, 'https://example.invalid/tagged', tag: 'music');
     final reloaded = (await SavedLinkStore.load()).entries.single;
     expect(reloaded.tag, 'music');
-    expect(
-      reloaded.withTag('video').toJson()['tag'],
-      'video',
-    );
+    expect(reloaded.withTag('video').toJson()['tag'], 'video');
     await store.clear();
   });
 
@@ -715,11 +898,15 @@ void main() {
   test('saved links dedupe, persist and skip malformed rows', () async {
     final support = await getApplicationSupportDirectory();
     await support.create(recursive: true);
-    final file = File('${support.path}${Platform.pathSeparator}saved_links.json');
-    await file.writeAsString(jsonEncode([
-      {'id': 'x', 'text': 'https://example.invalid/old', 'dateMs': 1},
-      {'text': 'no id'},
-    ]));
+    final file = File(
+      '${support.path}${Platform.pathSeparator}saved_links.json',
+    );
+    await file.writeAsString(
+      jsonEncode([
+        {'id': 'x', 'text': 'https://example.invalid/old', 'dateMs': 1},
+        {'text': 'no id'},
+      ]),
+    );
     final store = await SavedLinkStore.load();
     expect(store.entries, hasLength(1));
     await store.add('https://example.invalid/new');
@@ -735,10 +922,12 @@ void main() {
     final support = await getApplicationSupportDirectory();
     await support.create(recursive: true);
     final file = File('${support.path}${Platform.pathSeparator}presets.json');
-    await file.writeAsString(jsonEncode([
-      {'id': 'x'},
-      {'name': 'no id', 'videoMode': true},
-    ]));
+    await file.writeAsString(
+      jsonEncode([
+        {'id': 'x'},
+        {'name': 'no id', 'videoMode': true},
+      ]),
+    );
     final store = await PresetStore.load();
     expect(store.entries, isEmpty);
     const preset = DownloadPreset(
@@ -752,8 +941,18 @@ void main() {
       embedMetadata: true,
     );
     await store.add(preset);
-    await store.add(DownloadPreset(id: 'b', name: 'audio', videoMode: false, maxHeight: 0,
-        audioFormat: 'flac', audioBitrate: '192', embedSubtitles: false, embedMetadata: false));
+    await store.add(
+      DownloadPreset(
+        id: 'b',
+        name: 'audio',
+        videoMode: false,
+        maxHeight: 0,
+        audioFormat: 'flac',
+        audioBitrate: '192',
+        embedSubtitles: false,
+        embedMetadata: false,
+      ),
+    );
     expect(store.entries, hasLength(1));
     final reloaded = await PresetStore.load();
     expect(reloaded.entries, hasLength(1));
@@ -775,9 +974,23 @@ void main() {
   test('insights aggregates counts, sizes and activity', () {
     final now = DateTime(2026, 11, 22, 12);
     final entries = [
-      entry('a', dateMs: now.millisecondsSinceEpoch, sizeBytes: 100, favorite: true),
-      entry('b', dateMs: now.subtract(const Duration(days: 1)).millisecondsSinceEpoch, sizeBytes: 300, kind: HistoryKind.audio),
-      entry('c', dateMs: now.subtract(const Duration(days: 10)).millisecondsSinceEpoch, sizeBytes: 600),
+      entry(
+        'a',
+        dateMs: now.millisecondsSinceEpoch,
+        sizeBytes: 100,
+        favorite: true,
+      ),
+      entry(
+        'b',
+        dateMs: now.subtract(const Duration(days: 1)).millisecondsSinceEpoch,
+        sizeBytes: 300,
+        kind: HistoryKind.audio,
+      ),
+      entry(
+        'c',
+        dateMs: now.subtract(const Duration(days: 10)).millisecondsSinceEpoch,
+        sizeBytes: 600,
+      ),
       entry('d', dateMs: 0, sizeBytes: null),
     ];
     final stats = buildInsights(entries, now: now);
@@ -794,7 +1007,9 @@ void main() {
     expect(stats.oldestDayMs, entries[2].dateMs);
   });
 
-  testWidgets('queue starts the first visible task after one finishes', (tester) async {
+  testWidgets('queue starts the first visible task after one finishes', (
+    tester,
+  ) async {
     final engine = FakeEngine();
     late final DownloadManager manager;
     await tester.runAsync(() async {
@@ -818,44 +1033,54 @@ void main() {
       // A is running and B, C are queued. Finish A so the pump picks next.
       engine.lastSession!.complete('/tmp/a.mp4');
       for (var i = 0; i < 200; i++) {
-        final running = manager.tasks.where((t) => t.status == TaskStatus.running).toList();
+        final running = manager.tasks
+            .where((t) => t.status == TaskStatus.running)
+            .toList();
         if (running.length == 1 && running.first.title == 'B') break;
         await Future.delayed(const Duration(milliseconds: 10));
       }
     });
-    final running = manager.tasks.where((t) => t.status == TaskStatus.running).toList();
+    final running = manager.tasks
+        .where((t) => t.status == TaskStatus.running)
+        .toList();
     expect(running, hasLength(1));
     expect(running.first.title, 'B');
   });
 
-  test('a broken event stream fails the task without wedging the queue', () async {
-    final engine = BrokenStreamEngine();
-    final manager = await DownloadManager.create(engine: engine);
-    await manager.settings.mutate((s) => s.copyWith(autoRetryAttempts: 0));
-    for (final title in ['Broken 1', 'Broken 2']) {
-      await manager.enqueue(
-        DownloadRequest(
-          url: 'https://example.invalid/$title',
-          videoMode: true,
-          outputDir: 'out',
-        ),
-        title: title,
-        kind: HistoryKind.video,
-      );
-    }
-    // Both tasks must reach a terminal state: if the pump stayed locked after
-    // the first failure, the second would remain queued forever.
-    for (var i = 0; i < 300; i++) {
-      if (manager.tasks.length == 2 &&
-          manager.tasks.every((t) => t.status == TaskStatus.failed)) {
-        break;
+  test(
+    'a broken event stream fails the task without wedging the queue',
+    () async {
+      final engine = BrokenStreamEngine();
+      final manager = await DownloadManager.create(engine: engine);
+      await manager.settings.mutate((s) => s.copyWith(autoRetryAttempts: 0));
+      for (final title in ['Broken 1', 'Broken 2']) {
+        await manager.enqueue(
+          DownloadRequest(
+            url: 'https://example.invalid/$title',
+            videoMode: true,
+            outputDir: 'out',
+          ),
+          title: title,
+          kind: HistoryKind.video,
+        );
       }
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
-    expect(manager.tasks, hasLength(2));
-    expect(manager.tasks.map((t) => t.status), everyElement(TaskStatus.failed));
-    expect(manager.tasks.first.error, contains('event stream'));
-  });
+      // Both tasks must reach a terminal state: if the pump stayed locked after
+      // the first failure, the second would remain queued forever.
+      for (var i = 0; i < 300; i++) {
+        if (manager.tasks.length == 2 &&
+            manager.tasks.every((t) => t.status == TaskStatus.failed)) {
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(manager.tasks, hasLength(2));
+      expect(
+        manager.tasks.map((t) => t.status),
+        everyElement(TaskStatus.failed),
+      );
+      expect(manager.tasks.first.error, contains('event stream'));
+    },
+  );
 
   test('download args place an end-of-options marker before the URL', () {
     final request = DownloadRequest(
@@ -877,10 +1102,15 @@ void main() {
       customHeaders: 'Referer: https://example.invalid/\r\nX-Test: 1\n\n',
     );
     final args = CommandBuilder.downloadArgs(request, ffmpegAvailable: false);
-    expect(args, containsAllInOrder([
-      '--add-headers', 'Referer: https://example.invalid/',
-      '--add-headers', 'X-Test: 1',
-    ]));
+    expect(
+      args,
+      containsAllInOrder([
+        '--add-headers',
+        'Referer: https://example.invalid/',
+        '--add-headers',
+        'X-Test: 1',
+      ]),
+    );
     expect(args.where((a) => a == '--add-headers'), hasLength(2));
   });
 
@@ -896,29 +1126,35 @@ void main() {
     final manager = await DownloadManager.create(engine: FakeEngine());
     await manager.settings.mutate((s) => s.copyWith(accent: 'aegean'));
     await manager.savedLinks.add('https://example.invalid/saved');
-    await manager.presets.add(const DownloadPreset(
-      id: 'p1',
-      name: 'Preset',
-      videoMode: true,
-      maxHeight: 720,
-      audioFormat: 'mp3',
-      audioBitrate: '192',
-      embedSubtitles: false,
-      embedMetadata: true,
-    ));
-    await manager.history.add(HistoryEntry(
-      id: 'h1',
-      title: 'Backup item',
-      url: 'https://example.invalid/watch?v=1',
-      filePath: '/tmp/item.mp4',
-      kind: HistoryKind.video,
-      dateMs: 1234,
-      sizeBytes: 99,
-    ));
+    await manager.presets.add(
+      const DownloadPreset(
+        id: 'p1',
+        name: 'Preset',
+        videoMode: true,
+        maxHeight: 720,
+        audioFormat: 'mp3',
+        audioBitrate: '192',
+        embedSubtitles: false,
+        embedMetadata: true,
+      ),
+    );
+    await manager.history.add(
+      HistoryEntry(
+        id: 'h1',
+        title: 'Backup item',
+        url: 'https://example.invalid/watch?v=1',
+        filePath: '/tmp/item.mp4',
+        kind: HistoryKind.video,
+        dateMs: 1234,
+        sizeBytes: 99,
+      ),
+    );
     // Establish an explicit empty command file so load() does not seed defaults.
     await CommandTemplateStore.replaceAll([]);
     final commandStore = await CommandTemplateStore.load();
-    await commandStore.add(CommandTemplate(id: 'c1', name: 'Cmd', args: '{url}'));
+    await commandStore.add(
+      CommandTemplate(id: 'c1', name: 'Cmd', args: '{url}'),
+    );
 
     final json = await TalosBackup.exportJson(manager);
     final decoded = jsonDecode(json) as Map<String, dynamic>;
@@ -979,7 +1215,9 @@ void main() {
     DownloadManager.retryDelayBase = const Duration(milliseconds: 10);
     // Restore even when an expectation below fails, or every later test in
     // this file would run with a 10 ms retry base.
-    addTearDown(() => DownloadManager.retryDelayBase = const Duration(seconds: 2));
+    addTearDown(
+      () => DownloadManager.retryDelayBase = const Duration(seconds: 2),
+    );
     await manager.enqueue(
       DownloadRequest(
         url: 'https://example.invalid/watch?v=retry',
@@ -1094,20 +1332,22 @@ void main() {
     final support = await getApplicationSupportDirectory();
     await support.create(recursive: true);
     final file = File('${support.path}${Platform.pathSeparator}queue.json');
-    await file.writeAsString(jsonEncode([
-      {
-        'id': 'legacy',
-        'title': 'Legacy',
-        'url': 'https://example.invalid/legacy',
-        'kind': 'video',
-        'request': {
+    await file.writeAsString(
+      jsonEncode([
+        {
+          'id': 'legacy',
+          'title': 'Legacy',
           'url': 'https://example.invalid/legacy',
-          'videoMode': true,
-          'outputDir': 'out',
+          'kind': 'video',
+          'request': {
+            'url': 'https://example.invalid/legacy',
+            'videoMode': true,
+            'outputDir': 'out',
+          },
+          'attempts': 0,
         },
-        'attempts': 0,
-      },
-    ]));
+      ]),
+    );
     final loaded = await QueueStore.load();
     expect(loaded, hasLength(1));
     expect(loaded.first.id, 'legacy');
@@ -1143,7 +1383,11 @@ void main() {
     expect(manager.tasks.first.title, 'Restored item');
     expect(manager.tasks.first.request.audioFormat, 'opus');
     // A restored task must actually start, not only sit in the list.
-    for (var i = 0; i < 100 && manager.tasks.first.status != TaskStatus.running; i++) {
+    for (
+      var i = 0;
+      i < 100 && manager.tasks.first.status != TaskStatus.running;
+      i++
+    ) {
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
     expect(manager.tasks.first.status, TaskStatus.running);
@@ -1198,7 +1442,8 @@ void main() {
     });
     // What a killed download leaves behind: it belongs to the download we
     // are resuming, so it must not count as a name collision.
-    await File('${dir.path}${Platform.pathSeparator}Clip.f137.mp4.part').writeAsString('x');
+    await File('${dir.path}${Platform.pathSeparator}Clip.f137.mp4.part')
+        .writeAsString('x');
     await manager.enqueue(
       DownloadRequest(
         url: 'https://example.invalid/clip',
@@ -1220,15 +1465,18 @@ void main() {
   test('queue import can replace pending items', () async {
     final manager = await DownloadManager.create(engine: FakeEngine());
     await manager.settings.mutate((s) => s.copyWith(queuePaused: true));
-    DownloadRequest request(String id) =>
-        DownloadRequest(url: 'https://example.invalid/$id', videoMode: true, outputDir: 'out');
+    DownloadRequest request(String id) => DownloadRequest(
+      url: 'https://example.invalid/$id',
+      videoMode: true,
+      outputDir: 'out',
+    );
     QueuedDownload item(String id) => QueuedDownload(
-          id: id,
-          title: id,
-          url: request(id).url,
-          kind: HistoryKind.video,
-          request: request(id),
-        );
+      id: id,
+      title: id,
+      url: request(id).url,
+      kind: HistoryKind.video,
+      request: request(id),
+    );
     await manager.importQueue([item('old1'), item('old2')]);
     expect(manager.tasks, hasLength(2));
     await manager.importQueue([item('new1')], replace: true);
@@ -1246,24 +1494,27 @@ void main() {
       videoMode: true,
       outputDir: 'out',
     );
-    await file.writeAsString(jsonEncode({
-      'items': [
-        QueuedDownload(
-          id: 'no-version',
-          title: 'T',
-          url: request.url,
-          kind: HistoryKind.video,
-          request: request,
-        ).toJson(),
-      ],
-    }));
+    await file.writeAsString(
+      jsonEncode({
+        'items': [
+          QueuedDownload(
+            id: 'no-version',
+            title: 'T',
+            url: request.url,
+            kind: HistoryKind.video,
+            request: request,
+          ).toJson(),
+        ],
+      }),
+    );
     final loaded = await QueueStore.load();
     expect(loaded.single.id, 'no-version');
     await file.delete();
   });
 
   test('CSV keeps a quote inside an unquoted cell', () {
-    const csv = 'title,url,kind,filePath,sizeBytes,dateMs,favorite\n'
+    const csv =
+        'title,url,kind,filePath,sizeBytes,dateMs,favorite\n'
         'He said "hi",https://example.invalid/a,video,/a,1,2,0\n';
     final rows = historyFromCsv(csv);
     expect(rows.single.title, 'He said "hi"');
@@ -1272,8 +1523,22 @@ void main() {
 
   test('duplicate finder keeps audio and video with the same title', () {
     final entries = [
-      HistoryEntry(id: 'v', title: 'Same', url: '', filePath: '/v', kind: HistoryKind.video, dateMs: 2),
-      HistoryEntry(id: 'a', title: 'Same', url: '', filePath: '/a', kind: HistoryKind.audio, dateMs: 1),
+      HistoryEntry(
+        id: 'v',
+        title: 'Same',
+        url: '',
+        filePath: '/v',
+        kind: HistoryKind.video,
+        dateMs: 2,
+      ),
+      HistoryEntry(
+        id: 'a',
+        title: 'Same',
+        url: '',
+        filePath: '/a',
+        kind: HistoryKind.audio,
+        dateMs: 1,
+      ),
     ];
     expect(duplicateHistoryEntries(entries), isEmpty);
   });
@@ -1292,10 +1557,7 @@ void main() {
   });
 
   test('clearing one clip bound keeps the other', () {
-    var settings = TalosSettings(
-      clipStartSeconds: 10,
-      clipEndSeconds: 30,
-    );
+    var settings = TalosSettings(clipStartSeconds: 10, clipEndSeconds: 30);
     settings = settings.copyWith(clipEndSeconds: null, clearClipEnd: true);
     expect(settings.clipStartSeconds, 10);
     expect(settings.clipEndSeconds, isNull);
@@ -1385,73 +1647,79 @@ void main() {
     }
   });
 
-  test('charging only holds the queue until the device is plugged in', () async {
-    final engine = FakeEngine();
-    final manager = await DownloadManager.create(engine: engine);
-    await manager.settings.mutate((s) => s.copyWith(chargingOnly: true));
-    DownloadManager.chargingRetryDelay = const Duration(milliseconds: 10);
-    DownloadManager.chargingProbeOverride = () async => false;
-    try {
-      await manager.enqueue(
-        DownloadRequest(
-          url: 'https://example.invalid/watch?v=charge',
-          videoMode: true,
-          outputDir: 'out',
-        ),
-        title: 'Charging item',
-        kind: HistoryKind.video,
-      );
-      await Future.delayed(const Duration(milliseconds: 50));
-      expect(engine.lastSession, isNull);
-      expect(manager.tasks.single.stage, 'waitingCharging');
+  test(
+    'charging only holds the queue until the device is plugged in',
+    () async {
+      final engine = FakeEngine();
+      final manager = await DownloadManager.create(engine: engine);
+      await manager.settings.mutate((s) => s.copyWith(chargingOnly: true));
+      DownloadManager.chargingRetryDelay = const Duration(milliseconds: 10);
+      DownloadManager.chargingProbeOverride = () async => false;
+      try {
+        await manager.enqueue(
+          DownloadRequest(
+            url: 'https://example.invalid/watch?v=charge',
+            videoMode: true,
+            outputDir: 'out',
+          ),
+          title: 'Charging item',
+          kind: HistoryKind.video,
+        );
+        await Future.delayed(const Duration(milliseconds: 50));
+        expect(engine.lastSession, isNull);
+        expect(manager.tasks.single.stage, 'waitingCharging');
 
-      DownloadManager.chargingProbeOverride = () async => true;
-      manager.kickQueue();
-      for (var i = 0; i < 200 && engine.lastSession == null; i++) {
-        await Future.delayed(const Duration(milliseconds: 10));
+        DownloadManager.chargingProbeOverride = () async => true;
+        manager.kickQueue();
+        for (var i = 0; i < 200 && engine.lastSession == null; i++) {
+          await Future.delayed(const Duration(milliseconds: 10));
+        }
+        expect(engine.lastSession, isNotNull);
+      } finally {
+        DownloadManager.chargingProbeOverride = null;
+        DownloadManager.chargingRetryDelay = const Duration(minutes: 1);
+        await manager.resetAll();
       }
-      expect(engine.lastSession, isNotNull);
-    } finally {
-      DownloadManager.chargingProbeOverride = null;
-      DownloadManager.chargingRetryDelay = const Duration(minutes: 1);
-      await manager.resetAll();
-    }
-  });
+    },
+  );
 
-  test('low battery holds the queue until charging or a higher level', () async {
-    final engine = FakeEngine();
-    final manager = await DownloadManager.create(engine: engine);
-    await manager.settings.mutate(
-      (s) => s.copyWith(batterySaverEnabled: true, batteryThreshold: 20),
-    );
-    DownloadManager.batteryRetryDelay = const Duration(milliseconds: 10);
-    DownloadManager.batteryProbeOverride = (_) async => true;
-    try {
-      await manager.enqueue(
-        DownloadRequest(
-          url: 'https://example.invalid/watch?v=battery',
-          videoMode: true,
-          outputDir: 'out',
-        ),
-        title: 'Battery item',
-        kind: HistoryKind.video,
+  test(
+    'low battery holds the queue until charging or a higher level',
+    () async {
+      final engine = FakeEngine();
+      final manager = await DownloadManager.create(engine: engine);
+      await manager.settings.mutate(
+        (s) => s.copyWith(batterySaverEnabled: true, batteryThreshold: 20),
       );
-      await Future.delayed(const Duration(milliseconds: 50));
-      expect(engine.lastSession, isNull);
-      expect(manager.tasks.single.stage, 'batteryLow');
+      DownloadManager.batteryRetryDelay = const Duration(milliseconds: 10);
+      DownloadManager.batteryProbeOverride = (_) async => true;
+      try {
+        await manager.enqueue(
+          DownloadRequest(
+            url: 'https://example.invalid/watch?v=battery',
+            videoMode: true,
+            outputDir: 'out',
+          ),
+          title: 'Battery item',
+          kind: HistoryKind.video,
+        );
+        await Future.delayed(const Duration(milliseconds: 50));
+        expect(engine.lastSession, isNull);
+        expect(manager.tasks.single.stage, 'batteryLow');
 
-      DownloadManager.batteryProbeOverride = (_) async => false;
-      manager.kickQueue();
-      for (var i = 0; i < 200 && engine.lastSession == null; i++) {
-        await Future.delayed(const Duration(milliseconds: 10));
+        DownloadManager.batteryProbeOverride = (_) async => false;
+        manager.kickQueue();
+        for (var i = 0; i < 200 && engine.lastSession == null; i++) {
+          await Future.delayed(const Duration(milliseconds: 10));
+        }
+        expect(engine.lastSession, isNotNull);
+      } finally {
+        DownloadManager.batteryProbeOverride = null;
+        DownloadManager.batteryRetryDelay = const Duration(minutes: 1);
+        await manager.resetAll();
       }
-      expect(engine.lastSession, isNotNull);
-    } finally {
-      DownloadManager.batteryProbeOverride = null;
-      DownloadManager.batteryRetryDelay = const Duration(minutes: 1);
-      await manager.resetAll();
-    }
-  });
+    },
+  );
 
   test('quiet hours supports normal and overnight windows', () {
     expect(isWithinQuietHours(DateTime(2026, 1, 1, 23), 22, 6), isTrue);
@@ -1599,7 +1867,10 @@ void main() {
       final subtitle = File('${dir.path}${Platform.pathSeparator}movie.srt');
       await subtitle.writeAsString('sub');
 
-      final renamed = await DownloadFileActions.rename(source.path, 'renamed.mp4');
+      final renamed = await DownloadFileActions.rename(
+        source.path,
+        'renamed.mp4',
+      );
       expect(renamed, endsWith('renamed.mp4'));
       expect(await source.exists(), isFalse);
 
@@ -1621,9 +1892,33 @@ void main() {
 
   test('folder breakdown groups entries by parent directory', () {
     final entries = [
-      HistoryEntry(id: 'a', title: 'A', url: 'u1', filePath: '/downloads/a.mp4', kind: HistoryKind.video, dateMs: 1, sizeBytes: 100),
-      HistoryEntry(id: 'b', title: 'B', url: 'u2', filePath: '/downloads/b.mp4', kind: HistoryKind.video, dateMs: 2, sizeBytes: 200),
-      HistoryEntry(id: 'c', title: 'C', url: 'u3', filePath: '/music/c.mp3', kind: HistoryKind.audio, dateMs: 3, sizeBytes: 50),
+      HistoryEntry(
+        id: 'a',
+        title: 'A',
+        url: 'u1',
+        filePath: '/downloads/a.mp4',
+        kind: HistoryKind.video,
+        dateMs: 1,
+        sizeBytes: 100,
+      ),
+      HistoryEntry(
+        id: 'b',
+        title: 'B',
+        url: 'u2',
+        filePath: '/downloads/b.mp4',
+        kind: HistoryKind.video,
+        dateMs: 2,
+        sizeBytes: 200,
+      ),
+      HistoryEntry(
+        id: 'c',
+        title: 'C',
+        url: 'u3',
+        filePath: '/music/c.mp3',
+        kind: HistoryKind.audio,
+        dateMs: 3,
+        sizeBytes: 50,
+      ),
     ];
     final breakdown = folderBreakdown(entries);
     expect(breakdown, hasLength(2));
@@ -1635,9 +1930,30 @@ void main() {
 
   test('duplicate finder keeps the newest row per URL', () {
     final entries = [
-      HistoryEntry(id: 'old', title: 'A', url: 'https://example.invalid/a', filePath: '/a', kind: HistoryKind.video, dateMs: 100),
-      HistoryEntry(id: 'new', title: 'A', url: 'https://example.invalid/a', filePath: '/a2', kind: HistoryKind.video, dateMs: 200),
-      HistoryEntry(id: 'other', title: 'B', url: 'https://example.invalid/b', filePath: '/b', kind: HistoryKind.video, dateMs: 150),
+      HistoryEntry(
+        id: 'old',
+        title: 'A',
+        url: 'https://example.invalid/a',
+        filePath: '/a',
+        kind: HistoryKind.video,
+        dateMs: 100,
+      ),
+      HistoryEntry(
+        id: 'new',
+        title: 'A',
+        url: 'https://example.invalid/a',
+        filePath: '/a2',
+        kind: HistoryKind.video,
+        dateMs: 200,
+      ),
+      HistoryEntry(
+        id: 'other',
+        title: 'B',
+        url: 'https://example.invalid/b',
+        filePath: '/b',
+        kind: HistoryKind.video,
+        dateMs: 150,
+      ),
     ];
     final duplicates = duplicateHistoryEntries(entries);
     expect(duplicates, hasLength(1));
@@ -1650,8 +1966,19 @@ void main() {
       webpageUrl: 'https://example.invalid/list',
       isPlaylist: true,
       entries: [
-        PlaylistEntry(index: 1, id: 'a', title: 'One', url: 'https://example.invalid/1', duration: const Duration(seconds: 10)),
-        PlaylistEntry(index: 2, id: 'b', title: 'Two', duration: const Duration(seconds: 20)),
+        PlaylistEntry(
+          index: 1,
+          id: 'a',
+          title: 'One',
+          url: 'https://example.invalid/1',
+          duration: const Duration(seconds: 10),
+        ),
+        PlaylistEntry(
+          index: 2,
+          id: 'b',
+          title: 'Two',
+          duration: const Duration(seconds: 20),
+        ),
       ],
     );
     final m3u = buildM3u(probe, [1]);
@@ -1680,8 +2007,22 @@ void main() {
 
   test('duplicate finder can keep the oldest entry', () {
     final entries = [
-      HistoryEntry(id: 'old', title: 'A', url: 'u', filePath: '/old', kind: HistoryKind.video, dateMs: 100),
-      HistoryEntry(id: 'new', title: 'A', url: 'u', filePath: '/new', kind: HistoryKind.video, dateMs: 200),
+      HistoryEntry(
+        id: 'old',
+        title: 'A',
+        url: 'u',
+        filePath: '/old',
+        kind: HistoryKind.video,
+        dateMs: 100,
+      ),
+      HistoryEntry(
+        id: 'new',
+        title: 'A',
+        url: 'u',
+        filePath: '/new',
+        kind: HistoryKind.video,
+        dateMs: 200,
+      ),
     ];
     final keepNew = duplicateHistoryEntries(entries);
     expect(keepNew.single.id, 'old');
@@ -1690,13 +2031,16 @@ void main() {
   });
 
   test('history CSV import tolerates a byte order mark', () {
-    final rows = historyFromCsv('\uFEFFtitle,url,kind,filePath,sizeBytes,dateMs,favorite\nA,u,video,/a,1,2,0');
+    final rows = historyFromCsv(
+      '\uFEFFtitle,url,kind,filePath,sizeBytes,dateMs,favorite\nA,u,video,/a,1,2,0',
+    );
     expect(rows, hasLength(1));
     expect(rows.first.title, 'A');
   });
 
   test('history CSV import parses exported rows', () {
-    final csv = 'title,url,kind,filePath,sizeBytes,dateMs,favorite\n'
+    final csv =
+        'title,url,kind,filePath,sizeBytes,dateMs,favorite\n'
         '"A, quoted",https://example.invalid/a,video,/tmp/a.mp4,100,123,1\n';
     final rows = historyFromCsv(csv);
     expect(rows, hasLength(1));
@@ -1706,7 +2050,8 @@ void main() {
   });
 
   test('history CSV import gives duplicate titles distinct ids', () {
-    const csv = 'title,url,kind,filePath,sizeBytes,dateMs,favorite\n'
+    const csv =
+        'title,url,kind,filePath,sizeBytes,dateMs,favorite\n'
         'Same,https://example.invalid/1,video,/a,1,10,0\n'
         'Same,https://example.invalid/2,video,/b,1,20,0\n';
     final rows = historyFromCsv(csv);
@@ -1716,7 +2061,8 @@ void main() {
   });
 
   test('history CSV import keeps quoted newlines as data', () {
-    const csv = 'title,url,kind,filePath,sizeBytes,dateMs\n'
+    const csv =
+        'title,url,kind,filePath,sizeBytes,dateMs\n'
         '"Line\nbreak",https://example.invalid/a,video,/a,1,2\n';
     final rows = historyFromCsv(csv);
     expect(rows, hasLength(1));
@@ -1725,7 +2071,9 @@ void main() {
   });
 
   test('history CSV import keeps headerless rows and maps columns by name', () {
-    final headerless = historyFromCsv('A,https://example.invalid/a,video,/a,1,2,0');
+    final headerless = historyFromCsv(
+      'A,https://example.invalid/a,video,/a,1,2,0',
+    );
     expect(headerless, hasLength(1));
     expect(headerless.first.title, 'A');
 
@@ -1739,9 +2087,33 @@ void main() {
 
   test('folder breakdown groups root and unknown paths', () {
     final entries = [
-      HistoryEntry(id: '1', title: 'a', url: '', kind: HistoryKind.video, filePath: '/file.mp4', dateMs: 0, sizeBytes: 10),
-      HistoryEntry(id: '2', title: 'b', url: '', kind: HistoryKind.video, filePath: 'bare.mp4', dateMs: 0, sizeBytes: 20),
-      HistoryEntry(id: '3', title: 'c', url: '', kind: HistoryKind.video, filePath: '/file2.mp4', dateMs: 0, sizeBytes: 30),
+      HistoryEntry(
+        id: '1',
+        title: 'a',
+        url: '',
+        kind: HistoryKind.video,
+        filePath: '/file.mp4',
+        dateMs: 0,
+        sizeBytes: 10,
+      ),
+      HistoryEntry(
+        id: '2',
+        title: 'b',
+        url: '',
+        kind: HistoryKind.video,
+        filePath: 'bare.mp4',
+        dateMs: 0,
+        sizeBytes: 20,
+      ),
+      HistoryEntry(
+        id: '3',
+        title: 'c',
+        url: '',
+        kind: HistoryKind.video,
+        filePath: '/file2.mp4',
+        dateMs: 0,
+        sizeBytes: 30,
+      ),
     ];
     final groups = folderBreakdown(entries);
     expect(groups, hasLength(2));
@@ -1752,8 +2124,22 @@ void main() {
 
   test('duplicate finder keeps audio and video of the same URL', () {
     final entries = [
-      HistoryEntry(id: 'v', title: 'A', url: 'u', filePath: '/v', kind: HistoryKind.video, dateMs: 2),
-      HistoryEntry(id: 'a', title: 'A', url: 'u', filePath: '/a', kind: HistoryKind.audio, dateMs: 1),
+      HistoryEntry(
+        id: 'v',
+        title: 'A',
+        url: 'u',
+        filePath: '/v',
+        kind: HistoryKind.video,
+        dateMs: 2,
+      ),
+      HistoryEntry(
+        id: 'a',
+        title: 'A',
+        url: 'u',
+        filePath: '/a',
+        kind: HistoryKind.audio,
+        dateMs: 1,
+      ),
     ];
     expect(duplicateHistoryEntries(entries), isEmpty);
   });
@@ -1761,16 +2147,18 @@ void main() {
   test('history CSV export escapes special characters', () async {
     final store = await HistoryStore.load();
     await store.clear();
-    await store.add(HistoryEntry(
-      id: 'csv',
-      title: 'A, "quoted" title',
-      url: 'https://example.invalid/watch?v=csv',
-      filePath: '/tmp/a,b.mp4',
-      kind: HistoryKind.video,
-      dateMs: 123,
-      sizeBytes: 42,
-      favorite: true,
-    ));
+    await store.add(
+      HistoryEntry(
+        id: 'csv',
+        title: 'A, "quoted" title',
+        url: 'https://example.invalid/watch?v=csv',
+        filePath: '/tmp/a,b.mp4',
+        kind: HistoryKind.video,
+        dateMs: 123,
+        sizeBytes: 42,
+        favorite: true,
+      ),
+    );
     final csv = store.exportCsv();
     expect(csv, contains('title,url,kind,filePath,sizeBytes,dateMs,favorite'));
     expect(csv, contains('"A, ""quoted"" title"'));
@@ -1782,16 +2170,18 @@ void main() {
   test('history CSV export and import round trip', () async {
     final store = await HistoryStore.load();
     await store.clear();
-    await store.add(HistoryEntry(
-      id: 'round',
-      title: 'A, "quoted"\nsecond line',
-      url: 'https://example.invalid/round',
-      filePath: '/tmp/round.mp4',
-      kind: HistoryKind.audio,
-      dateMs: 4242,
-      sizeBytes: 77,
-      favorite: true,
-    ));
+    await store.add(
+      HistoryEntry(
+        id: 'round',
+        title: 'A, "quoted"\nsecond line',
+        url: 'https://example.invalid/round',
+        filePath: '/tmp/round.mp4',
+        kind: HistoryKind.audio,
+        dateMs: 4242,
+        sizeBytes: 77,
+        favorite: true,
+      ),
+    );
     final rows = historyFromCsv(store.exportCsv());
     expect(rows, hasLength(1));
     expect(rows.first.title, 'A, "quoted"\nsecond line');
@@ -1807,22 +2197,26 @@ void main() {
     final store = await HistoryStore.load();
     await store.clear();
     final now = DateTime.now().millisecondsSinceEpoch;
-    await store.add(HistoryEntry(
-      id: 'old',
-      title: 'Old',
-      url: 'https://example.invalid/old',
-      filePath: '/tmp/old',
-      kind: HistoryKind.video,
-      dateMs: now - const Duration(days: 40).inMilliseconds,
-    ));
-    await store.add(HistoryEntry(
-      id: 'new',
-      title: 'New',
-      url: 'https://example.invalid/new',
-      filePath: '/tmp/new',
-      kind: HistoryKind.video,
-      dateMs: now,
-    ));
+    await store.add(
+      HistoryEntry(
+        id: 'old',
+        title: 'Old',
+        url: 'https://example.invalid/old',
+        filePath: '/tmp/old',
+        kind: HistoryKind.video,
+        dateMs: now - const Duration(days: 40).inMilliseconds,
+      ),
+    );
+    await store.add(
+      HistoryEntry(
+        id: 'new',
+        title: 'New',
+        url: 'https://example.invalid/new',
+        filePath: '/tmp/new',
+        kind: HistoryKind.video,
+        dateMs: now,
+      ),
+    );
     await store.pruneBefore(now - const Duration(days: 30).inMilliseconds);
     expect(store.entries, hasLength(1));
     expect(store.entries.first.id, 'new');
@@ -1842,7 +2236,10 @@ void main() {
   test('backup rejects a non-numeric version', () async {
     final manager = await DownloadManager.create(engine: FakeEngine());
     expect(
-      () => TalosBackup.restoreJson(manager, '{"format":"talos-backup","version":"2"}'),
+      () => TalosBackup.restoreJson(
+        manager,
+        '{"format":"talos-backup","version":"2"}',
+      ),
       throwsA(isA<FormatException>()),
     );
   });

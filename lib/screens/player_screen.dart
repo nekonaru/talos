@@ -21,35 +21,101 @@ Duration skipTarget(Duration position, Duration delta, Duration duration) {
   return clamped;
 }
 
+/// Next queue position, or null at the end of the queue. No wrap-around:
+/// finishing the last item stops instead of looping the library.
+int? nextQueueIndex(int index, int length) =>
+    index >= 0 && index + 1 < length ? index + 1 : null;
+
+/// Previous queue position, or null at the start of the queue.
+int? previousQueueIndex(int index, int length) =>
+    index > 0 && length > 0 ? index - 1 : null;
+
+/// Volume after a vertical drag on the right half of the video. Dragging up
+/// (negative dy) raises the volume; a 200px drag covers the full range and
+/// the result is clamped to the player range.
+double volumeForVerticalDrag(double startVolume, double dy) {
+  return (startVolume - dy / 200).clamp(0.0, 1.0);
+}
+
+/// Whether playback should advance to the next queue item. Kept separate
+/// from the A-B repeat check so the repeat loop always wins: a position
+/// inside a repeat range jumps back before completion is considered.
+bool shouldAutoAdvance({required bool isCompleted, required bool hasNext}) =>
+    isCompleted && hasNext;
+
+/// Whether the current position has passed the end of an A-B repeat range.
+bool shouldLoopRepeat({
+  required Duration? repeatStart,
+  required Duration? repeatEnd,
+  required Duration position,
+}) =>
+    repeatStart != null &&
+    repeatEnd != null &&
+    repeatEnd > repeatStart &&
+    position >= repeatEnd;
+
+/// Sleep timer choices in minutes, offered by the player menu.
+const List<int> sleepTimerMinutes = [5, 10, 15, 30, 45, 60];
+
 /// In-app player for finished downloads. Works for both video and audio.
 ///
 /// File paths are played directly. Android content URIs are passed to the
 /// platform player as well. When the built-in player cannot open the file,
 /// the user can still hand off to the system player with one tap.
+///
+/// Passing a [queue] enables next/previous transport and automatic advance
+/// when a track finishes. The queue is the finished list the user picked
+/// the entry from, in display order.
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key, required this.entry});
+  const PlayerScreen({super.key, required this.entry, this.queue = const []});
 
   final HistoryEntry entry;
+
+  /// Entries forming the playback queue, including [entry]. Empty means
+  /// play only [entry].
+  final List<HistoryEntry> queue;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
+  late final List<HistoryEntry> _queue;
+  late int _index;
   VideoPlayerController? _controller;
   Object? _error;
   bool _ready = false;
+  bool _switching = false;
+
+  bool _controlsVisible = true;
+  Timer? _hideTimer;
+  String? _gestureLabel;
+  double _dragStartVolume = 1;
+  bool _draggingVolume = false;
+
+  Duration? _repeatStart;
+  Duration? _repeatEnd;
+
+  HistoryEntry get _entry => _queue[_index];
 
   @override
   void initState() {
     super.initState();
-    unawaited(_open());
+    _queue = widget.queue.isEmpty
+        ? [widget.entry]
+        : List<HistoryEntry>.of(widget.queue);
+    _index = _queue.indexWhere((e) => e.id == widget.entry.id);
+    if (_index < 0) {
+      _queue.insert(0, widget.entry);
+      _index = 0;
+    }
+    unawaited(_load(_entry));
   }
 
-  Future<void> _open() async {
-    final path = widget.entry.filePath;
+  Future<void> _load(HistoryEntry entry) async {
+    final path = entry.filePath;
     if (path.isEmpty) {
-      setState(() => _error = Exception('empty'));
+      if (mounted) setState(() => _error = Exception('empty'));
       return;
     }
     VideoPlayerController? controller;
@@ -61,7 +127,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       }
       await controller.initialize();
       // Continue where the last session stopped, unless it was almost over.
-      final saved = await ResumeStore.positionFor(widget.entry.id);
+      final saved = await ResumeStore.positionFor(entry.id);
       final duration = controller.value.duration;
       if (saved > Duration.zero &&
           (duration <= Duration.zero ||
@@ -73,10 +139,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
         await controller.dispose();
         return;
       }
+      controller.addListener(_onTick);
       setState(() {
         _controller = controller;
         _ready = true;
+        _error = null;
       });
+      _scheduleHide();
     } catch (error) {
       // A controller created before an initialize/play failure must be
       // disposed, otherwise its texture and event listeners leak.
@@ -85,26 +154,220 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
   }
 
+  void _persistPosition(HistoryEntry entry, VideoPlayerController controller) {
+    if (!controller.value.isInitialized) return;
+    final value = controller.value;
+    final nearEnd =
+        value.duration > Duration.zero &&
+        value.position >= value.duration - const Duration(seconds: 3);
+    if (value.position > Duration.zero && !nearEnd) {
+      unawaited(ResumeStore.save(entry.id, value.position));
+    } else {
+      unawaited(ResumeStore.clear(entry.id));
+    }
+  }
+
+  /// Single owner of completion handling: A-B looping first, then queue
+  /// advance, so the two never race for the same tick.
+  void _onTick() {
+    final controller = _controller;
+    if (!mounted || controller == null) return;
+    final value = controller.value;
+    if (!value.isInitialized) return;
+    if (shouldLoopRepeat(
+      repeatStart: _repeatStart,
+      repeatEnd: _repeatEnd,
+      position: value.position,
+    )) {
+      unawaited(controller.seekTo(_repeatStart!));
+      return;
+    }
+    final next = nextQueueIndex(_index, _queue.length);
+    if (!_switching &&
+        shouldAutoAdvance(
+          isCompleted: value.isCompleted,
+          hasNext: next != null,
+        )) {
+      unawaited(_switchTo(next!));
+      return;
+    }
+    if (value.isPlaying) {
+      _scheduleHide();
+    } else {
+      _hideTimer?.cancel();
+      if (!_controlsVisible) setState(() => _controlsVisible = true);
+    }
+  }
+
+  Future<void> _switchTo(int index) async {
+    if (_switching || index < 0 || index >= _queue.length) return;
+    _switching = true;
+    final old = _controller;
+    final oldEntry = _entry;
+    if (old != null) {
+      old.removeListener(_onTick);
+      _persistPosition(oldEntry, old);
+      await old.dispose();
+    }
+    if (!mounted) return;
+    _hideTimer?.cancel();
+    setState(() {
+      _index = index;
+      _controller = null;
+      _ready = false;
+      _error = null;
+      _repeatStart = null;
+      _repeatEnd = null;
+      _controlsVisible = true;
+      _gestureLabel = null;
+    });
+    await _load(_entry);
+    _switching = false;
+  }
+
+  void _next() {
+    final next = nextQueueIndex(_index, _queue.length);
+    if (next != null) unawaited(_switchTo(next));
+  }
+
+  void _previous() {
+    final controller = _controller;
+    if (controller == null) return;
+    // Well into a track, Previous restarts it (common player behavior).
+    if (controller.value.position > const Duration(seconds: 3)) {
+      unawaited(controller.seekTo(Duration.zero));
+      return;
+    }
+    final prev = previousQueueIndex(_index, _queue.length);
+    if (prev != null) {
+      unawaited(_switchTo(prev));
+    } else {
+      unawaited(controller.seekTo(Duration.zero));
+    }
+  }
+
+  void _togglePlay() {
+    final controller = _controller;
+    if (controller == null) return;
+    final value = controller.value;
+    if (value.isPlaying) {
+      controller.pause();
+      return;
+    }
+    final atEnd =
+        value.duration > Duration.zero && value.position >= value.duration;
+    if (atEnd) controller.seekTo(Duration.zero);
+    controller.play();
+  }
+
+  void _seekBy(Duration delta) {
+    final controller = _controller;
+    if (controller == null) return;
+    final value = controller.value;
+    controller.seekTo(skipTarget(value.position, delta, value.duration));
+  }
+
+  /// Starts (or keeps) the countdown that hides the controls while playing.
+  void _scheduleHide() {
+    if (_hideTimer?.isActive ?? false) return;
+    _hideTimer = Timer(const Duration(seconds: 3), () {
+      final controller = _controller;
+      if (!mounted || controller == null) return;
+      if (!controller.value.isPlaying) return;
+      setState(() => _controlsVisible = false);
+      unawaited(
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.leanBack)
+            .catchError((Object _) {}),
+      );
+    });
+  }
+
+  void _showControls() {
+    _hideTimer?.cancel();
+    if (!_controlsVisible) {
+      setState(() => _controlsVisible = true);
+      unawaited(
+        SystemChrome.setEnabledSystemUIMode(
+          SystemUiMode.manual,
+          overlays: SystemUiOverlay.values,
+        ).catchError((Object _) {}),
+      );
+    }
+    _scheduleHide();
+  }
+
+  void _onStageTap() {
+    if (_controlsVisible) {
+      _hideTimer?.cancel();
+      _scheduleHide();
+    } else {
+      _showControls();
+    }
+  }
+
+  void _onDoubleTap(Offset position, double width) {
+    _showControls();
+    if (width <= 0) {
+      _togglePlay();
+      return;
+    }
+    final third = width / 3;
+    if (position.dx < third) {
+      _seekBy(const Duration(seconds: -10));
+    } else if (position.dx > width - third) {
+      _seekBy(const Duration(seconds: 10));
+    } else {
+      _togglePlay();
+    }
+  }
+
+  void _onVolumeDragStart(Offset position, double width) {
+    final controller = _controller;
+    if (controller == null || width <= 0) return;
+    // Only the right half drives volume; the left half is left alone so a
+    // stray vertical swipe cannot silently mute playback.
+    if (position.dx < width / 2) return;
+    _draggingVolume = true;
+    _dragStartVolume = controller.value.volume;
+  }
+
+  void _onVolumeDragUpdate(DragUpdateDetails details) {
+    final controller = _controller;
+    if (controller == null || !_draggingVolume) return;
+    final volume = volumeForVerticalDrag(_dragStartVolume, details.delta.dy);
+    controller.setVolume(volume);
+    final l = AppLocalizations.of(context);
+    final percent = (volume * 100).round();
+    setState(() {
+      _gestureLabel = l == null ? '$percent%' : '${l.volume} $percent%';
+    });
+  }
+
+  void _onVolumeDragEnd() {
+    _draggingVolume = false;
+    if (mounted) setState(() => _gestureLabel = null);
+  }
+
   @override
   void dispose() {
+    _hideTimer?.cancel();
     final controller = _controller;
-    if (controller != null && controller.value.isInitialized) {
-      final value = controller.value;
-      final nearEnd =
-          value.duration > Duration.zero &&
-          value.position >= value.duration - const Duration(seconds: 3);
-      if (value.position > Duration.zero && !nearEnd) {
-        unawaited(ResumeStore.save(widget.entry.id, value.position));
-      } else {
-        unawaited(ResumeStore.clear(widget.entry.id));
-      }
+    if (controller != null) {
+      controller.removeListener(_onTick);
+      _persistPosition(_entry, controller);
+      controller.dispose();
     }
-    _controller?.dispose();
+    unawaited(
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: SystemUiOverlay.values,
+      ).catchError((Object _) {}),
+    );
     super.dispose();
   }
 
   Future<void> _openExternally() async {
-    final path = widget.entry.filePath;
+    final path = _entry.filePath;
     if (Platform.isAndroid && path.startsWith('content://')) {
       await TalosStorageBridge.openUri(path);
       return;
@@ -125,9 +388,33 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
   }
 
+  void _setRepeatStart() {
+    final controller = _controller;
+    if (controller == null) return;
+    setState(() {
+      _repeatStart = controller.value.position;
+      // A start at or after the old end would make the range invalid.
+      if (_repeatEnd != null && _repeatEnd! <= _repeatStart!) {
+        _repeatEnd = null;
+      }
+    });
+  }
+
+  void _setRepeatEnd() {
+    final controller = _controller;
+    if (controller == null) return;
+    setState(() {
+      _repeatEnd = controller.value.position;
+      if (_repeatStart != null && _repeatEnd! <= _repeatStart!) {
+        _repeatStart = null;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final entry = _entry;
 
     Widget body;
     if (_error != null) {
@@ -136,7 +423,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       // Hero destination while the file opens: the incoming thumbnail
       // lands here, then the same tag moves to the video or artwork.
       body = Hero(
-        tag: historyHeroTag(widget.entry.id),
+        tag: historyHeroTag(entry.id),
         child: Container(
           color: Colors.black,
           constraints: const BoxConstraints.expand(),
@@ -145,7 +432,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       );
     } else {
       final controller = _controller!;
-      final isAudio = widget.entry.kind == HistoryKind.audio;
+      final isAudio = entry.kind == HistoryKind.audio;
+      final next = nextQueueIndex(_index, _queue.length);
+      final prev = previousQueueIndex(_index, _queue.length);
       body = Container(
         color: Colors.black,
         constraints: const BoxConstraints.expand(),
@@ -153,20 +442,86 @@ class _PlayerScreenState extends State<PlayerScreen> {
           children: [
             Expanded(
               child: isAudio
-                  ? _AudioView(entry: widget.entry, controller: controller)
-                  : Center(
-                      child: Hero(
-                        tag: historyHeroTag(widget.entry.id),
-                        child: AspectRatio(
-                          aspectRatio: controller.value.aspectRatio == 0
-                              ? 16 / 9
-                              : controller.value.aspectRatio,
-                          child: VideoPlayer(controller),
+                  ? _AudioView(
+                      entry: entry,
+                      controller: controller,
+                      onTap: _onStageTap,
+                      onDoubleTap: _togglePlay,
+                    )
+                  : LayoutBuilder(
+                      builder: (context, constraints) => GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _onStageTap,
+                        onDoubleTapDown: (details) => _onDoubleTap(
+                          details.localPosition,
+                          constraints.maxWidth,
+                        ),
+                        onVerticalDragStart: (details) => _onVolumeDragStart(
+                          details.localPosition,
+                          constraints.maxWidth,
+                        ),
+                        onVerticalDragUpdate: _onVolumeDragUpdate,
+                        onVerticalDragEnd: (_) => _onVolumeDragEnd(),
+                        child: Stack(
+                          children: [
+                            Center(
+                              child: Hero(
+                                tag: historyHeroTag(entry.id),
+                                child: AspectRatio(
+                                  aspectRatio: controller.value.aspectRatio == 0
+                                      ? 16 / 9
+                                      : controller.value.aspectRatio,
+                                  child: VideoPlayer(controller),
+                                ),
+                              ),
+                            ),
+                            if (_gestureLabel != null)
+                              Positioned(
+                                top: 16,
+                                right: 16,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.6),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    _gestureLabel!,
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
             ),
-            _PlayerControls(controller: controller, title: widget.entry.title),
+            AnimatedOpacity(
+              opacity: _controlsVisible ? 1 : 0,
+              duration: const Duration(milliseconds: 150),
+              child: IgnorePointer(
+                ignoring: !_controlsVisible,
+                child: _PlayerControls(
+                  controller: controller,
+                  title: entry.title,
+                  hasNext: next != null,
+                  hasPrevious: prev != null || _queue.length > 1,
+                  onNext: next != null ? _next : null,
+                  onPrevious: _previous,
+                  repeatStart: _repeatStart,
+                  repeatEnd: _repeatEnd,
+                  onSetRepeatStart: _setRepeatStart,
+                  onSetRepeatEnd: _setRepeatEnd,
+                  onClearRepeat: () => setState(() {
+                    _repeatStart = null;
+                    _repeatEnd = null;
+                  }),
+                ),
+              ),
+            ),
           ],
         ),
       );
@@ -179,11 +534,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       appBar: AppBar(
         backgroundColor: _error == null ? Colors.black : null,
         foregroundColor: _error == null ? Colors.white : null,
-        title: Text(
-          widget.entry.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           // Escape hatch for files the built-in player cannot seek in.
           if (_ready)
@@ -200,50 +551,62 @@ class _PlayerScreenState extends State<PlayerScreen> {
 }
 
 class _AudioView extends StatelessWidget {
-  const _AudioView({required this.entry, required this.controller});
+  const _AudioView({
+    required this.entry,
+    required this.controller,
+    required this.onTap,
+    required this.onDoubleTap,
+  });
 
   final HistoryEntry entry;
   final VideoPlayerController controller;
+  final VoidCallback onTap;
+  final VoidCallback onDoubleTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // Scroll instead of overflowing when the controls leave little height,
     // for example a phone in landscape.
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Hero(
-              tag: historyHeroTag(entry.id),
-              child: _Artwork(
-                url: entry.thumbnailUrl,
-                icon: Icons.music_note,
-                size: 180,
-                iconColor: theme.colorScheme.primary,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      onDoubleTap: onDoubleTap,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Hero(
+                tag: historyHeroTag(entry.id),
+                child: _Artwork(
+                  url: entry.thumbnailUrl,
+                  icon: Icons.music_note,
+                  size: 180,
+                  iconColor: theme.colorScheme.primary,
+                ),
               ),
-            ),
-            const SizedBox(height: 28),
-            Text(
-              entry.title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (entry.uploader != null && entry.uploader!.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 28),
               Text(
-                entry.uploader!,
+                entry.title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 14),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              if (entry.uploader != null && entry.uploader!.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  entry.uploader!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -332,10 +695,31 @@ class _PlayerError extends StatelessWidget {
 }
 
 class _PlayerControls extends StatefulWidget {
-  const _PlayerControls({required this.controller, required this.title});
+  const _PlayerControls({
+    required this.controller,
+    required this.title,
+    required this.hasNext,
+    required this.hasPrevious,
+    required this.onNext,
+    required this.onPrevious,
+    required this.repeatStart,
+    required this.repeatEnd,
+    required this.onSetRepeatStart,
+    required this.onSetRepeatEnd,
+    required this.onClearRepeat,
+  });
 
   final VideoPlayerController controller;
   final String title;
+  final bool hasNext;
+  final bool hasPrevious;
+  final VoidCallback? onNext;
+  final VoidCallback onPrevious;
+  final Duration? repeatStart;
+  final Duration? repeatEnd;
+  final VoidCallback onSetRepeatStart;
+  final VoidCallback onSetRepeatEnd;
+  final VoidCallback onClearRepeat;
 
   @override
   State<_PlayerControls> createState() => _PlayerControlsState();
@@ -346,6 +730,8 @@ class _PlayerControlsState extends State<_PlayerControls> {
   bool _wasPlaying = false;
   bool _dragging = false;
   double _dragValue = 0;
+  Timer? _sleepTimer;
+  int? _sleepMinutes;
 
   @override
   void initState() {
@@ -362,11 +748,16 @@ class _PlayerControlsState extends State<_PlayerControls> {
       _controller.removeListener(_tick);
       _controller = widget.controller;
       _controller.addListener(_tick);
+      // A track change cancels the sleep timer: the user picked the next
+      // track deliberately, so pausing mid-way through it would surprise.
+      _sleepTimer?.cancel();
+      _sleepMinutes = null;
     }
   }
 
   @override
   void dispose() {
+    _sleepTimer?.cancel();
     _controller.removeListener(_tick);
     super.dispose();
   }
@@ -393,6 +784,17 @@ class _PlayerControlsState extends State<_PlayerControls> {
     _controller.seekTo(skipTarget(value.position, delta, value.duration));
   }
 
+  void _setSleepTimer(int? minutes) {
+    _sleepTimer?.cancel();
+    setState(() => _sleepMinutes = minutes);
+    if (minutes == null) return;
+    _sleepTimer = Timer(Duration(minutes: minutes), () {
+      if (!mounted) return;
+      _controller.pause();
+      setState(() => _sleepMinutes = null);
+    });
+  }
+
   static String _label(Duration d) {
     final total = d.inSeconds;
     final hh = total ~/ 3600;
@@ -412,8 +814,10 @@ class _PlayerControlsState extends State<_PlayerControls> {
     // Without a duration the slider cannot map a position, so it is disabled
     // instead of snapping back and looking broken.
     final seekable = total > 0;
+    final repeatActive = widget.repeatStart != null && widget.repeatEnd != null;
 
-    // Keyboard control for desktop: space plays or pauses, arrows seek.
+    // Keyboard control for desktop: space plays or pauses, arrows seek,
+    // N and P move through the playback queue.
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.space): _toggle,
@@ -421,6 +825,9 @@ class _PlayerControlsState extends State<_PlayerControls> {
             _skip(const Duration(seconds: -10)),
         const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
             _skip(const Duration(seconds: 10)),
+        const SingleActivator(LogicalKeyboardKey.keyN): () =>
+            widget.onNext?.call(),
+        const SingleActivator(LogicalKeyboardKey.keyP): widget.onPrevious,
       },
       child: Focus(
         autofocus: true,
@@ -493,6 +900,17 @@ class _PlayerControlsState extends State<_PlayerControls> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton(
+                    tooltip: l.previousTrack,
+                    icon: const Icon(
+                      Icons.skip_previous_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                    // Previous always works: mid-track it restarts the
+                    // current item, at the start it seeks to zero.
+                    onPressed: widget.hasPrevious ? widget.onPrevious : null,
+                  ),
+                  IconButton(
                     tooltip: l.skipBack,
                     icon: const Icon(
                       Icons.replay_10_rounded,
@@ -501,7 +919,7 @@ class _PlayerControlsState extends State<_PlayerControls> {
                     ),
                     onPressed: () => _skip(const Duration(seconds: -10)),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 8),
                   FloatingActionButton.small(
                     backgroundColor: Colors.white,
                     foregroundColor: Colors.black,
@@ -514,7 +932,7 @@ class _PlayerControlsState extends State<_PlayerControls> {
                       size: 28,
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: 8),
                   IconButton(
                     tooltip: l.skipForward,
                     icon: const Icon(
@@ -524,21 +942,131 @@ class _PlayerControlsState extends State<_PlayerControls> {
                     ),
                     onPressed: () => _skip(const Duration(seconds: 30)),
                   ),
-                  const SizedBox(width: 8),
-                  PopupMenuButton<double>(
-                    tooltip: l.playbackSpeed,
-                    icon: const Icon(Icons.speed, color: Colors.white),
-                    onSelected: (speed) => _controller.setPlaybackSpeed(speed),
-                    itemBuilder: (context) => [
-                      for (final speed in const [
-                        0.5,
-                        0.75,
-                        1.0,
-                        1.25,
-                        1.5,
-                        2.0,
-                      ])
-                        PopupMenuItem(value: speed, child: Text('${speed}x')),
+                  IconButton(
+                    tooltip: l.nextTrack,
+                    icon: const Icon(
+                      Icons.skip_next_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                    onPressed: widget.onNext,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // A-B repeat: set the range, see it, clear it. The screen
+                  // owns the range so looping beats auto-advance.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Tooltip(
+                        message: l.setRepeatA,
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: widget.repeatStart != null
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.white,
+                            minimumSize: const Size(40, 36),
+                          ),
+                          onPressed: widget.onSetRepeatStart,
+                          child: const Text('A'),
+                        ),
+                      ),
+                      Tooltip(
+                        message: l.setRepeatB,
+                        child: TextButton(
+                          style: TextButton.styleFrom(
+                            foregroundColor: widget.repeatEnd != null
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.white,
+                            minimumSize: const Size(40, 36),
+                          ),
+                          onPressed: widget.onSetRepeatEnd,
+                          child: const Text('B'),
+                        ),
+                      ),
+                      if (repeatActive) ...[
+                        Text(
+                          '${_label(widget.repeatStart!)} - ${_label(widget.repeatEnd!)}',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: l.clearRepeat,
+                          icon: const Icon(
+                            Icons.close,
+                            color: Colors.white70,
+                            size: 18,
+                          ),
+                          onPressed: widget.onClearRepeat,
+                        ),
+                      ],
+                    ],
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PopupMenuButton<int?>(
+                        tooltip: l.sleepTimer,
+                        icon: Icon(
+                          Icons.bedtime_outlined,
+                          color: _sleepMinutes == null
+                              ? Colors.white
+                              : Theme.of(context).colorScheme.primary,
+                        ),
+                        onSelected: _setSleepTimer,
+                        itemBuilder: (context) => [
+                          PopupMenuItem<int?>(
+                            value: null,
+                            child: Row(
+                              children: [
+                                if (_sleepMinutes == null)
+                                  const Icon(Icons.check, size: 18),
+                                const SizedBox(width: 8),
+                                Text(l.sleepOff),
+                              ],
+                            ),
+                          ),
+                          for (final minutes in sleepTimerMinutes)
+                            PopupMenuItem<int?>(
+                              value: minutes,
+                              child: Row(
+                                children: [
+                                  if (_sleepMinutes == minutes)
+                                    const Icon(Icons.check, size: 18)
+                                  else
+                                    const SizedBox(width: 26),
+                                  Text(l.sleepMinutes(minutes)),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                      PopupMenuButton<double>(
+                        tooltip: l.playbackSpeed,
+                        icon: const Icon(Icons.speed, color: Colors.white),
+                        onSelected: (speed) =>
+                            _controller.setPlaybackSpeed(speed),
+                        itemBuilder: (context) => [
+                          for (final speed in const [
+                            0.5,
+                            0.75,
+                            1.0,
+                            1.25,
+                            1.5,
+                            2.0,
+                          ])
+                            PopupMenuItem(
+                              value: speed,
+                              child: Text('${speed}x'),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ],
