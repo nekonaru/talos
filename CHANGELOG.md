@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.78.0
+
+Data-safety fixes from a fourth audit: saved files are no longer lost on a partial failure, cancelled downloads clean up, and a resumed download keeps its partial file.
+
+### Improvements
+
+- **Resume actually resumes.** A leftover `.part` file no longer counts as a name collision, so a restored or retried download continues instead of starting over.
+- **Safer cleanup.** Local originals are deleted only after every output was saved, so a later failure cannot destroy the only copy.
+- **Queue import.** Replacing the queue is persisted even when the imported list is empty.
+
+### Bug fixes
+
+- **Cancelled audio.** A cancelled audio download now deletes its leftover files.
+- **Failed merges.** A failed merge removes its partial output and source parts.
+- **Merge cancel.** A merge stopped through the notification cancel is treated as a cancel, not an error, and no longer discards earlier successful merges.
+- **Merge grouping.** Ordinary file names like `Track.final.mp4` are no longer mistaken for stream parts and deleted.
+- **Cancel during post-processing.** No more history rows are written after a cancel.
+- **149 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.78.0-windows-x64.zip`. Linux: `Talos-v0.78.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.77.0
 
 Custom commands are now cancellable on Android and honour the configured working folder.
