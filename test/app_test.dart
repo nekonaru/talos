@@ -25,6 +25,7 @@ import 'package:talos/core/playlist_filter.dart';
 import 'package:talos/core/preset_store.dart';
 import 'package:talos/core/quiet_hours.dart';
 import 'package:talos/core/queue_store.dart';
+import 'package:talos/core/resume_store.dart';
 import 'package:talos/core/saved_link_store.dart';
 import 'package:talos/core/settings_store.dart';
 import 'package:talos/core/storage_bridge.dart';
@@ -1139,6 +1140,19 @@ void main() {
     final newer = File('${file.path}.newer');
     expect(await newer.exists(), isTrue);
     await newer.delete();
+  });
+
+  test('resume positions persist, update and clear', () async {
+    ResumeStore.resetCache();
+    await ResumeStore.save('a', const Duration(seconds: 42));
+    await ResumeStore.save('a', const Duration(seconds: 50));
+    expect(await ResumeStore.positionFor('a'), const Duration(seconds: 50));
+    // Read back from disk, not the in-memory cache.
+    ResumeStore.resetCache();
+    expect(await ResumeStore.positionFor('a'), const Duration(seconds: 50));
+    await ResumeStore.clear('a');
+    expect(await ResumeStore.positionFor('a'), Duration.zero);
+    ResumeStore.resetCache();
   });
 
   test('clearing one clip bound keeps the other', () {
