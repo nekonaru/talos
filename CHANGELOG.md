@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.84.0
+
+Library and insights: collections for finished items, period filters, a grid view, a missing-files integrity check, a download streak, and optional auto-delete of old files.
+
+### New features
+
+- **Collections.** Assign finished items to named collections (for example Music or Workshops) from the item menu, with suggestion chips for existing names. Filter the Finished tab by collection.
+- **Period filter.** Show only the last 7 or 30 days on the Finished tab, combined with search, type, and favorites filters.
+- **Grid view.** Switch Finished between list and grid. The choice is remembered. Grid cards keep the hero flight into the player.
+- **Missing files check.** Insights can scan for finished items whose files are gone from disk and remove just those stale rows.
+- **Download streak.** Insights shows how many consecutive days you have downloaded, ending today or yesterday.
+- **Auto-delete old files.** Optionally delete files and their rows once they pass 30, 90, or 365 days. Off by default; the setting shows how many files it would delete right now and applies immediately.
+
+### Improvements
+
+- **168 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.84.0-windows-x64.zip`. Linux: `Talos-v0.84.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.83.0
 
 Smart queue: per-task pause and resume, queue priorities, bulk URL import, a remaining-time estimate, and retry budgets by error type.

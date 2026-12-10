@@ -5,6 +5,27 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.84.0
+
+Library dan insights: koleksi untuk item selesai, filter periode, tampilan grid, pemeriksaan file hilang, streak unduhan, dan hapus otomatis file lama yang opsional.
+
+### Fitur baru
+
+- **Koleksi.** Tetapkan item selesai ke koleksi bernama (misalnya Musik atau Workshop) dari menu item, dengan chip saran untuk nama yang sudah ada. Filter tab Finished berdasarkan koleksi.
+- **Filter periode.** Tampilkan hanya 7 atau 30 hari terakhir di tab Finished, digabung dengan pencarian, jenis, dan filter favorit.
+- **Tampilan grid.** Beralih Finished antara daftar dan grid. Pilihan diingat. Kartu grid tetap memiliki hero ke player.
+- **Pemeriksaan file hilang.** Insights dapat memindai item selesai yang filenya sudah tidak ada di disk dan menghapus baris usang tersebut saja.
+- **Streak unduhan.** Insights menampilkan berapa hari berturut-turut kamu mengunduh, berakhir hari ini atau kemarin.
+- **Hapus otomatis file lama.** Secara opsional hapus file beserta barisnya setelah melewati 30, 90, atau 365 hari. Default mati; pengaturan menunjukkan berapa file yang akan dihapus sekarang dan langsung diterapkan.
+
+### Peningkatan
+
+- **168 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.84.0-windows-x64.zip`. Linux: `Talos-v0.84.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.83.0
 
 Antrean pintar: jeda dan lanjut per task, prioritas antrean, impor URL massal, estimasi sisa waktu, dan budget retry per jenis error.

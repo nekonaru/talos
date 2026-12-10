@@ -17,6 +17,7 @@ class InsightStats {
     required this.last7Days,
     required this.largest,
     required this.oldestDayMs,
+    required this.downloadStreakDays,
   });
 
   final int totalCount;
@@ -38,6 +39,11 @@ class InsightStats {
 
   /// Timestamp of the oldest dated entry, or null when none are dated.
   final int? oldestDayMs;
+
+  /// Consecutive days with at least one download, ending today (or
+  /// yesterday when nothing was downloaded yet today). Zero when the
+  /// streak already broke.
+  final int downloadStreakDays;
 
   double get videoShare => totalBytes > 0 ? videoBytes / totalBytes : 0;
   double get audioShare => totalBytes > 0 ? audioBytes / totalBytes : 0;
@@ -90,6 +96,25 @@ InsightStats buildInsights(List<HistoryEntry> entries, {DateTime? now}) {
   final largest = [...entries]
     ..sort((a, b) => (b.sizeBytes ?? 0).compareTo(a.sizeBytes ?? 0));
 
+  final activeDays = <String>{};
+  for (final entry in entries) {
+    if (entry.dateMs <= 0) continue;
+    final date = DateTime.fromMillisecondsSinceEpoch(entry.dateMs);
+    activeDays.add(
+      DateTime.utc(date.year, date.month, date.day).toIso8601String(),
+    );
+  }
+  var streak = 0;
+  var cursor = todayUtc;
+  // The streak may end yesterday: today has no download yet but the run
+  // is still alive until the day passes.
+  bool hasDay(DateTime day) => activeDays.contains(day.toIso8601String());
+  if (!hasDay(cursor)) cursor = cursor.subtract(const Duration(days: 1));
+  while (hasDay(cursor)) {
+    streak++;
+    cursor = cursor.subtract(const Duration(days: 1));
+  }
+
   return InsightStats(
     totalCount: entries.length,
     videoCount: videoCount,
@@ -104,5 +129,73 @@ InsightStats buildInsights(List<HistoryEntry> entries, {DateTime? now}) {
     last7Days: dayBuckets,
     largest: largest.take(5).toList(),
     oldestDayMs: oldestDayMs,
+    downloadStreakDays: streak,
   );
+}
+
+/// Filters history by text query, kind, favorites, collection, and age.
+/// [query] matches title, URL, and uploader case-insensitively, like the
+/// Finished search always has. [addedWithinDays] keeps entries dated at
+/// most that many days ago; undated entries are dropped when a period
+/// filter is active because their age is unknown.
+List<HistoryEntry> filterHistoryEntries(
+  List<HistoryEntry> entries, {
+  String query = '',
+  HistoryKind? kind,
+  bool favoritesOnly = false,
+  String collection = '',
+  int? addedWithinDays,
+  int? nowMs,
+}) {
+  final q = query.trim().toLowerCase();
+  final cutoff = addedWithinDays == null
+      ? null
+      : (nowMs ?? DateTime.now().millisecondsSinceEpoch) -
+            addedWithinDays * Duration.millisecondsPerDay;
+  return [
+    for (final entry in entries)
+      if (kind == null || entry.kind == kind)
+        if (!favoritesOnly || entry.favorite)
+          if (collection.isEmpty || entry.collection == collection)
+            if (cutoff == null || (entry.dateMs > 0 && entry.dateMs >= cutoff))
+              if (q.isEmpty ||
+                  entry.title.toLowerCase().contains(q) ||
+                  entry.url.toLowerCase().contains(q) ||
+                  (entry.uploader ?? '').toLowerCase().contains(q))
+                entry,
+  ];
+}
+
+/// Distinct non-empty collection names, sorted case-insensitively.
+List<String> collectionsOf(List<HistoryEntry> entries) {
+  final names = <String>{};
+  for (final entry in entries) {
+    if (entry.collection.isNotEmpty) names.add(entry.collection);
+  }
+  return names.toList()
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+}
+
+/// Entries whose local file no longer exists on disk, according to the
+/// injected [exists] check. Content URIs and empty paths are skipped:
+/// their presence cannot be judged with a plain file check.
+List<HistoryEntry> missingFileEntries(
+  List<HistoryEntry> entries,
+  bool Function(HistoryEntry entry) exists,
+) {
+  return [
+    for (final entry in entries)
+      if (entry.filePath.isNotEmpty &&
+          !entry.filePath.startsWith('content://') &&
+          !exists(entry))
+        entry,
+  ];
+}
+
+/// Entries dated before [cutoffMs]. Undated entries are never stale.
+List<HistoryEntry> staleEntries(List<HistoryEntry> entries, int cutoffMs) {
+  return [
+    for (final entry in entries)
+      if (entry.dateMs > 0 && entry.dateMs < cutoffMs) entry,
+  ];
 }

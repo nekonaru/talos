@@ -513,6 +513,129 @@ void main() {
     ]);
   });
 
+  test(
+    'filterHistoryEntries combines query kind favorite period collection',
+    () {
+      final now = DateTime(2026, 12, 11).millisecondsSinceEpoch;
+      final day = const Duration(days: 1).inMilliseconds;
+      final entries = [
+        entry('a', dateMs: now - day, title: 'Cat video')
+          ..collection = 'Animals',
+        entry(
+          'b',
+          dateMs: now - 3 * day,
+          title: 'Dog song',
+          kind: HistoryKind.audio,
+          favorite: true,
+        )..collection = 'Animals',
+        entry('c', dateMs: now - 40 * day, title: 'Old cat')
+          ..collection = 'Archive',
+        entry('d', dateMs: 0, title: 'Undated cat'),
+      ];
+      List<String> ids(List<HistoryEntry> rows) =>
+          rows.map((e) => e.id).toList();
+      expect(ids(filterHistoryEntries(entries, query: 'cat', nowMs: now)), [
+        'a',
+        'c',
+        'd',
+      ]);
+      expect(
+        ids(filterHistoryEntries(entries, kind: HistoryKind.audio, nowMs: now)),
+        ['b'],
+      );
+      expect(
+        ids(filterHistoryEntries(entries, favoritesOnly: true, nowMs: now)),
+        ['b'],
+      );
+      expect(
+        ids(filterHistoryEntries(entries, addedWithinDays: 7, nowMs: now)),
+        ['a', 'b'],
+      );
+      expect(
+        ids(filterHistoryEntries(entries, collection: 'Animals', nowMs: now)),
+        ['a', 'b'],
+      );
+      expect(collectionsOf(entries), ['Animals', 'Archive']);
+    },
+  );
+
+  test('download streak counts consecutive days ending today or yesterday', () {
+    final now = DateTime(2026, 12, 11, 15);
+    int dayMs(int daysAgo) =>
+        now.subtract(Duration(days: daysAgo)).millisecondsSinceEpoch;
+    final entries = [
+      entry('a', dateMs: dayMs(0)),
+      entry('b', dateMs: dayMs(1)),
+      entry('c', dateMs: dayMs(2)),
+      entry('d', dateMs: dayMs(5)),
+    ];
+    expect(buildInsights(entries, now: now).downloadStreakDays, 3);
+    // Nothing today yet: the streak ending yesterday still counts.
+    final yesterdayOnly = [
+      entry('a', dateMs: dayMs(1)),
+      entry('b', dateMs: dayMs(2)),
+    ];
+    expect(buildInsights(yesterdayOnly, now: now).downloadStreakDays, 2);
+    // A gap two days ago breaks it.
+    final broken = [entry('a', dateMs: dayMs(0)), entry('b', dateMs: dayMs(3))];
+    expect(buildInsights(broken, now: now).downloadStreakDays, 1);
+    expect(buildInsights([], now: now).downloadStreakDays, 0);
+  });
+
+  test('missing and stale helpers only judge local dated files', () {
+    final entries = [
+      entry('a', dateMs: 100),
+      entry('b', dateMs: 100)..filePath = 'content://media/b',
+      entry('c', dateMs: 100)..filePath = '',
+      entry('d', dateMs: 100),
+    ];
+    final missing = missingFileEntries(entries, (e) => e.id != 'a');
+    expect(missing.map((e) => e.id).toList(), ['a']);
+    expect(staleEntries(entries, 200).map((e) => e.id).toList(), [
+      'a',
+      'b',
+      'c',
+      'd',
+    ]);
+    expect(staleEntries(entries, 100), isEmpty);
+  });
+
+  test('collection persists and normalizes on set', () async {
+    final store = await HistoryStore.load();
+    final item = entry('col1', dateMs: 100)..collection = 'Workshops';
+    await store.add(item);
+    await store.setCollection('col1', '  My   Music  ');
+    final reloaded = (await HistoryStore.load()).entries.single;
+    expect(reloaded.collection, 'My Music');
+    await store.setCollection('col1', 'x' * 60);
+    final capped = (await HistoryStore.load()).entries.single;
+    expect(capped.collection.length, 40);
+    await store.setCollection('col1', '');
+    expect((await HistoryStore.load()).entries.single.collection, '');
+  });
+
+  test('new settings parse defensively and round trip', () {
+    final parsed = TalosSettings.fromJson({
+      'autoDeleteFilesAfterDays': 90,
+      'finishedGridView': true,
+    });
+    expect(parsed.autoDeleteFilesAfterDays, 90);
+    expect(parsed.finishedGridView, isTrue);
+    final bad = TalosSettings.fromJson({
+      'autoDeleteFilesAfterDays': 'soon',
+      'finishedGridView': 'grid',
+    });
+    expect(bad.autoDeleteFilesAfterDays, 0);
+    expect(bad.finishedGridView, isFalse);
+    final copied = parsed.copyWith(finishedGridView: false);
+    expect(copied.finishedGridView, isFalse);
+    expect(copied.autoDeleteFilesAfterDays, 90);
+    expect(
+      TalosSettings.fromJson(copied.toJson()).autoDeleteFilesAfterDays,
+      90,
+    );
+  });
+
   test('removeMany removes only matching ids and persists', () async {
     final store = await HistoryStore.load();
     await store.add(entry('a', dateMs: 1));

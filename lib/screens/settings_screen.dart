@@ -1053,6 +1053,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     },
                   ),
                 ),
+                ListTile(
+                  leading: const Icon(Icons.delete_forever_outlined),
+                  title: Text(l.autoDeleteFiles),
+                  subtitle: Text(
+                    settings.autoDeleteFilesAfterDays == 0
+                        ? l.autoDeleteFilesHint
+                        : l.autoDeletePreview(
+                            manager.history.entries
+                                .where((entry) =>
+                                    entry.dateMs > 0 &&
+                                    entry.dateMs <
+                                        DateTime.now()
+                                            .subtract(Duration(days: settings.autoDeleteFilesAfterDays))
+                                            .millisecondsSinceEpoch)
+                                .length,
+                          ),
+                  ),
+                  trailing: DropdownButton<int>(
+                    value: settings.autoDeleteFilesAfterDays,
+                    underline: const SizedBox(),
+                    items: [
+                      for (final days in const [0, 30, 90, 365])
+                        DropdownMenuItem(
+                          value: days,
+                          child: Text(days == 0
+                              ? l.autoRetryOff
+                              : l.autoDeleteDays(days)),
+                        ),
+                    ],
+                    onChanged: (value) async {
+                      await manager.settings.mutate(
+                        (s) => s.copyWith(autoDeleteFilesAfterDays: value ?? 0),
+                      );
+                      // Apply right away instead of at the next launch.
+                      await manager.applyAutoDelete();
+                    },
+                  ),
+                ),
                 if (Theme.of(context).platform == TargetPlatform.android)
                   SwitchListTile(
                     secondary: const Icon(Icons.wifi_outlined),

@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'background_service.dart';
 import 'history_store.dart';
 import 'ids.dart';
+import 'insights.dart';
 import 'preset_store.dart';
 import 'quiet_hours.dart';
 import 'queue_store.dart';
@@ -314,6 +315,8 @@ class DownloadManager extends ChangeNotifier {
       if (manager._tasks.isNotEmpty) unawaited(manager._pump());
     }
     await manager.applyHistoryRetention();
+    // File deletion can touch storage repeatedly; never delay first frame.
+    unawaited(manager.applyAutoDelete());
     // After the restore: a queued task may still own an old .part file, and
     // deleting it would restart that download from zero.
     if (settings.value.autoCleanTemp && manager._tasks.isEmpty) {
@@ -326,6 +329,43 @@ class DownloadManager extends ChangeNotifier {
       }
     }
     return manager;
+  }
+
+  /// Deletes finished files (and their history rows) older than the
+  /// configured auto-delete age. Opt-in and off by default. A file that
+  /// cannot be deleted keeps its history row so nothing is orphaned
+  /// silently; a file that is already gone just drops the row.
+  Future<void> applyAutoDelete({DateTime? now}) async {
+    final days = _settings.value.autoDeleteFilesAfterDays;
+    if (days <= 0) return;
+    final reference = now ?? DateTime.now();
+    final cutoff = reference
+        .subtract(Duration(days: days))
+        .millisecondsSinceEpoch;
+    final stale = staleEntries(_history.entries, cutoff);
+    if (stale.isEmpty) return;
+    final removable = <String>[];
+    for (final entry in stale) {
+      if (entry.filePath.isEmpty) {
+        removable.add(entry.id);
+        continue;
+      }
+      final exists = entry.filePath.startsWith('content://')
+          ? true
+          : File(entry.filePath).existsSync();
+      if (!exists) {
+        removable.add(entry.id);
+        continue;
+      }
+      try {
+        if (await TalosStorageBridge.deleteDownloadedFile(entry.filePath)) {
+          removable.add(entry.id);
+        }
+      } catch (_) {
+        // Keep the row: the user can still see and retry the file.
+      }
+    }
+    if (removable.isNotEmpty) await _history.removeMany(removable);
   }
 
   /// Drops history rows older than the configured retention. Safe to call

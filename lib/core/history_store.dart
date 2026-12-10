@@ -25,6 +25,7 @@ class HistoryEntry {
     this.sizeBytes,
     this.thumbnailUrl,
     this.favorite = false,
+    this.collection = '',
   });
 
   factory HistoryEntry.fromJson(Map<String, dynamic> json) {
@@ -46,6 +47,9 @@ class HistoryEntry {
       sizeBytes: (json['sizeBytes'] as num?)?.toInt(),
       thumbnailUrl: json['thumbnailUrl'] as String?,
       favorite: (json['favorite'] as bool?) ?? false,
+      collection: json['collection'] is String
+          ? json['collection'] as String
+          : '',
     );
   }
 
@@ -60,6 +64,11 @@ class HistoryEntry {
   final String? thumbnailUrl;
   bool favorite;
 
+  /// User-assigned collection name (for example "Music" or "Workshops").
+  /// Empty means uncollected. Older history files have no such key and
+  /// parse as empty.
+  String collection;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
@@ -71,6 +80,7 @@ class HistoryEntry {
     'sizeBytes': sizeBytes,
     'thumbnailUrl': thumbnailUrl,
     'favorite': favorite,
+    'collection': collection,
   };
 
   /// Decodes one entry, returning null for a malformed record. Used when
@@ -368,6 +378,25 @@ class HistoryStore extends ChangeNotifier {
     for (final entry in _entries) {
       if (entry.id == id) {
         entry.favorite = !entry.favorite;
+        break;
+      }
+    }
+    revision++;
+    notifyListeners();
+    await _persist();
+  }
+
+  /// Assigns (or clears, with empty text) the collection of one entry.
+  /// Names are trimmed, internal whitespace is collapsed, and length is
+  /// capped so filter chips stay readable.
+  Future<void> setCollection(String id, String collection) async {
+    final normalized = collection.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final capped = normalized.length > 40
+        ? normalized.substring(0, 40).trim()
+        : normalized;
+    for (final entry in _entries) {
+      if (entry.id == id) {
+        entry.collection = capped;
         break;
       }
     }
