@@ -14,6 +14,7 @@ import '../app_scope.dart';
 import '../core/app_info.dart';
 import '../core/history_store.dart';
 import '../core/backup.dart';
+import '../core/desktop_tray.dart';
 import '../core/motion.dart';
 import '../core/command_template_store.dart';
 import '../core/queue_store.dart';
@@ -1646,6 +1647,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: settings.autoBackup,
                   onChanged: (value) => manager.settings.mutate((s) => s.copyWith(autoBackup: value)),
                 ),
+                if (TalosDesktopTray.isDesktopPlatform)
+                  SwitchListTile(
+                    secondary: const Icon(Icons.push_pin_outlined),
+                    title: Text(l.minimizeToTray),
+                    subtitle: Text(l.minimizeToTrayHint),
+                    value: settings.minimizeToTray,
+                    onChanged: (value) async {
+                      await manager.settings.mutate((s) => s.copyWith(minimizeToTray: value));
+                      await talosDesktopTray.setEnabled(value, manager);
+                    },
+                  ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.table_view_outlined),

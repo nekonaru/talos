@@ -193,6 +193,10 @@
   "widgetQueued": "{count} dalam antrean",
   "@widgetQueued": { "placeholders": { "count": { "type": "int" } } },
   "widgetIdle": "Tidak ada unduhan aktif",
+  "minimizeToTray": "Minimalkan ke tray",
+  "minimizeToTrayHint": "Menutup jendela menyembunyikan Talos ke ikon tray alih-alih keluar. Unduhan tetap berjalan.",
+  "trayOpen": "Buka Talos",
+  "trayQuit": "Keluar",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

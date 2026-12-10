@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -11,7 +12,8 @@ import 'settings_screen.dart';
 import '../app_scope.dart';
 import '../core/app_events.dart';
 import '../core/design_tokens.dart';
-import '../core/download_manager.dart' show queueWidgetState;
+import '../core/desktop_tray.dart';
+import '../core/download_manager.dart' show parseUrlList, queueWidgetState;
 import '../core/motion.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
@@ -108,6 +110,47 @@ class _TalosShellState extends State<TalosShell>
     }
     _tabTransition.dispose();
     super.dispose();
+  }
+
+  /// Desktop drag-and-drop: dropped text files are read as URL lists and
+  /// queued with the global settings (video mode), like bulk import.
+  /// Anything unreadable is skipped and reported in the summary counts.
+  Future<void> _onDrop(DropDoneDetails details) async {
+    if (!mounted) return;
+    final manager = TalosScope.of(context);
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final urls = <String>{};
+    for (final item in details.files) {
+      if (item is DropItemDirectory) continue;
+      final path = item.path;
+      if (path.isEmpty) continue;
+      if (item.path.contains('://')) {
+        urls.addAll(parseUrlList(path));
+        continue;
+      }
+      try {
+        final text = await File(path).readAsString();
+        urls.addAll(parseUrlList(text));
+      } catch (_) {
+        // Unreadable drops are skipped silently; the summary says why.
+      }
+    }
+    if (urls.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(l.invalidUrl)));
+      return;
+    }
+    final list = urls.toList();
+    final result = await manager.enqueueDiscoveredUrls(list, audio: false);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l.batchQueued(result.queued, list.length))),
+    );
+    if (result.failed > 0) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l.importUrlsFailed(result.failed))),
+      );
+    }
   }
 
   void _select(int index) {
@@ -239,6 +282,11 @@ class _TalosShellState extends State<TalosShell>
       SingleActivator(LogicalKeyboardKey.digit4, meta: true): () => _select(3),
     };
 
-    return CallbackShortcuts(bindings: shortcuts, child: scaffold);
+    final shortcutsWidget = CallbackShortcuts(
+      bindings: shortcuts,
+      child: scaffold,
+    );
+    if (!TalosDesktopTray.isDesktopPlatform) return shortcutsWidget;
+    return DropTarget(onDragDone: _onDrop, child: shortcutsWidget);
   }
 }

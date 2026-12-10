@@ -82,6 +82,7 @@ class TalosSettings {
     this.reduceMotion = false,
     this.amoledTheme = false,
     this.autoBackup = false,
+    this.minimizeToTray = false,
   });
 
   factory TalosSettings.fromJson(Map<String, dynamic> json) {
@@ -269,6 +270,7 @@ class TalosSettings {
       reduceMotion: boolean('reduceMotion', false),
       amoledTheme: boolean('amoledTheme', false),
       autoBackup: boolean('autoBackup', false),
+      minimizeToTray: boolean('minimizeToTray', false),
     );
   }
 
@@ -357,6 +359,10 @@ class TalosSettings {
   /// folder. Off by default.
   bool autoBackup;
 
+  /// Desktop only: closing the window hides it to the tray instead of
+  /// quitting. Off by default; enabling creates the tray icon.
+  bool minimizeToTray;
+
   Map<String, dynamic> toJson() => {
     'themeMode': themeMode,
     'accent': accent,
@@ -428,6 +434,7 @@ class TalosSettings {
     'reduceMotion': reduceMotion,
     'amoledTheme': amoledTheme,
     'autoBackup': autoBackup,
+    'minimizeToTray': minimizeToTray,
   };
 
   ThemeMode get theme => switch (themeMode) {
@@ -526,6 +533,7 @@ class TalosSettings {
     bool? reduceMotion,
     bool? amoledTheme,
     bool? autoBackup,
+    bool? minimizeToTray,
   }) {
     return TalosSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -608,6 +616,7 @@ class TalosSettings {
       reduceMotion: reduceMotion ?? this.reduceMotion,
       amoledTheme: amoledTheme ?? this.amoledTheme,
       autoBackup: autoBackup ?? this.autoBackup,
+      minimizeToTray: minimizeToTray ?? this.minimizeToTray,
     );
   }
 }
