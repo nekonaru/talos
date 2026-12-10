@@ -127,6 +127,9 @@
   "featureOn": "Aktif",
   "featureOff": "Nonaktif",
   "unknownSize": "Ukuran tidak diketahui",
+  "showAll": "Tampilkan semua",
+  "showLess": "Tampilkan lebih sedikit",
+  "playbackSpeed": "Kecepatan putar",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

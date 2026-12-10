@@ -121,6 +121,9 @@
   "featureOn": "On",
   "featureOff": "Off",
   "unknownSize": "Unknown size",
+  "showAll": "Show all",
+  "showLess": "Show less",
+  "playbackSpeed": "Playback speed",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

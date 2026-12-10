@@ -160,10 +160,18 @@ def cancel_merge(task_id=None):
         pass
 
 
-def _run(argv, on_line, is_cancelled, on_destination=None, stderr_sink=None):
+def _run(argv, on_line, is_cancelled, on_destination=None, stderr_sink=None, lock_timeout=None):
     import yt_dlp
 
-    with _OUTPUT_LOCK:
+    # A hung command holds the stdout swap forever. A bounded wait turns that
+    # into a clear error instead of an endless queue.
+    if lock_timeout is None:
+        acquired = _OUTPUT_LOCK.acquire()
+    else:
+        acquired = _OUTPUT_LOCK.acquire(timeout=lock_timeout)
+    if not acquired:
+        raise RuntimeError('The engine is busy with another command')
+    try:
         writer = _LineWriter(on_line, is_cancelled, on_destination)
         # stderr carries yt-dlp's ERROR diagnostics. The desktop engine keeps
         # them in the same log, so Android does too unless a caller opts out.
@@ -181,6 +189,8 @@ def _run(argv, on_line, is_cancelled, on_destination=None, stderr_sink=None):
                 err_writer.flush()
             finally:
                 sys.stdout, sys.stderr = old_out, old_err
+    finally:
+        _OUTPUT_LOCK.release()
 
 
 def version():
@@ -286,10 +296,14 @@ def custom(template, url):
     if not parts:
         return 'The command template is empty.'
     try:
-        _run(parts, lambda line: buffer.write(line + '\n'), lambda: False)
+        # Never wait behind a running download: the UI gives up after 120 s
+        # and the command would run invisibly.
+        _run(parts, lambda line: buffer.write(line + '\n'), lambda: False, lock_timeout=2)
     except SystemExit as exc:
         if exc.code not in (0, None):
             buffer.write('yt-dlp exited with code %s\n' % exc.code)
+    except RuntimeError as exc:
+        buffer.write('%s\n' % exc)
     return buffer.getvalue()
 
 
@@ -448,7 +462,8 @@ def run(task_id, argv_json, merge=False):
                 pass
 
     try:
-        _run(argv, on_line, is_cancelled, on_destination if merge else None)
+        # Bounded wait: a stuck command must not hang the queue forever.
+        _run(argv, on_line, is_cancelled, on_destination if merge else None, lock_timeout=600)
     except DownloadCancelled:
         # No history row is written for a cancelled task, so its files would
         # be orphaned in private storage.
@@ -459,6 +474,10 @@ def run(task_id, argv_json, merge=False):
             pass
         else:
             return json.dumps({'status': 'error', 'message': 'yt-dlp exited with code %s' % exc.code})
+    except RuntimeError as exc:
+        # For example "engine busy": a clean message beats a traceback.
+        drop_files(state.get('files'))
+        return json.dumps({'status': 'error', 'message': str(exc)})
     except Exception:
         return json.dumps({'status': 'error', 'message': traceback.format_exc(limit=3)})
 

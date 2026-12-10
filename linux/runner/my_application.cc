@@ -1,6 +1,7 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <glib/gstdio.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
@@ -17,6 +18,57 @@ G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+}
+
+// Window size is remembered across launches in ~/.config/talos/window.ini so
+// the app reopens the way the user left it.
+static gchar* window_state_path() {
+  return g_build_filename(g_get_user_config_dir(), "talos", "window.ini", NULL);
+}
+
+static void load_window_size(int* width, int* height) {
+  *width = 1280;
+  *height = 720;
+  g_autofree gchar* path = window_state_path();
+  g_autoptr(GKeyFile) key_file = g_key_file_new();
+  if (!g_key_file_load_from_file(key_file, path, G_KEY_FILE_NONE, NULL)) {
+    return;
+  }
+  g_autoptr(GError) error = nullptr;
+  gint saved_width = g_key_file_get_integer(key_file, "window", "width", &error);
+  if (error != nullptr) {
+    return;
+  }
+  gint saved_height = g_key_file_get_integer(key_file, "window", "height", &error);
+  if (error != nullptr) {
+    return;
+  }
+  // Ignore nonsense from a hand-edited or corrupt file.
+  if (saved_width >= 400 && saved_height >= 300) {
+    *width = saved_width;
+    *height = saved_height;
+  }
+}
+
+static void save_window_size(GtkWindow* window) {
+  gint width = 0;
+  gint height = 0;
+  gtk_window_get_size(window, &width, &height);
+  if (width <= 0 || height <= 0) {
+    return;
+  }
+  g_autofree gchar* dir = g_build_filename(g_get_user_config_dir(), "talos", NULL);
+  g_mkdir_with_parents(dir, 0700);
+  g_autofree gchar* path = window_state_path();
+  g_autoptr(GKeyFile) key_file = g_key_file_new();
+  g_key_file_set_integer(key_file, "window", "width", width);
+  g_key_file_set_integer(key_file, "window", "height", height);
+  // Best effort: a read-only config dir must not break shutdown.
+  g_key_file_save_to_file(key_file, path, NULL);
+}
+
+static void window_destroy_cb(GtkWidget* widget, gpointer data) {
+  save_window_size(GTK_WINDOW(widget));
 }
 
 // Implements GApplication::activate.
@@ -52,7 +104,11 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "Talos");
   }
 
-  gtk_window_set_default_size(window, 1280, 720);
+  int window_width = 1280;
+  int window_height = 720;
+  load_window_size(&window_width, &window_height);
+  gtk_window_set_default_size(window, window_width, window_height);
+  g_signal_connect(window, "destroy", G_CALLBACK(window_destroy_cb), nullptr);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

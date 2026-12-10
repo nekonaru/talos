@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:open_file/open_file.dart';
 import 'package:video_player/video_player.dart';
 
@@ -360,7 +361,16 @@ class _PlayerControlsState extends State<_PlayerControls> {
     // instead of snapping back and looking broken.
     final seekable = total > 0;
 
-    return Container(
+    // Keyboard control for desktop: space plays or pauses, arrows seek.
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.space): _toggle,
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _skip(const Duration(seconds: -10)),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _skip(const Duration(seconds: 10)),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Container(
       color: Colors.black,
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
       child: Column(
@@ -428,9 +438,21 @@ class _PlayerControlsState extends State<_PlayerControls> {
                 icon: const Icon(Icons.forward_30_rounded, color: Colors.white, size: 32),
                 onPressed: () => _skip(const Duration(seconds: 30)),
               ),
+              const SizedBox(width: 8),
+              PopupMenuButton<double>(
+                tooltip: l.playbackSpeed,
+                icon: const Icon(Icons.speed, color: Colors.white),
+                onSelected: (speed) => _controller.setPlaybackSpeed(speed),
+                itemBuilder: (context) => [
+                  for (final speed in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+                    PopupMenuItem(value: speed, child: Text('${speed}x')),
+                ],
+              ),
             ],
           ),
         ],
+      ),
+        ),
       ),
     );
   }
