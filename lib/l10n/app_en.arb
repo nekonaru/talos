@@ -183,6 +183,10 @@
   "noCrashLog": "No crashes recorded.",
   "clearCrashLog": "Clear",
   "copyCrashLog": "Copy log",
+  "widgetPaused": "Paused",
+  "widgetQueued": "{count} queued",
+  "@widgetQueued": { "placeholders": { "count": { "type": "int" } } },
+  "widgetIdle": "No active downloads",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

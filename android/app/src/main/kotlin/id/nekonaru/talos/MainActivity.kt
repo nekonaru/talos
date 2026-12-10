@@ -1,9 +1,25 @@
 package id.nekonaru.talos
 
 import android.app.Activity
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.os.Build
+import android.util.Rational
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+
+/**
+ * Whether the player screen is currently open, shared with the storage
+ * bridge. Only then does pressing Home enter picture-in-picture: the user
+ * asked to keep watching, so shrinking the player is a feature, not a
+ * surprise for every screen of the app.
+ */
+object TalosPipState {
+    @Volatile var enabled: Boolean = false
+    @Volatile var aspectRatio: Double = 16.0 / 9.0
+}
+
+
 
 class MainActivity : FlutterActivity() {
     private val intentBridge = IntentBridge()
@@ -23,6 +39,23 @@ class MainActivity : FlutterActivity() {
             } catch (_: Exception) {
             }
         }.start()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (!TalosPipState.enabled) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        // PictureInPictureParams rejects aspect ratios outside roughly
+        // 1:2.39 to 2.39:1, and some containers report nonsense sizes.
+        val aspect = TalosPipState.aspectRatio.coerceIn(0.42, 2.39)
+        val params = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational((aspect * 100).toInt().coerceAtLeast(1), 100))
+            .build()
+        try {
+            enterPictureInPictureMode(params)
+        } catch (_: Exception) {
+            // PiP is best effort: the activity simply backgrounds as usual.
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

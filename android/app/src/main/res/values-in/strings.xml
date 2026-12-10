@@ -4,4 +4,5 @@
     <string name="shortcut_downloads">Unduhan</string>
     <string name="shortcut_pause">Jeda antrean</string>
     <string name="tile_label">Antrean Talos</string>
+    <string name="widget_description">Menampilkan unduhan aktif dan jumlah antrean</string>
 </resources>

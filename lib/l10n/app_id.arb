@@ -189,6 +189,10 @@
   "noCrashLog": "Tidak ada crash tercatat.",
   "clearCrashLog": "Bersihkan",
   "copyCrashLog": "Salin log",
+  "widgetPaused": "Dijeda",
+  "widgetQueued": "{count} dalam antrean",
+  "@widgetQueued": { "placeholders": { "count": { "type": "int" } } },
+  "widgetIdle": "Tidak ada unduhan aktif",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

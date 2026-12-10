@@ -175,6 +175,43 @@ Duration? queueRemainingSeconds(Iterable<DownloadTask> tasks) {
   return Duration(seconds: total.round());
 }
 
+/// Snapshot used by the Android home-screen widget: the running task (if
+/// any) drives the title and progress bar, waiting tasks (queued or
+/// paused) drive the count line.
+({String title, int percent, int queued, bool hasRunning, bool hasPaused})
+queueWidgetState(Iterable<DownloadTask> tasks) {
+  String title = '';
+  var percent = 0;
+  var queued = 0;
+  var hasRunning = false;
+  var hasPaused = false;
+  for (final task in tasks) {
+    switch (task.status) {
+      case TaskStatus.running:
+        if (!hasRunning) {
+          hasRunning = true;
+          title = task.title;
+          percent = (task.progress * 100).round().clamp(0, 100);
+        }
+      case TaskStatus.queued:
+        queued++;
+      case TaskStatus.paused:
+        queued++;
+        hasPaused = true;
+      case TaskStatus.completed:
+      case TaskStatus.failed:
+      case TaskStatus.cancelled:
+    }
+  }
+  return (
+    title: title,
+    percent: percent,
+    queued: queued,
+    hasRunning: hasRunning,
+    hasPaused: hasPaused,
+  );
+}
+
 /// Builds a download request from global settings for paths that queue
 /// without opening Configure (batch fetch, bulk import). Every transport
 /// setting is carried over, including custom headers: silently dropping

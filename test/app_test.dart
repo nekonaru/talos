@@ -820,6 +820,41 @@ not-a-url
     expect(queueRemainingSeconds([task('x', TaskStatus.queued, null)]), isNull);
   });
 
+  test('widget state picks the running task and counts waiting work', () {
+    DownloadTask task(String id, TaskStatus status, {double progress = 0}) {
+      return DownloadTask(
+          id: id,
+          title: 'Title $id',
+          url: 'https://example.com/$id',
+          kind: HistoryKind.video,
+          request: DownloadRequest(
+            url: 'https://example.com/$id',
+            videoMode: true,
+            outputDir: 'out',
+          ),
+        )
+        ..status = status
+        ..progress = progress;
+    }
+
+    final idle = queueWidgetState([]);
+    expect(idle.hasRunning, isFalse);
+    expect(idle.queued, 0);
+    expect(idle.title, '');
+
+    final mixed = queueWidgetState([
+      task('a', TaskStatus.running, progress: 0.42),
+      task('b', TaskStatus.queued),
+      task('c', TaskStatus.paused),
+      task('d', TaskStatus.failed, progress: 0.9),
+    ]);
+    expect(mixed.title, 'Title a');
+    expect(mixed.percent, 42);
+    expect(mixed.queued, 2);
+    expect(mixed.hasRunning, isTrue);
+    expect(mixed.hasPaused, isTrue);
+  });
+
   test('settings request carries transport headers and audio defaults', () {
     final settings = TalosSettings(
       proxy: 'http://127.0.0.1:8080',
