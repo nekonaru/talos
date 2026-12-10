@@ -466,6 +466,45 @@ void main() {
     expect(store.entries, hasLength(1));
   });
 
+  test('history restore puts an entry back in date order for undo', () async {
+    final store = await HistoryStore.load();
+    final restored = entry('b', dateMs: 200);
+    await store.add(entry('a', dateMs: 100));
+    await store.add(entry('c', dateMs: 300));
+    await store.restore(restored);
+    expect(store.entries.map((e) => e.id).toList(), ['c', 'b', 'a']);
+    // Restoring twice must not duplicate the row.
+    await store.restore(restored);
+    expect(store.entries, hasLength(3));
+    final reloaded = await HistoryStore.load();
+    expect(reloaded.entries.map((e) => e.id).toList(), ['c', 'b', 'a']);
+  });
+
+  test('history hero tag is stable per entry', () {
+    expect(historyHeroTag('x'), historyHeroTag('x'));
+    expect(historyHeroTag('x'), isNot(historyHeroTag('y')));
+  });
+
+  test('saved link restore keeps id tag and date for undo', () async {
+    final store = await SavedLinkStore.load();
+    await store.add('https://example.com/video');
+    final link = store.entries.single;
+    final tagged = SavedLink(
+      id: link.id,
+      text: link.text,
+      dateMs: link.dateMs,
+      tag: 'later',
+    );
+    await store.update(link.id, link.text, tag: 'later');
+    await store.remove(link.id);
+    expect(store.entries, isEmpty);
+    await store.restore(tagged);
+    final back = store.entries.single;
+    expect(back.id, tagged.id);
+    expect(back.tag, 'later');
+    expect(back.dateMs, tagged.dateMs);
+  });
+
   test('a malformed history row does not discard the valid ones', () async {
     final support = await getApplicationSupportDirectory();
     await support.create(recursive: true);

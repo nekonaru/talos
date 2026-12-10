@@ -31,19 +31,15 @@ class SavedLink {
   final int dateMs;
   final String tag;
 
-  SavedLink withTag(String value) => SavedLink(
-        id: id,
-        text: text,
-        dateMs: dateMs,
-        tag: value,
-      );
+  SavedLink withTag(String value) =>
+      SavedLink(id: id, text: text, dateMs: dateMs, tag: value);
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'text': text,
-        'dateMs': dateMs,
-        'tag': tag,
-      };
+    'id': id,
+    'text': text,
+    'dateMs': dateMs,
+    'tag': tag,
+  };
 }
 
 /// Persisted list of links saved from the Home screen. Kept separate from
@@ -60,7 +56,9 @@ class SavedLinkStore extends ChangeNotifier {
 
   static Future<SavedLinkStore> load() async {
     final support = await getApplicationSupportDirectory();
-    final file = File('${support.path}${Platform.pathSeparator}saved_links.json');
+    final file = File(
+      '${support.path}${Platform.pathSeparator}saved_links.json',
+    );
     List<SavedLink> entries = [];
     try {
       if (await file.exists()) {
@@ -87,16 +85,20 @@ class SavedLinkStore extends ChangeNotifier {
     return SavedLinkStore._(entries, file);
   }
 
-  bool contains(String text) => _entries.any((link) => link.text.trim() == text.trim());
+  bool contains(String text) =>
+      _entries.any((link) => link.text.trim() == text.trim());
 
   Future<void> add(String text) async {
     final value = text.trim();
     if (value.isEmpty || contains(value)) return;
-    _entries.insert(0, SavedLink(
-      id: newLocalId(),
-      text: value,
-      dateMs: DateTime.now().millisecondsSinceEpoch,
-    ));
+    _entries.insert(
+      0,
+      SavedLink(
+        id: newLocalId(),
+        text: value,
+        dateMs: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
     if (_entries.length > maxEntries) {
       _entries = _entries.sublist(0, maxEntries);
     }
@@ -153,6 +155,19 @@ class SavedLinkStore extends ChangeNotifier {
     await _persist();
   }
 
+  /// Puts back a link removed a moment ago (undo), keeping its original
+  /// id, tag and date so the list looks exactly as it did before.
+  Future<void> restore(SavedLink link) async {
+    if (link.id.isEmpty || _entries.any((item) => item.id == link.id)) return;
+    _entries.add(link);
+    _entries.sort((a, b) => b.dateMs.compareTo(a.dateMs));
+    if (_entries.length > maxEntries) {
+      _entries = _entries.sublist(0, maxEntries);
+    }
+    notifyListeners();
+    await _persist();
+  }
+
   Future<void> clear() async {
     _entries.clear();
     notifyListeners();
@@ -174,7 +189,10 @@ class SavedLinkStore extends ChangeNotifier {
   Future<void> _persist() async {
     try {
       await _file.parent.create(recursive: true);
-      await writeFileAtomic(_file, jsonEncode([for (final link in _entries) link.toJson()]));
+      await writeFileAtomic(
+        _file,
+        jsonEncode([for (final link in _entries) link.toJson()]),
+      );
     } catch (_) {
       // Non-fatal: the list just will not survive a restart.
     }

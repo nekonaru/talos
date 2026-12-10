@@ -16,8 +16,40 @@ abstract final class TalosSpacing {
 
 abstract final class TalosRadius {
   static const double chip = 8;
-  static const double card = 12;
-  static const double sheet = 16;
+  static const double button = 12;
+  static const double card = 16;
+  static const double sheet = 20;
+  static const double dialog = 20;
+  static const double input = 14;
+}
+
+/// Width breakpoints in logical pixels, shared by the shell and screens so
+/// layout switches happen at the same widths everywhere.
+abstract final class TalosBreakpoints {
+  static const double medium = 600;
+  static const double expanded = 900;
+  static const double large = 1240;
+}
+
+/// Type scale (font sizes in logical pixels). Headings lean on Marcellus;
+/// body and labels stay in Inter. `theme.dart` builds its TextTheme from
+/// these values so screens never invent their own sizes.
+abstract final class TalosTypeScale {
+  static const double displayLarge = 44;
+  static const double displayMedium = 38;
+  static const double displaySmall = 34;
+  static const double headlineLarge = 30;
+  static const double headlineMedium = 26;
+  static const double headlineSmall = 22;
+  static const double titleLarge = 20;
+  static const double titleMedium = 16;
+  static const double titleSmall = 14;
+  static const double bodyLarge = 16;
+  static const double bodyMedium = 14;
+  static const double bodySmall = 12;
+  static const double labelLarge = 14;
+  static const double labelMedium = 12;
+  static const double labelSmall = 11;
 }
 
 abstract final class TalosElevation {

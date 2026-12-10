@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
+
 import '../widgets/section_label.dart';
+import '../widgets/undo_snackbar.dart';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -147,9 +149,8 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     );
     if (!mounted) return;
     if (matches.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.filterNoMatches)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.filterNoMatches)));
       return;
     }
     setState(() => _selected = {for (final entry in matches) entry.index});
@@ -170,9 +171,13 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
           onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(l.cancel)),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l.cancel),
+          ),
           FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(nameController.text.trim()),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(nameController.text.trim()),
             child: Text(l.save),
           ),
         ],
@@ -193,17 +198,34 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     await store.add(preset);
     if (!mounted) return;
     setState(() => _selectedPresetId = preset.id);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.presetSaved)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l.presetSaved)));
   }
 
   Future<void> _deletePreset() async {
     final l = AppLocalizations.of(context)!;
     final id = _selectedPresetId;
     if (id == null) return;
-    await TalosScope.read(context).presets.remove(id);
+    final store = TalosScope.read(context).presets;
+    // Capture the preset so Undo can restore it exactly.
+    final preset = store.entries.where((p) => p.id == id).firstOrNull;
+    await store.remove(id);
     if (!mounted) return;
     setState(() => _selectedPresetId = null);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.presetDeleted)));
+    if (preset == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.presetDeleted)));
+      return;
+    }
+    showUndoSnackBar(
+      context,
+      message: l.presetDeleted,
+      onUndo: () async {
+        await store.add(preset);
+        if (!mounted) return;
+        setState(() => _selectedPresetId = preset.id);
+      },
+    );
   }
 
   String _autoLabel() {
@@ -217,7 +239,11 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     final label = video.resolution ?? video.note;
     final codec = (video.vcodec ?? '').split('.').first.toUpperCase();
     final ext = video.ext.toUpperCase();
-    final parts = [label, ext, codec].where((part) => part.trim().isNotEmpty).toList();
+    final parts = [
+      label,
+      ext,
+      codec,
+    ].where((part) => part.trim().isNotEmpty).toList();
     if (parts.isEmpty) return l.formatAuto;
     return '${l.formatAuto} (${parts.join(' ')})';
   }
@@ -230,9 +256,8 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
       await _enqueueDownload();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(context, error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(friendlyError(context, error))));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -253,8 +278,12 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     }
 
     final outputDir = _videoMode
-        ? (settings.videoFolder?.isNotEmpty == true ? settings.videoFolder! : manager.outputDirectory)
-        : (settings.audioFolder?.isNotEmpty == true ? settings.audioFolder! : manager.outputDirectory);
+        ? (settings.videoFolder?.isNotEmpty == true
+              ? settings.videoFolder!
+              : manager.outputDirectory)
+        : (settings.audioFolder?.isNotEmpty == true
+              ? settings.audioFolder!
+              : manager.outputDirectory);
 
     final requestedName = _fileNameController.text.trim();
     final request = DownloadRequest(
@@ -283,12 +312,16 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
       playlistOrder: _playlistOrder,
       includePlaylist: widget.probe.isPlaylist,
       ffmpegPath: settings.ffmpegPath,
-      sponsorBlockCategories: settings.sponsorBlockEnabled ? settings.sponsorBlockCategories : '',
+      sponsorBlockCategories: settings.sponsorBlockEnabled
+          ? settings.sponsorBlockCategories
+          : '',
       cookiesPath: settings.cookiesPath,
       subtitleLanguage: settings.subtitleLanguage,
       formatSelector: _formatSelector ?? '',
       restrictFilenames: settings.restrictFilenames,
-      downloadArchive: settings.downloadArchive ? '${(await getApplicationSupportDirectory()).path}${Platform.pathSeparator}download_archive.txt' : '',
+      downloadArchive: settings.downloadArchive
+          ? '${(await getApplicationSupportDirectory()).path}${Platform.pathSeparator}download_archive.txt'
+          : '',
       cropArtwork: settings.cropArtwork,
       subtitleFormat: settings.subtitleFormat,
       clipStartSeconds: settings.clipStartSeconds,
@@ -328,7 +361,9 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     final probe = widget.probe;
     final entries = probe.entries;
 
-    final downloadCount = probe.isPlaylist && entries.isNotEmpty ? _selected.length : 1;
+    final downloadCount = probe.isPlaylist && entries.isNotEmpty
+        ? _selected.length
+        : 1;
     final canDownload = _engineReady == true && downloadCount > 0;
     final presets = TalosScope.of(context).presets;
 
@@ -344,7 +379,10 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                 const SizedBox(height: 16),
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
                     child: Row(
                       children: [
                         const Icon(Icons.bookmarks_outlined, size: 20),
@@ -359,12 +397,17 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                               for (final preset in presets.entries)
                                 DropdownMenuItem<String>(
                                   value: preset.id,
-                                  child: Text(preset.name, overflow: TextOverflow.ellipsis),
+                                  child: Text(
+                                    preset.name,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                             ],
                             onChanged: (id) {
                               if (id == null) return;
-                              final matches = presets.entries.where((p) => p.id == id).toList();
+                              final matches = presets.entries
+                                  .where((p) => p.id == id)
+                                  .toList();
                               if (matches.isEmpty) return;
                               final preset = matches.first;
                               setState(() {
@@ -434,17 +477,28 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                         hintText: l.customHeadersHint,
                       ),
                     ),
-                    if (widget.probe.isPlaylist && widget.probe.entries.isNotEmpty) ...[
+                    if (widget.probe.isPlaylist &&
+                        widget.probe.entries.isNotEmpty) ...[
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         initialValue: _playlistOrder,
                         decoration: InputDecoration(labelText: l.playlistOrder),
                         items: [
-                          DropdownMenuItem(value: 'normal', child: Text(l.playlistOrderNormal)),
-                          DropdownMenuItem(value: 'reverse', child: Text(l.playlistOrderReverse)),
-                          DropdownMenuItem(value: 'shuffle', child: Text(l.playlistOrderShuffle)),
+                          DropdownMenuItem(
+                            value: 'normal',
+                            child: Text(l.playlistOrderNormal),
+                          ),
+                          DropdownMenuItem(
+                            value: 'reverse',
+                            child: Text(l.playlistOrderReverse),
+                          ),
+                          DropdownMenuItem(
+                            value: 'shuffle',
+                            child: Text(l.playlistOrderShuffle),
+                          ),
                         ],
-                        onChanged: (value) => setState(() => _playlistOrder = value ?? 'normal'),
+                        onChanged: (value) =>
+                            setState(() => _playlistOrder = value ?? 'normal'),
                       ),
                     ],
                     const SizedBox(height: 12),
@@ -454,7 +508,10 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                       title: Text(l.matchedFolder),
                       subtitle: Text(
                         folderForUrl(
-                              TalosScope.read(context).settings.value.folderRules,
+                              TalosScope.read(context)
+                                  .settings
+                                  .value
+                                  .folderRules,
                               widget.probe.webpageUrl,
                             ) ??
                             l.noMatchedFolder,
@@ -468,14 +525,17 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                       subtitle: Text(
                         _scheduledAtMs == null
                             ? l.startAtHint
-                            : DateTime.fromMillisecondsSinceEpoch(_scheduledAtMs!).toString(),
+                            : DateTime.fromMillisecondsSinceEpoch(
+                                _scheduledAtMs!,
+                              ).toString(),
                       ),
                       trailing: _scheduledAtMs == null
                           ? null
                           : IconButton(
                               tooltip: l.clear,
                               icon: const Icon(Icons.close),
-                              onPressed: () => setState(() => _scheduledAtMs = null),
+                              onPressed: () =>
+                                  setState(() => _scheduledAtMs = null),
                             ),
                       onTap: () async {
                         final now = DateTime.now();
@@ -507,8 +567,16 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                 const SizedBox(height: 12),
                 SegmentedButton<bool>(
                   segments: [
-                    ButtonSegment(value: true, icon: const Icon(Icons.movie_outlined), label: Text(l.modeVideo)),
-                    ButtonSegment(value: false, icon: const Icon(Icons.music_note_outlined), label: Text(l.modeAudio)),
+                    ButtonSegment(
+                      value: true,
+                      icon: const Icon(Icons.movie_outlined),
+                      label: Text(l.modeVideo),
+                    ),
+                    ButtonSegment(
+                      value: false,
+                      icon: const Icon(Icons.music_note_outlined),
+                      label: Text(l.modeAudio),
+                    ),
                   ],
                   selected: {_videoMode},
                   onSelectionChanged: (selection) => setState(() {
@@ -523,7 +591,9 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.tune),
                     title: Text(l.chooseFormats),
-                    subtitle: Text(_formatSelector == null ? _autoLabel() : _formatSelector!),
+                    subtitle: Text(
+                      _formatSelector == null ? _autoLabel() : _formatSelector!,
+                    ),
                     onTap: () async {
                       final selected = await showModalBottomSheet<String?>(
                         context: context,
@@ -540,7 +610,11 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                       // A dismissed sheet returns null: keep the current
                       // choice instead of silently falling back to Auto.
                       if (!mounted || selected == null) return;
-                      setState(() => _formatSelector = selected.isEmpty ? null : selected);
+                      setState(
+                        () => _formatSelector = selected.isEmpty
+                            ? null
+                            : selected,
+                      );
                     },
                   ),
                 const SizedBox(height: 12),
@@ -553,15 +627,19 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                       for (final height in _videoHeights)
                         DropdownMenuItem(
                           value: height,
-                          child: Text(height == 0 ? l.qualityBest : '${height}p'),
+                          child: Text(
+                            height == 0 ? l.qualityBest : '${height}p',
+                          ),
                         ),
                     ],
-                    onChanged: (value) => setState(() => _maxHeight = value ?? 0),
+                    onChanged: (value) =>
+                        setState(() => _maxHeight = value ?? 0),
                   ),
                   const SizedBox(height: 12),
                   SwitchListTile(
                     value: _embedSubtitles,
-                    onChanged: (value) => setState(() => _embedSubtitles = value),
+                    onChanged: (value) =>
+                        setState(() => _embedSubtitles = value),
                     title: Text(l.subtitles),
                     contentPadding: EdgeInsets.zero,
                   ),
@@ -572,9 +650,13 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                     decoration: const InputDecoration(),
                     items: [
                       for (final format in _audioFormats)
-                        DropdownMenuItem(value: format, child: Text(format.toUpperCase())),
+                        DropdownMenuItem(
+                          value: format,
+                          child: Text(format.toUpperCase()),
+                        ),
                     ],
-                    onChanged: (value) => setState(() => _audioFormat = value ?? 'mp3'),
+                    onChanged: (value) =>
+                        setState(() => _audioFormat = value ?? 'mp3'),
                   ),
                   const SizedBox(height: 12),
                   SectionLabel(l.audioBitrate),
@@ -583,9 +665,13 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                     decoration: const InputDecoration(),
                     items: [
                       for (final bitrate in _audioBitrates)
-                        DropdownMenuItem(value: bitrate, child: Text('$bitrate kbps')),
+                        DropdownMenuItem(
+                          value: bitrate,
+                          child: Text('$bitrate kbps'),
+                        ),
                     ],
-                    onChanged: (value) => setState(() => _audioBitrate = value ?? '192'),
+                    onChanged: (value) =>
+                        setState(() => _audioBitrate = value ?? '192'),
                   ),
                 ],
                 SwitchListTile(
@@ -608,13 +694,21 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                         alignment: WrapAlignment.end,
                         spacing: 4,
                         children: [
-                          TextButton(onPressed: () => _filterPlaylist(entries), child: Text(l.filterPlaylist)),
+                          TextButton(
+                            onPressed: () => _filterPlaylist(entries),
+                            child: Text(l.filterPlaylist),
+                          ),
                           TextButton(
                             onPressed: () {
                               final m3u = buildM3u(widget.probe, _selected);
-                              unawaited(SharePlus.instance.share(
-                                ShareParams(text: m3u, subject: 'Talos playlist'),
-                              ));
+                              unawaited(
+                                SharePlus.instance.share(
+                                  ShareParams(
+                                    text: m3u,
+                                    subject: 'Talos playlist',
+                                  ),
+                                ),
+                              );
                             },
                             child: Text(l.exportM3u),
                           ),
@@ -641,8 +735,18 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                             ),
                             child: Text(l.playlistDetails),
                           ),
-                          TextButton(onPressed: () => setState(() => _selected = {for (final e in entries) e.index}), child: Text(l.selectAll)),
-                          TextButton(onPressed: () => setState(() => _selected = {}), child: Text(l.selectNone)),
+                          TextButton(
+                            onPressed: () => setState(
+                              () => _selected = {
+                                for (final e in entries) e.index,
+                              },
+                            ),
+                            child: Text(l.selectAll),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(() => _selected = {}),
+                            child: Text(l.selectNone),
+                          ),
                         ],
                       ),
                     ],
@@ -665,9 +769,19 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                             }
                           });
                         },
-                        title: Text(entry.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        subtitle: Text(formatDuration(entry.duration), style: theme.textTheme.bodySmall),
-                        secondary: Text('${entry.index}', style: theme.textTheme.bodySmall),
+                        title: Text(
+                          entry.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          formatDuration(entry.duration),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        secondary: Text(
+                          '${entry.index}',
+                          style: theme.textTheme.bodySmall,
+                        ),
                         controlAffinity: ListTileControlAffinity.leading,
                         dense: true,
                         contentPadding: EdgeInsets.zero,
@@ -707,11 +821,15 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                     width: double.infinity,
                     height: 54,
                     child: FilledButton.icon(
-                      onPressed: canDownload && !_submitting ? _startDownload : null,
+                      onPressed: canDownload && !_submitting
+                          ? _startDownload
+                          : null,
                       icon: const Icon(Icons.download_rounded),
-                      label: Text(probe.isPlaylist && entries.isNotEmpty
-                          ? '${l.download} ($downloadCount)'
-                          : l.download),
+                      label: Text(
+                        probe.isPlaylist && entries.isNotEmpty
+                            ? '${l.download} ($downloadCount)'
+                            : l.download,
+                      ),
                     ),
                   ),
                 ],
@@ -745,8 +863,16 @@ class _MediaCard extends StatelessWidget {
                     fit: BoxFit.cover,
                     // Decode at display size: the source thumbnail can be
                     // 1280 px wide for a 168 dp slot.
-                    cacheWidth: (168 * (MediaQuery.maybeDevicePixelRatioOf(context) ?? 1)).round(),
-                    cacheHeight: (104 * (MediaQuery.maybeDevicePixelRatioOf(context) ?? 1)).round(),
+                    cacheWidth:
+                        (168 *
+                                (MediaQuery.maybeDevicePixelRatioOf(context) ??
+                                    1))
+                            .round(),
+                    cacheHeight:
+                        (104 *
+                                (MediaQuery.maybeDevicePixelRatioOf(context) ??
+                                    1))
+                            .round(),
                     errorBuilder: (_, _, _) => Container(
                       color: theme.colorScheme.surfaceContainerHighest,
                       child: const Icon(Icons.movie_outlined, size: 40),
@@ -775,11 +901,18 @@ class _MediaCard extends StatelessWidget {
                     spacing: 6,
                     runSpacing: 4,
                     children: [
-                      if (probe.uploader != null) Text(probe.uploader!, style: theme.textTheme.bodySmall),
-                      if (probe.duration != null) Text(formatDuration(probe.duration), style: theme.textTheme.bodySmall),
+                      if (probe.uploader != null)
+                        Text(probe.uploader!, style: theme.textTheme.bodySmall),
+                      if (probe.duration != null)
+                        Text(
+                          formatDuration(probe.duration),
+                          style: theme.textTheme.bodySmall,
+                        ),
                       if (probe.isPlaylist)
                         Chip(
-                          label: Text(AppLocalizations.of(context)!.playlistTitle),
+                          label: Text(
+                            AppLocalizations.of(context)!.playlistTitle,
+                          ),
                           visualDensity: VisualDensity.compact,
                         ),
                     ],
@@ -793,4 +926,3 @@ class _MediaCard extends StatelessWidget {
     );
   }
 }
-

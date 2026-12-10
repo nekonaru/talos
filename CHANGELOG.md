@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.81.0
+
+Design foundation and motion: a shared type scale, directional tab transitions, hero flights into the player, skeleton loading, illustrated empty states, and undo for removals.
+
+### New features
+
+- **Undo removals.** Removing a finished entry, a saved link, or a preset now offers Undo for a few seconds. The file itself still stays on disk when only the row is removed.
+- **Hero into the player.** Tapping a finished download flies its thumbnail into the player artwork or video area.
+
+### Improvements
+
+- **Design tokens v2.** One type scale (display to label), shared breakpoints, and radius tokens now drive the theme, so screens stop inventing sizes.
+- **Tab transitions.** Switching tabs slides a short step in the direction of travel with a fade, and respects reduced motion.
+- **Page transitions.** Pushed routes use the Material 3 fade-forwards transition on every platform.
+- **Skeleton loading.** While a link is being probed, placeholder cards preview the result shape instead of a bare spinner.
+- **Illustrated empty states.** Empty screens now show the icon inside a layered accent badge.
+- **List entrances.** Finished entries stagger in softly on first display.
+- **152 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.81.0-windows-x64.zip`. Linux: `Talos-v0.81.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.80.0
 
 Project hygiene: fewer Android permissions, a faithful Linux window state, and packaging that keeps executables executable.

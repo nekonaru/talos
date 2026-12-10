@@ -22,6 +22,8 @@ import 'player_screen.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/speed_sparkline.dart';
 import '../widgets/status_pill.dart';
+import '../widgets/motion_widgets.dart';
+import '../widgets/undo_snackbar.dart';
 import '../widgets/wait_reason_banner.dart';
 import '../core/design_tokens.dart';
 
@@ -50,7 +52,8 @@ class DownloadsScreen extends StatefulWidget {
   State<DownloadsScreen> createState() => _DownloadsScreenState();
 }
 
-class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProviderStateMixin {
+class _DownloadsScreenState extends State<DownloadsScreen>
+    with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   final _searchController = TextEditingController();
   String _query = '';
@@ -122,10 +125,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
         // understands it. Otherwise copy the parent folder.
         await Clipboard.setData(ClipboardData(text: path));
       } else {
-        await Clipboard.setData(ClipboardData(text: File(path).parent.absolute.path));
+        await Clipboard.setData(
+          ClipboardData(text: File(path).parent.absolute.path),
+        );
       }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.copied)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.copied)));
       }
       return;
     }
@@ -142,7 +148,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     final l = AppLocalizations.of(context)!;
     await Clipboard.setData(ClipboardData(text: path));
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.copied)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.copied)));
     }
   }
 
@@ -151,7 +158,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     if (Platform.isAndroid && path.startsWith('content://')) {
       final ok = await TalosStorageBridge.shareUri(path);
       if (!ok && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.shareFailed)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.shareFailed)));
       }
       return;
     }
@@ -163,9 +171,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     final manager = TalosScope.read(context);
     final messenger = ScaffoldMessenger.of(context);
     if (!DownloadFileActions.isPlainPath(entry.filePath)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.fileActionUnavailable)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.fileActionUnavailable)));
       return;
     }
     final current = entry.filePath.split(Platform.pathSeparator).last;
@@ -197,17 +204,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     final path = await DownloadFileActions.rename(entry.filePath, newName);
     if (path == null) {
       if (context.mounted) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l.fileActionFailed)),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(l.fileActionFailed)));
       }
       return;
     }
     await manager.history.updateFilePath(entry.id, path);
     if (context.mounted) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l.fileActionDone)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l.fileActionDone)));
     }
   }
 
@@ -216,9 +219,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     final manager = TalosScope.read(context);
     final messenger = ScaffoldMessenger.of(context);
     if (!DownloadFileActions.isPlainPath(entry.filePath)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.fileActionUnavailable)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.fileActionUnavailable)));
       return;
     }
     var destination = '';
@@ -247,17 +249,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     final path = await DownloadFileActions.move(entry.filePath, destination);
     if (path == null) {
       if (context.mounted) {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l.fileActionFailed)),
-        );
+        messenger.showSnackBar(SnackBar(content: Text(l.fileActionFailed)));
       }
       return;
     }
     await manager.history.updateFilePath(entry.id, path);
     if (context.mounted) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l.fileActionDone)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(l.fileActionDone)));
     }
   }
 
@@ -308,6 +306,24 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     );
   }
 
+  /// Removes a history row (the file stays on disk) and offers Undo.
+  /// [context] must stay mounted after the removal, so swipe dismissals
+  /// pass the screen context rather than the dismissed item's context.
+  Future<void> _removeEntryWithUndo(
+    BuildContext context,
+    HistoryEntry entry,
+  ) async {
+    final l = AppLocalizations.of(context)!;
+    final manager = TalosScope.of(context);
+    await manager.history.remove(entry.id);
+    if (!mounted) return;
+    showUndoSnackBar(
+      this.context,
+      message: l.entryRemoved,
+      onUndo: () => manager.history.restore(entry),
+    );
+  }
+
   Future<void> _deleteFile(BuildContext context, HistoryEntry entry) async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
@@ -317,18 +333,25 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
         title: Text(l.deleteFile),
         content: Text(entry.filePath),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l.delete)),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.delete),
+          ),
         ],
       ),
     );
     if (confirmed != true) return;
-    final deleted = await TalosStorageBridge.deleteDownloadedFile(entry.filePath);
+    final deleted = await TalosStorageBridge.deleteDownloadedFile(
+      entry.filePath,
+    );
     if (!deleted) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l.deleteSelectedFailed)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.deleteSelectedFailed)));
       }
       // Keep the history row so the user can retry and the file is not orphaned.
       return;
@@ -368,8 +391,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
         title: Text(l.clearFinished),
         content: Text(l.clearFinishedBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l.clearFinished)),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.clearFinished),
+          ),
         ],
       ),
     );
@@ -405,7 +434,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
 
   void _toggleSelectAll(List<HistoryEntry> entries) {
     setState(() {
-      final allSelected = entries.isNotEmpty && entries.every((e) => _selectedIds.contains(e.id));
+      final allSelected =
+          entries.isNotEmpty &&
+          entries.every((e) => _selectedIds.contains(e.id));
       if (allSelected) {
         _selectedIds.clear();
         _selectionMode = false;
@@ -435,7 +466,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     await SharePlus.instance.share(ShareParams(files: files));
   }
 
-  Future<void> _renameSelected(BuildContext context, List<HistoryEntry> entries) async {
+  Future<void> _renameSelected(
+    BuildContext context,
+    List<HistoryEntry> entries,
+  ) async {
     final l = AppLocalizations.of(context)!;
     final selected = entries.where((e) => _selectedIds.contains(e.id)).toList();
     if (selected.isEmpty) return;
@@ -447,7 +481,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l.renameSelectedHint, style: Theme.of(dialogContext).textTheme.bodySmall),
+            Text(
+              l.renameSelectedHint,
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            ),
             const SizedBox(height: 8),
             TextFormField(
               initialValue: pattern,
@@ -491,7 +528,10 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     messenger.showSnackBar(SnackBar(content: Text(l.renamedSelected(renamed))));
   }
 
-  Future<void> _deleteSelected(BuildContext context, List<HistoryEntry> entries) async {
+  Future<void> _deleteSelected(
+    BuildContext context,
+    List<HistoryEntry> entries,
+  ) async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
     final selected = entries.where((e) => _selectedIds.contains(e.id)).toList();
@@ -502,8 +542,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
         title: Text(l.deleteSelected),
         content: Text(l.deleteSelectedConfirm(selected.length)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l.delete)),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l.delete),
+          ),
         ],
       ),
     );
@@ -518,7 +564,8 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     if (!mounted || !context.mounted) return;
     _exitSelection();
     if (removed.length != selected.length) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.deleteSelectedFailed)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.deleteSelectedFailed)));
     }
   }
 
@@ -532,9 +579,16 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
         title: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Flexible(child: Text(l.taskLog, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Flexible(
+              child: Text(
+                l.taskLog,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
             TextButton.icon(
-              onPressed: () => Clipboard.setData(ClipboardData(text: log.join('\n'))),
+              onPressed: () =>
+                  Clipboard.setData(ClipboardData(text: log.join('\n'))),
               icon: const Icon(Icons.copy, size: 16),
               label: Text(l.copy),
             ),
@@ -545,7 +599,9 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
             final query = queryText.trim().toLowerCase();
             final lines = query.isEmpty
                 ? log
-                : log.where((line) => line.toLowerCase().contains(query)).toList();
+                : log
+                      .where((line) => line.toLowerCase().contains(query))
+                      .toList();
             return SizedBox(
               width: double.maxFinite,
               height: 360,
@@ -566,8 +622,14 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                         // The newest lines matter most, so keep the tail.
                         lines.isEmpty
                             ? l.logEmpty
-                            : (lines.length > 200 ? lines.sublist(lines.length - 200) : lines).join('\n'),
-                        style: const TextStyle(fontFamily: 'monospace', fontSize: 10),
+                            : (lines.length > 200
+                                      ? lines.sublist(lines.length - 200)
+                                      : lines)
+                                  .join('\n'),
+                        style: const TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 10,
+                        ),
                       ),
                     ),
                   ),
@@ -577,13 +639,19 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
           },
         ),
         actions: [
-          FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.close)),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l.close),
+          ),
         ],
       ),
     );
   }
 
-  List<HistoryEntry> _buildFinished(List<HistoryEntry> history, String cacheKey) {
+  List<HistoryEntry> _buildFinished(
+    List<HistoryEntry> history,
+    String cacheKey,
+  ) {
     final favoritesOnly = _showFavorites
         ? history.where((e) => e.favorite).toList()
         : history.toList();
@@ -594,11 +662,13 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     final result = _query.isEmpty
         ? typeFiltered
         : typeFiltered
-            .where((e) =>
-                e.title.toLowerCase().contains(_query) ||
-                e.url.toLowerCase().contains(_query) ||
-                (e.uploader ?? '').toLowerCase().contains(_query))
-            .toList();
+              .where(
+                (e) =>
+                    e.title.toLowerCase().contains(_query) ||
+                    e.url.toLowerCase().contains(_query) ||
+                    (e.uploader ?? '').toLowerCase().contains(_query),
+              )
+              .toList();
     _finishedCacheKey = cacheKey;
     _finishedCache = result;
     return result;
@@ -617,18 +687,23 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
   Widget _buildScreen(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
-    final tasks = manager.tasks.where((t) => t.status != TaskStatus.completed).toList();
+    final tasks = manager.tasks
+        .where((t) => t.status != TaskStatus.completed)
+        .toList();
     // Entrance animation bookkeeping stays bounded across a long session.
     if (tasks.isEmpty) _animatedTaskIds.clear();
     final history = manager.history.entries;
     // This screen rebuilds on every throttled progress tick. Sorting up to 300
     // history rows each time is wasted work, so cache by store revision and
     // the active filter values.
-    final cacheKey = '${manager.history.revision}|$_query|$_finishedSort|$_kindFilter|$_showFavorites';
+    final cacheKey =
+        '${manager.history.revision}|$_query|$_finishedSort|$_kindFilter|$_showFavorites';
     final finished = _finishedCacheKey == cacheKey && _finishedCache != null
         ? _finishedCache!
         : _buildFinished(history, cacheKey);
-    final selectedCount = finished.where((e) => _selectedIds.contains(e.id)).length;
+    final selectedCount = finished
+        .where((e) => _selectedIds.contains(e.id))
+        .length;
 
     return PopScope(
       canPop: !_selectionMode,
@@ -636,102 +711,131 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
         if (!didPop && _selectionMode) _exitSelection();
       },
       child: Scaffold(
-      appBar: _selectionMode && _tabController.index == 1
-          ? AppBar(
-              leading: IconButton(
-                tooltip: l.cancel,
-                icon: const Icon(Icons.close),
-                onPressed: _exitSelection,
-              ),
-              title: Text(l.selectedCount(selectedCount)),
-              actions: [
-                IconButton(
-                  tooltip: l.selectAll,
-                  icon: const Icon(Icons.select_all),
-                  onPressed: () => _toggleSelectAll(finished),
+        appBar: _selectionMode && _tabController.index == 1
+            ? AppBar(
+                leading: IconButton(
+                  tooltip: l.cancel,
+                  icon: const Icon(Icons.close),
+                  onPressed: _exitSelection,
                 ),
-                IconButton(
-                  tooltip: l.renameSelected,
-                  icon: const Icon(Icons.drive_file_rename_outline),
-                  onPressed: selectedCount == 0 ? null : () => _renameSelected(context, finished),
-                ),
-                IconButton(
-                  tooltip: l.shareSelected,
-                  icon: const Icon(Icons.share_outlined),
-                  onPressed: selectedCount == 0 ? null : () => _shareSelected(finished),
-                ),
-                IconButton(
-                  tooltip: l.deleteSelected,
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: selectedCount == 0 ? null : () => _deleteSelected(context, finished),
-                ),
-              ],
-            )
-          : AppBar(
-              title: Text(l.downloads),
-              bottom: TabBar(
-                controller: _tabController,
-                tabs: [Tab(text: l.active), Tab(text: l.finished)],
-              ),
-              actions: [
-                IconButton(
-                  tooltip: manager.settings.value.queuePaused ? l.resumeQueue : l.pauseQueue,
-                  icon: Icon(manager.settings.value.queuePaused
-                      ? Icons.play_arrow_rounded
-                      : Icons.pause_rounded),
-                  onPressed: () => unawaited(
-                    manager.setQueuePaused(!manager.settings.value.queuePaused),
-                  ),
-                ),
-                if (tasks.any((t) => t.status == TaskStatus.queued))
+                title: Text(l.selectedCount(selectedCount)),
+                actions: [
                   IconButton(
-                    tooltip: l.clearQueued,
-                    icon: const Icon(Icons.playlist_remove_outlined),
-                    onPressed: () => _confirmClearQueued(context),
+                    tooltip: l.selectAll,
+                    icon: const Icon(Icons.select_all),
+                    onPressed: () => _toggleSelectAll(finished),
                   ),
-                if (history.isNotEmpty)
                   IconButton(
-                    tooltip: l.clearFinished,
-                    icon: const Icon(Icons.delete_sweep_outlined),
-                    onPressed: () => _confirmClearHistory(context),
+                    tooltip: l.renameSelected,
+                    icon: const Icon(Icons.drive_file_rename_outline),
+                    onPressed: selectedCount == 0
+                        ? null
+                        : () => _renameSelected(context, finished),
                   ),
-              ],
-            ),
-      body: Column(
-        children: [
-          if (_tabController.index == 0)
-            Builder(builder: (context) {
-              final retryable = tasks.where((t) => t.status == TaskStatus.failed || t.status == TaskStatus.cancelled).toList();
-              if (retryable.isEmpty) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: TextButton.icon(
-                    onPressed: () {
-                      for (final task in retryable) {
-                        unawaited(manager.retry(task));
-                      }
-                    },
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: Text(l.retryAll),
+                  IconButton(
+                    tooltip: l.shareSelected,
+                    icon: const Icon(Icons.share_outlined),
+                    onPressed: selectedCount == 0
+                        ? null
+                        : () => _shareSelected(finished),
                   ),
+                  IconButton(
+                    tooltip: l.deleteSelected,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: selectedCount == 0
+                        ? null
+                        : () => _deleteSelected(context, finished),
+                  ),
+                ],
+              )
+            : AppBar(
+                title: Text(l.downloads),
+                bottom: TabBar(
+                  controller: _tabController,
+                  tabs: [
+                    Tab(text: l.active),
+                    Tab(text: l.finished),
+                  ],
                 ),
-              );
-            }),
-          if (_tabController.index == 0)
-            Builder(builder: (context) {
-              const waitingStages = {
-                'queuePaused', 'waitingForWifi', 'batteryLow', 'quietHours',
-                'waitingCharging', 'lowStorage', 'scheduled',
-              };
-              final waiting = tasks
-                  .where((t) => waitingStages.contains(t.stage))
-                  .map((t) => t.stage)
-                  .toSet()
-                  .toList();
-              if (waiting.isEmpty) return const SizedBox.shrink();
-              String textFor(String stage) => switch (stage) {
+                actions: [
+                  IconButton(
+                    tooltip: manager.settings.value.queuePaused
+                        ? l.resumeQueue
+                        : l.pauseQueue,
+                    icon: Icon(
+                      manager.settings.value.queuePaused
+                          ? Icons.play_arrow_rounded
+                          : Icons.pause_rounded,
+                    ),
+                    onPressed: () => unawaited(
+                      manager.setQueuePaused(
+                        !manager.settings.value.queuePaused,
+                      ),
+                    ),
+                  ),
+                  if (tasks.any((t) => t.status == TaskStatus.queued))
+                    IconButton(
+                      tooltip: l.clearQueued,
+                      icon: const Icon(Icons.playlist_remove_outlined),
+                      onPressed: () => _confirmClearQueued(context),
+                    ),
+                  if (history.isNotEmpty)
+                    IconButton(
+                      tooltip: l.clearFinished,
+                      icon: const Icon(Icons.delete_sweep_outlined),
+                      onPressed: () => _confirmClearHistory(context),
+                    ),
+                ],
+              ),
+        body: Column(
+          children: [
+            if (_tabController.index == 0)
+              Builder(
+                builder: (context) {
+                  final retryable = tasks
+                      .where(
+                        (t) =>
+                            t.status == TaskStatus.failed ||
+                            t.status == TaskStatus.cancelled,
+                      )
+                      .toList();
+                  if (retryable.isEmpty) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: TextButton.icon(
+                        onPressed: () {
+                          for (final task in retryable) {
+                            unawaited(manager.retry(task));
+                          }
+                        },
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: Text(l.retryAll),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            if (_tabController.index == 0)
+              Builder(
+                builder: (context) {
+                  const waitingStages = {
+                    'queuePaused',
+                    'waitingForWifi',
+                    'batteryLow',
+                    'quietHours',
+                    'waitingCharging',
+                    'lowStorage',
+                    'scheduled',
+                  };
+                  final waiting = tasks
+                      .where((t) => waitingStages.contains(t.stage))
+                      .map((t) => t.stage)
+                      .toSet()
+                      .toList();
+                  if (waiting.isEmpty) return const SizedBox.shrink();
+                  String textFor(String stage) => switch (stage) {
                     'queuePaused' => l.waitingPaused,
                     'waitingForWifi' => l.waitingWifi,
                     'batteryLow' => l.waitingBattery,
@@ -741,218 +845,283 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
                     'scheduled' => l.waitingScheduled,
                     _ => l.queueWaiting,
                   };
-              final reason = waiting.map(textFor).join(' ');
-              return Padding(
+                  final reason = waiting.map(textFor).join(' ');
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: WaitReasonBanner(message: reason),
+                  );
+                },
+              ),
+            if (_tabController.index == 1) ...[
+              Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: WaitReasonBanner(message: reason),
-              );
-            }),
-          if (_tabController.index == 1) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: l.searchFinishedHint,
-                  prefixIcon: const Icon(Icons.search),
-                  isDense: true,
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: l.searchFinishedHint,
+                    prefixIcon: const Icon(Icons.search),
+                    isDense: true,
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-              child: Row(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                child: Row(
+                  children: [
+                    FilterChip(
+                      avatar: Icon(
+                        _showFavorites
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        size: 18,
+                      ),
+                      label: Text(l.favorite),
+                      selected: _showFavorites,
+                      showCheckmark: false,
+                      onSelected: (value) {
+                        setState(() {
+                          _showFavorites = value;
+                          _selectionMode = false;
+                          _selectedIds.clear();
+                        });
+                      },
+                    ),
+                    const Spacer(),
+                    PopupMenuButton<String>(
+                      tooltip: l.filterByType,
+                      icon: Icon(
+                        Icons.filter_list,
+                        color: _kindFilter == 'all'
+                            ? null
+                            : Theme.of(context).colorScheme.primary,
+                      ),
+                      onSelected: (value) {
+                        setState(() {
+                          _kindFilter = value;
+                          _selectionMode = false;
+                          _selectedIds.clear();
+                        });
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(value: 'all', child: Text(l.filterAll)),
+                        PopupMenuItem(
+                          value: 'video',
+                          child: Text(l.filterVideo),
+                        ),
+                        PopupMenuItem(
+                          value: 'audio',
+                          child: Text(l.filterAudio),
+                        ),
+                      ],
+                    ),
+                    PopupMenuButton<String>(
+                      tooltip: l.sortBy,
+                      icon: const Icon(Icons.sort),
+                      onSelected: (value) {
+                        setState(() {
+                          _finishedSort = value;
+                        });
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: 'newest',
+                          child: Text(l.sortNewest),
+                        ),
+                        PopupMenuItem(
+                          value: 'oldest',
+                          child: Text(l.sortOldest),
+                        ),
+                        PopupMenuItem(
+                          value: 'largest',
+                          child: Text(l.sortLargest),
+                        ),
+                        PopupMenuItem(
+                          value: 'smallest',
+                          child: Text(l.sortSmallest),
+                        ),
+                        PopupMenuItem(
+                          value: 'title',
+                          child: Text(l.sortTitleAToZ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
                 children: [
-                  FilterChip(
-                    avatar: Icon(
-                      _showFavorites ? Icons.star_rounded : Icons.star_border_rounded,
-                      size: 18,
+                  if (tasks.isEmpty)
+                    EmptyState(
+                      icon: Icons.download_outlined,
+                      title: l.nothingHere,
+                      message: l.nothingHereHint,
+                      actionLabel: widget.onGoHome != null ? l.home : null,
+                      onAction: widget.onGoHome,
+                    )
+                  else
+                    ReorderableListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      itemCount: tasks.length,
+                      onReorderItem: (oldIndex, newIndex) {
+                        manager.reorder(oldIndex, newIndex);
+                      },
+                      itemBuilder: (context, index) {
+                        final task = tasks[index];
+                        final delay = staggerDelay(context, index);
+                        // Animate a task only the first time it appears, not
+                        // every time it scrolls back into view.
+                        final firstBuild = _animatedTaskIds.add(task.id);
+                        final card = RepaintBoundary(
+                          child: _TaskCard(
+                            dragIndex: index,
+                            compact: manager.settings.value.compactCards,
+                            task: task,
+                            onCancel: () {
+                              feedbackImpact(
+                                TalosScope.read(context)
+                                    .settings
+                                    .value
+                                    .hapticsEnabled,
+                              );
+                              unawaited(manager.cancel(task));
+                            },
+                            onRetry: () {
+                              feedbackImpact(
+                                TalosScope.read(context)
+                                    .settings
+                                    .value
+                                    .hapticsEnabled,
+                              );
+                              unawaited(manager.retry(task));
+                            },
+                            onRemove: () => manager.removeTask(task),
+                            onShowLog: () => _showLog(context, task),
+                            onCopyUrl: () async {
+                              await Clipboard.setData(
+                                ClipboardData(text: task.url),
+                              );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(l.linkCopied)),
+                              );
+                            },
+                          ),
+                        );
+                        if (!motionEnabled(context) || !firstBuild) {
+                          return KeyedSubtree(
+                            key: ValueKey(task.id),
+                            child: card,
+                          );
+                        }
+                        return TweenAnimationBuilder<double>(
+                          key: ValueKey(task.id),
+                          tween: Tween(begin: 0, end: 1),
+                          duration: delay + TalosMotion.standard,
+                          curve: TalosMotion.standardCurve,
+                          builder: (context, value, child) => Opacity(
+                            opacity: value,
+                            child: Transform.translate(
+                              offset: Offset(0, 12 * (1 - value)),
+                              child: child,
+                            ),
+                          ),
+                          child: card,
+                        );
+                      },
                     ),
-                    label: Text(l.favorite),
-                    selected: _showFavorites,
-                    showCheckmark: false,
-                    onSelected: (value) {
-                      setState(() {
-                        _showFavorites = value;
-                        _selectionMode = false;
-                        _selectedIds.clear();
-                      });
-                    },
-                  ),
-                  const Spacer(),
-                  PopupMenuButton<String>(
-                    tooltip: l.filterByType,
-                    icon: Icon(
-                      Icons.filter_list,
-                      color: _kindFilter == 'all' ? null : Theme.of(context).colorScheme.primary,
+                  if (history.isEmpty)
+                    EmptyState(
+                      icon: Icons.download_done_outlined,
+                      title: l.nothingHere,
+                      message: l.nothingHereHint,
+                      actionLabel: widget.onGoHome != null ? l.home : null,
+                      onAction: widget.onGoHome,
+                    )
+                  else if (finished.isEmpty)
+                    EmptyState(
+                      icon: Icons.search_off_outlined,
+                      title: l.noResultsTitle,
+                      message: _showFavorites
+                          ? l.noFavoritesYet
+                          : l.searchFinishedHint,
+                    )
+                  else
+                    ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      itemCount: finished.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) {
+                        final entry = finished[index];
+                        return Dismissible(
+                          key: ValueKey('history-${entry.id}'),
+                          // A swipe would delete a row the user is selecting.
+                          direction: _selectionMode
+                              ? DismissDirection.none
+                              : DismissDirection.endToStart,
+                          background: Container(
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.only(right: 20),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                            // The file stays on disk: this only removes the row.
+                            child: Icon(
+                              Icons.playlist_remove,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                          ),
+                          onDismissed: (_) => unawaited(
+                            _removeEntryWithUndo(this.context, entry),
+                          ),
+                          child: TalosStaggerItem(
+                            index: index,
+                            child: _HistoryCard(
+                              entry: entry,
+                              compact: manager.settings.value.compactCards,
+                              selectionMode: _selectionMode,
+                              selected: _selectedIds.contains(entry.id),
+                              onToggleSelection: () =>
+                                  _toggleSelection(entry.id),
+                              onLongPress: () => _enterSelection(entry.id),
+                              onCopyPath: () => _copyPath(entry.filePath),
+                              onOpen: () => _openEntry(context, entry),
+                              onOpenExternal: () =>
+                                  _openWithSystem(entry.filePath),
+                              onToggleFavorite: () => unawaited(
+                                manager.history.toggleFavorite(entry.id),
+                              ),
+                              onFolder: () => _openFolder(entry.filePath),
+                              onShare: Platform.isAndroid || Platform.isIOS
+                                  ? () => _share(entry.filePath)
+                                  : null,
+                              onDownloadAgain: () =>
+                                  unawaited(_downloadAgain(context, entry)),
+                              onRename: () =>
+                                  unawaited(_renameFile(context, entry)),
+                              onMove: () =>
+                                  unawaited(_moveFile(context, entry)),
+                              onSubtitles: () =>
+                                  unawaited(_showSubtitles(context, entry)),
+                              onDelete: () => _deleteFile(context, entry),
+                              onRemove: () => unawaited(
+                                _removeEntryWithUndo(context, entry),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    onSelected: (value) {
-                      setState(() {
-                        _kindFilter = value;
-                        _selectionMode = false;
-                        _selectedIds.clear();
-                      });
-                    },
-                    itemBuilder: (context) => [
-                      PopupMenuItem(value: 'all', child: Text(l.filterAll)),
-                      PopupMenuItem(value: 'video', child: Text(l.filterVideo)),
-                      PopupMenuItem(value: 'audio', child: Text(l.filterAudio)),
-                    ],
-                  ),
-                  PopupMenuButton<String>(
-                    tooltip: l.sortBy,
-                    icon: const Icon(Icons.sort),
-                    onSelected: (value) {
-                      setState(() {
-                        _finishedSort = value;
-                      });
-                    },
-                    itemBuilder: (context) => [
-                      PopupMenuItem(value: 'newest', child: Text(l.sortNewest)),
-                      PopupMenuItem(value: 'oldest', child: Text(l.sortOldest)),
-                      PopupMenuItem(value: 'largest', child: Text(l.sortLargest)),
-                      PopupMenuItem(value: 'smallest', child: Text(l.sortSmallest)),
-                      PopupMenuItem(value: 'title', child: Text(l.sortTitleAToZ)),
-                    ],
-                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 4),
           ],
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                if (tasks.isEmpty)
-                  EmptyState(
-                    icon: Icons.download_outlined,
-                    title: l.nothingHere,
-                    message: l.nothingHereHint,
-                    actionLabel: widget.onGoHome != null ? l.home : null,
-                    onAction: widget.onGoHome,
-                  )
-                else
-                  ReorderableListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    itemCount: tasks.length,
-                    onReorderItem: (oldIndex, newIndex) {
-                      manager.reorder(oldIndex, newIndex);
-                    },
-                    itemBuilder: (context, index) {
-                      final task = tasks[index];
-                      final delay = staggerDelay(context, index);
-                      // Animate a task only the first time it appears, not
-                      // every time it scrolls back into view.
-                      final firstBuild = _animatedTaskIds.add(task.id);
-                      final card = RepaintBoundary(
-                        child: _TaskCard(
-                        dragIndex: index,
-                        compact: manager.settings.value.compactCards,
-                        task: task,
-                        onCancel: () {
-                          feedbackImpact(TalosScope.read(context).settings.value.hapticsEnabled);
-                          unawaited(manager.cancel(task));
-                        },
-                        onRetry: () {
-                          feedbackImpact(TalosScope.read(context).settings.value.hapticsEnabled);
-                          unawaited(manager.retry(task));
-                        },
-                        onRemove: () => manager.removeTask(task),
-                        onShowLog: () => _showLog(context, task),
-                        onCopyUrl: () async {
-                          await Clipboard.setData(ClipboardData(text: task.url));
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(l.linkCopied)),
-                          );
-                        },
-                        ),
-                      );
-                      if (!motionEnabled(context) || !firstBuild) {
-                        return KeyedSubtree(key: ValueKey(task.id), child: card);
-                      }
-                      return TweenAnimationBuilder<double>(
-                        key: ValueKey(task.id),
-                        tween: Tween(begin: 0, end: 1),
-                        duration: delay + TalosMotion.standard,
-                        curve: TalosMotion.standardCurve,
-                        builder: (context, value, child) => Opacity(
-                          opacity: value,
-                          child: Transform.translate(
-                            offset: Offset(0, 12 * (1 - value)),
-                            child: child,
-                          ),
-                        ),
-                        child: card,
-                      );
-                    },
-                  ),
-                if (history.isEmpty)
-                  EmptyState(
-                    icon: Icons.download_done_outlined,
-                    title: l.nothingHere,
-                    message: l.nothingHereHint,
-                    actionLabel: widget.onGoHome != null ? l.home : null,
-                    onAction: widget.onGoHome,
-                  )
-                else if (finished.isEmpty)
-                  EmptyState(
-                    icon: Icons.search_off_outlined,
-                    title: l.noResultsTitle,
-                    message: _showFavorites ? l.noFavoritesYet : l.searchFinishedHint,
-                  )
-                else
-                  ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    itemCount: finished.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final entry = finished[index];
-                      return Dismissible(
-                        key: ValueKey('history-${entry.id}'),
-                        // A swipe would delete a row the user is selecting.
-                        direction: _selectionMode
-                            ? DismissDirection.none
-                            : DismissDirection.endToStart,
-                        background: Container(
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.only(right: 20),
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                          // The file stays on disk: this only removes the row.
-                          child: Icon(Icons.playlist_remove,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant),
-                        ),
-                        onDismissed: (_) =>
-                            unawaited(manager.history.remove(entry.id)),
-                        child: _HistoryCard(
-                        entry: entry,
-                        compact: manager.settings.value.compactCards,
-                        selectionMode: _selectionMode,
-                        selected: _selectedIds.contains(entry.id),
-                        onToggleSelection: () => _toggleSelection(entry.id),
-                        onLongPress: () => _enterSelection(entry.id),
-                        onCopyPath: () => _copyPath(entry.filePath),
-                        onOpen: () => _openEntry(context, entry),
-                        onOpenExternal: () => _openWithSystem(entry.filePath),
-                        onToggleFavorite: () => unawaited(manager.history.toggleFavorite(entry.id)),
-                        onFolder: () => _openFolder(entry.filePath),
-                        onShare: Platform.isAndroid || Platform.isIOS ? () => _share(entry.filePath) : null,
-                        onDownloadAgain: () => unawaited(_downloadAgain(context, entry)),
-                        onRename: () => unawaited(_renameFile(context, entry)),
-                        onMove: () => unawaited(_moveFile(context, entry)),
-                        onSubtitles: () => unawaited(_showSubtitles(context, entry)),
-                        onDelete: () => _deleteFile(context, entry),
-                        onRemove: () => unawaited(manager.history.remove(entry.id)),
-                        ),
-                      );
-                    },
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
       ),
     );
   }
@@ -963,23 +1132,24 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     if (entry.url.isEmpty) return;
     final manager = TalosScope.of(context);
     try {
-      final probe = await manager.engine.probe(entry.url, proxy: manager.settings.value.proxy);
-      if (!context.mounted) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ConfigureScreen(probe: probe)),
+      final probe = await manager.engine.probe(
+        entry.url,
+        proxy: manager.settings.value.proxy,
       );
+      if (!context.mounted) return;
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => ConfigureScreen(probe: probe)));
     } catch (error) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(context, error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(friendlyError(context, error))));
     }
   }
 
   Future<void> _openEntry(BuildContext context, HistoryEntry entry) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => PlayerScreen(entry: entry)),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => PlayerScreen(entry: entry)));
   }
 
   Future<void> _openWithSystem(String path) async {
@@ -987,18 +1157,21 @@ class _DownloadsScreenState extends State<DownloadsScreen> with SingleTickerProv
     if (Platform.isAndroid && path.startsWith('content://')) {
       final ok = await TalosStorageBridge.openUri(path);
       if (!ok && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.unknownError)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.unknownError)));
       }
       return;
     }
     try {
       final result = await OpenFile.open(path);
       if (result.type != ResultType.done && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.unknownError)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.unknownError)));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.unknownError)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.unknownError)));
       }
     }
   }
@@ -1038,36 +1211,39 @@ class _TaskCard extends StatelessWidget {
     final statusLabel = running
         ? l.running
         : queued
-            ? l.queued
-            : failed
-                ? l.failed
-                : cancelled
-                    ? l.cancelled
-                    : l.completed;
+        ? l.queued
+        : failed
+        ? l.failed
+        : cancelled
+        ? l.cancelled
+        : l.completed;
     final statusColor = running
         ? theme.colorScheme.primary
         : queued
-            ? TalosStatusColors.waiting
-            : failed
-                ? TalosStatusColors.error
-                : cancelled
-                    ? TalosStatusColors.waiting
-                    : TalosStatusColors.success;
+        ? TalosStatusColors.waiting
+        : failed
+        ? TalosStatusColors.error
+        : cancelled
+        ? TalosStatusColors.waiting
+        : TalosStatusColors.success;
     final statusIcon = running
         ? Icons.downloading_rounded
         : queued
-            ? Icons.schedule_outlined
-            : failed
-                ? Icons.error_outline
-                : cancelled
-                    ? Icons.block_outlined
-                    : Icons.check_circle_outline;
+        ? Icons.schedule_outlined
+        : failed
+        ? Icons.error_outline
+        : cancelled
+        ? Icons.block_outlined
+        : Icons.check_circle_outline;
 
     final pct = (task.progress * 100).clamp(0, 100);
     final details = <String>[
-      if (task.playlistCount != null && task.playlistIndex != null) '${task.playlistIndex}/${task.playlistCount}',
-      if (task.speedBytesPerSecond != null && running) formatSpeed(task.speedBytesPerSecond),
-      if (task.etaSeconds != null && running) '${l.eta} ${formatEta(task.etaSeconds)}',
+      if (task.playlistCount != null && task.playlistIndex != null)
+        '${task.playlistIndex}/${task.playlistCount}',
+      if (task.speedBytesPerSecond != null && running)
+        formatSpeed(task.speedBytesPerSecond),
+      if (task.etaSeconds != null && running)
+        '${l.eta} ${formatEta(task.etaSeconds)}',
       if (task.totalBytes != null) formatBytes(task.totalBytes),
     ].where((s) => s.isNotEmpty).join('  ·  ');
 
@@ -1080,17 +1256,28 @@ class _TaskCard extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  task.kind == HistoryKind.audio ? Icons.music_note : Icons.movie_outlined,
+                  task.kind == HistoryKind.audio
+                      ? Icons.music_note
+                      : Icons.movie_outlined,
                   color: theme.colorScheme.primary,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   flex: 3,
-                  child: Text(task.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
+                  child: Text(
+                    task.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 Flexible(
                   flex: 2,
-                  child: StatusPill(label: statusLabel, color: statusColor, icon: statusIcon),
+                  child: StatusPill(
+                    label: statusLabel,
+                    color: statusColor,
+                    icon: statusIcon,
+                  ),
                 ),
                 if (running || queued)
                   IconButton(
@@ -1110,7 +1297,9 @@ class _TaskCard extends StatelessWidget {
                         child: const SizedBox(
                           width: 40,
                           height: 40,
-                          child: Center(child: Icon(Icons.drag_handle, size: 24)),
+                          child: Center(
+                            child: Icon(Icons.drag_handle, size: 24),
+                          ),
                         ),
                       ),
                     ),
@@ -1135,20 +1324,44 @@ class _TaskCard extends StatelessWidget {
                   itemBuilder: (context) => [
                     PopupMenuItem(
                       value: 'log',
-                      child: Row(children: [const Icon(Icons.description_outlined), const SizedBox(width: 12), Text(l.taskLog)]),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.description_outlined),
+                          const SizedBox(width: 12),
+                          Text(l.taskLog),
+                        ],
+                      ),
                     ),
                     PopupMenuItem(
                       value: 'copy',
-                      child: Row(children: [const Icon(Icons.link_outlined), const SizedBox(width: 12), Text(l.copyUrl)]),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.link_outlined),
+                          const SizedBox(width: 12),
+                          Text(l.copyUrl),
+                        ],
+                      ),
                     ),
                     if (failed || cancelled) ...[
                       PopupMenuItem(
                         value: 'retry',
-                        child: Row(children: [const Icon(Icons.refresh_rounded), const SizedBox(width: 12), Text(l.retry)]),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.refresh_rounded),
+                            const SizedBox(width: 12),
+                            Text(l.retry),
+                          ],
+                        ),
                       ),
                       PopupMenuItem(
                         value: 'remove',
-                        child: Row(children: [const Icon(Icons.delete_outline), const SizedBox(width: 12), Text(l.remove)]),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.delete_outline),
+                            const SizedBox(width: 12),
+                            Text(l.remove),
+                          ],
+                        ),
                       ),
                     ],
                   ],
@@ -1167,7 +1380,13 @@ class _TaskCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  failed ? l.failed : cancelled ? l.cancelled : queued ? l.queued : '${pct.toStringAsFixed(pct < 10 && pct > 0 ? 1 : 0)}%',
+                  failed
+                      ? l.failed
+                      : cancelled
+                      ? l.cancelled
+                      : queued
+                      ? l.queued
+                      : '${pct.toStringAsFixed(pct < 10 && pct > 0 ? 1 : 0)}%',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: failed ? theme.colorScheme.error : null,
                     fontWeight: FontWeight.w600,
@@ -1177,7 +1396,14 @@ class _TaskCard extends StatelessWidget {
                 if (running) SpeedSparkline(samples: task.speedSamples),
                 if (details.isNotEmpty) ...[
                   const SizedBox(width: 10),
-                  Expanded(child: Text(details, style: theme.textTheme.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  Expanded(
+                    child: Text(
+                      details,
+                      style: theme.textTheme.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -1185,14 +1411,20 @@ class _TaskCard extends StatelessWidget {
               const SizedBox(height: 8),
               InkWell(
                 onTap: () {
-                  Clipboard.setData(ClipboardData(text: _resolveTaskError(l, task.error!)));
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.copied)));
+                  Clipboard.setData(
+                    ClipboardData(text: _resolveTaskError(l, task.error!)),
+                  );
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(l.copied)));
                 },
                 child: Text(
                   _resolveTaskError(l, task.error!),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error, decoration: TextDecoration.underline),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                    decoration: TextDecoration.underline,
+                  ),
                 ),
               ),
             ],
@@ -1260,13 +1492,23 @@ class _HistoryCard extends StatelessWidget {
           leading: selectionMode
               ? _SelectionLeading(selected: selected)
               : _ThumbnailLeading(entry: entry),
-          title: Text(entry.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+          title: Text(
+            entry.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 2),
               Text(
-                [formatDate(entry.dateMs), formatBytes(entry.sizeBytes)].where((s) => s.isNotEmpty).join('  ·  '),
+                [
+                  formatDate(entry.dateMs),
+                  formatBytes(entry.sizeBytes),
+                ].where((s) => s.isNotEmpty).join('  ·  '),
                 style: theme.textTheme.bodySmall,
               ),
               if (path.isNotEmpty) ...[
@@ -1274,10 +1516,18 @@ class _HistoryCard extends StatelessWidget {
                 Text(
                   path.startsWith('content://')
                       ? '${l.safFolder} ${Uri.tryParse(path)?.host ?? path.split('/').last}'
-                      : List<String>.from(path.split(Platform.pathSeparator)).reversed.take(3).toList().reversed.join(Platform.pathSeparator),
+                      : List<String>.from(path.split(Platform.pathSeparator))
+                            .reversed
+                            .take(3)
+                            .toList()
+                            .reversed
+                            .join(Platform.pathSeparator),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(fontFamily: 'monospace', fontSize: 10),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontFamily: 'monospace',
+                    fontSize: 10,
+                  ),
                 ),
               ],
             ],
@@ -1285,68 +1535,97 @@ class _HistoryCard extends StatelessWidget {
           trailing: selectionMode
               ? const SizedBox.shrink()
               : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: entry.favorite ? l.favoriteRemove : l.favoriteAdd,
-                icon: Icon(
-                  entry.favorite ? Icons.star_rounded : Icons.star_border_rounded,
-                  color: entry.favorite ? theme.colorScheme.primary : null,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: entry.favorite
+                          ? l.favoriteRemove
+                          : l.favoriteAdd,
+                      icon: Icon(
+                        entry.favorite
+                            ? Icons.star_rounded
+                            : Icons.star_border_rounded,
+                        color: entry.favorite
+                            ? theme.colorScheme.primary
+                            : null,
+                      ),
+                      onPressed: onToggleFavorite,
+                    ),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert),
+                      onSelected: (value) {
+                        switch (value) {
+                          case 'open':
+                            onOpen();
+                          case 'openExternal':
+                            onOpenExternal();
+                          case 'folder':
+                            onFolder();
+                          case 'copyPath':
+                            onCopyPath();
+                          case 'share':
+                            onShare?.call();
+                          case 'again':
+                            onDownloadAgain();
+                          case 'rename':
+                            onRename();
+                          case 'move':
+                            onMove();
+                          case 'subtitles':
+                            onSubtitles();
+                          case 'delete':
+                            onDelete();
+                          case 'remove':
+                            onRemove();
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(value: 'open', child: Text(l.open)),
+                        PopupMenuItem(
+                          value: 'openExternal',
+                          child: Text(l.openWithSystemPlayer),
+                        ),
+                        if (isDesktop)
+                          PopupMenuItem(
+                            value: 'folder',
+                            child: Text(l.openFolder),
+                          )
+                        else
+                          PopupMenuItem(
+                            value: 'copyPath',
+                            child: Text(l.copyPath),
+                          ),
+                        if (onShare != null)
+                          PopupMenuItem(value: 'share', child: Text(l.share)),
+                        PopupMenuItem(
+                          value: 'again',
+                          child: Text(l.downloadAgain),
+                        ),
+                        PopupMenuItem(
+                          value: 'rename',
+                          child: Text(l.renameFile),
+                        ),
+                        PopupMenuItem(value: 'move', child: Text(l.moveFile)),
+                        PopupMenuItem(
+                          value: 'subtitles',
+                          child: Text(l.subtitleFiles),
+                        ),
+                        const PopupMenuDivider(),
+                        PopupMenuItem(value: 'remove', child: Text(l.remove)),
+                        PopupMenuItem(
+                          value: 'delete',
+                          child: Text(l.deleteFile),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                onPressed: onToggleFavorite,
-              ),
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert),
-                onSelected: (value) {
-                  switch (value) {
-                    case 'open':
-                      onOpen();
-                    case 'openExternal':
-                      onOpenExternal();
-                    case 'folder':
-                      onFolder();
-                    case 'copyPath':
-                      onCopyPath();
-                    case 'share':
-                      onShare?.call();
-                    case 'again':
-                      onDownloadAgain();
-                    case 'rename':
-                      onRename();
-                    case 'move':
-                      onMove();
-                    case 'subtitles':
-                      onSubtitles();
-                    case 'delete':
-                      onDelete();
-                    case 'remove':
-                      onRemove();
-                  }
-                },
-                itemBuilder: (context) => [
-                  PopupMenuItem(value: 'open', child: Text(l.open)),
-                  PopupMenuItem(value: 'openExternal', child: Text(l.openWithSystemPlayer)),
-                  if (isDesktop)
-                    PopupMenuItem(value: 'folder', child: Text(l.openFolder))
-                  else
-                    PopupMenuItem(value: 'copyPath', child: Text(l.copyPath)),
-                  if (onShare != null) PopupMenuItem(value: 'share', child: Text(l.share)),
-                  PopupMenuItem(value: 'again', child: Text(l.downloadAgain)),
-                  PopupMenuItem(value: 'rename', child: Text(l.renameFile)),
-                  PopupMenuItem(value: 'move', child: Text(l.moveFile)),
-                  PopupMenuItem(value: 'subtitles', child: Text(l.subtitleFiles)),
-                  const PopupMenuDivider(),
-                  PopupMenuItem(value: 'remove', child: Text(l.remove)),
-                  PopupMenuItem(value: 'delete', child: Text(l.deleteFile)),
-                ],
-              ),
-            ],
-          ),
         ),
       ),
     );
   }
 }
+
 class _SelectionLeading extends StatelessWidget {
   const _SelectionLeading({required this.selected});
 
@@ -1365,7 +1644,9 @@ class _SelectionLeading extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: selected ? theme.colorScheme.primary : null,
-            border: selected ? null : Border.all(color: theme.colorScheme.outline),
+            border: selected
+                ? null
+                : Border.all(color: theme.colorScheme.outline),
           ),
           child: selected
               ? Icon(Icons.check, size: 18, color: theme.colorScheme.onPrimary)
@@ -1389,21 +1670,28 @@ class _ThumbnailLeading extends StatelessWidget {
       color: theme.colorScheme.primary,
     );
     final url = entry.thumbnailUrl;
-    if (url == null || url.isEmpty) return icon;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: SizedBox(
-        width: 48,
-        height: 48,
-        child: Image.network(
-          url,
-          fit: BoxFit.cover,
-          // Decode a 48dp thumbnail at 2x instead of the source resolution.
-          cacheWidth: 96,
-          cacheHeight: 96,
-          gaplessPlayback: true,
-          filterQuality: FilterQuality.low,
-          errorBuilder: (_, _, _) => icon,
+    // Hero source for the flight into the player. The tag is shared with
+    // PlayerScreen through historyHeroTag.
+    if (url == null || url.isEmpty) {
+      return Hero(tag: historyHeroTag(entry.id), child: icon);
+    }
+    return Hero(
+      tag: historyHeroTag(entry.id),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Image.network(
+            url,
+            fit: BoxFit.cover,
+            // Decode a 48dp thumbnail at 2x instead of the source resolution.
+            cacheWidth: 96,
+            cacheHeight: 96,
+            gaplessPlayback: true,
+            filterQuality: FilterQuality.low,
+            errorBuilder: (_, _, _) => icon,
+          ),
         ),
       ),
     );

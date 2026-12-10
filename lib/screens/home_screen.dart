@@ -17,7 +17,9 @@ import '../gen/app_localizations.dart';
 import 'configure_screen.dart';
 import 'error_message.dart';
 import 'player_screen.dart';
+import '../widgets/motion_widgets.dart';
 import '../widgets/section_label.dart';
+import '../widgets/undo_snackbar.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -92,11 +94,17 @@ class _HomeScreenState extends State<HomeScreen> {
       // A shared link always wins over clipboard content, even when the
       // clipboard read resolves after the intent event has arrived.
       if (_sharedUrlApplied || _urlController.text.isNotEmpty) return;
-      final matches = RegExp(r'https?://\S+').allMatches(text).map((m) => m.group(0)!).where((u) => u.length > 10).toList();
+      final matches = RegExp(r'https?://\S+')
+          .allMatches(text)
+          .map((m) => m.group(0)!)
+          .where((u) => u.length > 10)
+          .toList();
       if (matches.isEmpty || !mounted) return;
       setState(() {
         _urlController.text = matches.join('\n');
-        _urlController.selection = TextSelection.collapsed(offset: _urlController.text.length);
+        _urlController.selection = TextSelection.collapsed(
+          offset: _urlController.text.length,
+        );
       });
     } catch (_) {
       // Clipboard is optional; silent fallback.
@@ -117,13 +125,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final text = _urlController.text.trim();
     if (text.isEmpty || !mounted) return;
     if (store.contains(text)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.linkAlreadySaved)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l.linkAlreadySaved)));
       return;
     }
     await store.add(text);
     if (!mounted) return;
     setState(() {});
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.linkSaved)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l.linkSaved)));
   }
 
   /// Applies an Android app shortcut: search focuses the URL field,
@@ -158,8 +168,12 @@ class _HomeScreenState extends State<HomeScreen> {
       String? shared;
       String? shortcut;
       try {
-        shared = await _intentChannel.invokeMethod<String>('getInitialPendingUrl');
-        shortcut = await _intentChannel.invokeMethod<String>('getInitialShortcut');
+        shared = await _intentChannel.invokeMethod<String>(
+          'getInitialPendingUrl',
+        );
+        shortcut = await _intentChannel.invokeMethod<String>(
+          'getInitialShortcut',
+        );
       } catch (_) {
         // Intent bridging is best effort; still subscribe for live shares.
       }
@@ -168,19 +182,23 @@ class _HomeScreenState extends State<HomeScreen> {
       if (shared != null && shared.isNotEmpty) {
         _sharedUrlApplied = true;
         _urlController.text = shared;
-        _urlController.selection = TextSelection.collapsed(offset: shared.length);
+        _urlController.selection = TextSelection.collapsed(
+          offset: shared.length,
+        );
       }
       _intentSubscription = EventChannel('id.nekonaru.talos/intent/share')
           .receiveBroadcastStream()
           .listen((event) {
-        if (event is String && event.isNotEmpty && mounted) {
-          setState(() {
-            _sharedUrlApplied = true;
-            _urlController.text = event;
-            _urlController.selection = TextSelection.collapsed(offset: event.length);
-          });
-        }
-      }, onError: (_) {});
+            if (event is String && event.isNotEmpty && mounted) {
+              setState(() {
+                _sharedUrlApplied = true;
+                _urlController.text = event;
+                _urlController.selection = TextSelection.collapsed(
+                  offset: event.length,
+                );
+              });
+            }
+          }, onError: (_) {});
     });
   }
 
@@ -216,9 +234,8 @@ class _HomeScreenState extends State<HomeScreen> {
       await _setupEngine();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(context, error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(friendlyError(context, error))));
     }
   }
 
@@ -228,13 +245,15 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _settingUp = true);
     final manager = TalosScope.of(context);
     try {
-      await manager.engine.ensureReady(onPhase: (phase, fraction) {
-        if (!mounted) return;
-        setState(() {
-          _setupPhase = phase;
-          _setupFraction = fraction;
-        });
-      });
+      await manager.engine.ensureReady(
+        onPhase: (phase, fraction) {
+          if (!mounted) return;
+          setState(() {
+            _setupPhase = phase;
+            _setupFraction = fraction;
+          });
+        },
+      );
       await _refreshEngine();
     } finally {
       if (mounted) setState(() => _settingUp = false);
@@ -266,9 +285,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final added = await manager.savedLinks.addMany(urls);
     if (!mounted) return;
     setState(() {});
-    messenger.showSnackBar(
-      SnackBar(content: Text(l.linksSaved(added))),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(l.linksSaved(added))));
   }
 
   void _handleFetch() {
@@ -326,8 +343,12 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!_engineReady) await _setupEngine();
       if (!mounted) return;
       final outputDir = isAudio
-          ? (settings.audioFolder?.isNotEmpty == true ? settings.audioFolder! : manager.outputDirectory)
-          : (settings.videoFolder?.isNotEmpty == true ? settings.videoFolder! : manager.outputDirectory);
+          ? (settings.audioFolder?.isNotEmpty == true
+                ? settings.audioFolder!
+                : manager.outputDirectory)
+          : (settings.videoFolder?.isNotEmpty == true
+                ? settings.videoFolder!
+                : manager.outputDirectory);
       final support = await getApplicationSupportDirectory();
       final archivePath = settings.downloadArchive
           ? '${support.path}${Platform.pathSeparator}download_archive.txt'
@@ -342,7 +363,11 @@ class _HomeScreenState extends State<HomeScreen> {
               url: probe.webpageUrl,
               videoMode: !isAudio,
               outputDir: outputDir,
-              maxHeight: isAudio ? null : (settings.defaultMaxHeight == 0 ? null : settings.defaultMaxHeight),
+              maxHeight: isAudio
+                  ? null
+                  : (settings.defaultMaxHeight == 0
+                        ? null
+                        : settings.defaultMaxHeight),
               audioFormat: isAudio ? settings.defaultAudioFormat : 'mp3',
               audioBitrate: isAudio ? settings.defaultAudioBitrate : '192',
               embedSubtitles: settings.embedSubtitles,
@@ -357,7 +382,9 @@ class _HomeScreenState extends State<HomeScreen> {
               useAria2: settings.useAria2,
               concurrentFragments: settings.concurrentFragments,
               ffmpegPath: settings.ffmpegPath,
-              sponsorBlockCategories: settings.sponsorBlockEnabled ? settings.sponsorBlockCategories : '',
+              sponsorBlockCategories: settings.sponsorBlockEnabled
+                  ? settings.sponsorBlockCategories
+                  : '',
               cookiesPath: settings.cookiesPath,
               subtitleLanguage: settings.subtitleLanguage,
               restrictFilenames: settings.restrictFilenames,
@@ -391,9 +418,8 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(context, error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(friendlyError(context, error))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -406,15 +432,19 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       if (!_engineReady) await _setupEngine();
       if (!mounted) return;
-      final probe = await manager.engine.probe(url, proxy: manager.settings.value.proxy);
-      if (!mounted) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ConfigureScreen(probe: probe)),
+      final probe = await manager.engine.probe(
+        url,
+        proxy: manager.settings.value.proxy,
       );
+      if (!mounted) return;
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => ConfigureScreen(probe: probe)));
     } catch (error) {
       if (!mounted) return;
       final message = friendlyError(context, error);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -422,9 +452,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openFile(HistoryEntry entry) async {
     // Finished downloads open in the built-in player.
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => PlayerScreen(entry: entry)),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => PlayerScreen(entry: entry)));
   }
 
   @override
@@ -439,8 +468,9 @@ class _HomeScreenState extends State<HomeScreen> {
     };
     // A filter whose tag no longer exists would hide every saved link with no
     // visible chip to clear it.
-    final activeTagFilter =
-        savedTags.contains(_savedTagFilter) ? _savedTagFilter : '';
+    final activeTagFilter = savedTags.contains(_savedTagFilter)
+        ? _savedTagFilter
+        : '';
 
     return Scaffold(
       body: SafeArea(
@@ -452,7 +482,9 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Text(
                   TalosInfo.appName.toUpperCase(),
-                  style: theme.textTheme.displaySmall?.copyWith(letterSpacing: 10),
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    letterSpacing: 10,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -460,8 +492,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: theme.textTheme.bodySmall?.copyWith(letterSpacing: 2),
                 ),
                 const SizedBox(height: 16),
-                Container(height: 2, width: 56, color: theme.colorScheme.primary),
-                if (Platform.isAndroid && (_onWifi != null || _isCharging != null || _batteryLow != null))
+                Container(
+                  height: 2,
+                  width: 56,
+                  color: theme.colorScheme.primary,
+                ),
+                if (Platform.isAndroid &&
+                    (_onWifi != null ||
+                        _isCharging != null ||
+                        _batteryLow != null))
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: Wrap(
@@ -472,10 +511,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             label: _onWifi! ? l.statusWifi : l.statusCellular,
                             child: Chip(
                               avatar: Icon(
-                                _onWifi! ? Icons.wifi : Icons.signal_cellular_alt,
+                                _onWifi!
+                                    ? Icons.wifi
+                                    : Icons.signal_cellular_alt,
                                 size: 16,
                               ),
-                              label: Text(_onWifi! ? l.statusWifi : l.statusCellular),
+                              label: Text(
+                                _onWifi! ? l.statusWifi : l.statusCellular,
+                              ),
                             ),
                           ),
                         if (_isCharging != null && _isCharging!)
@@ -485,7 +528,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         if (_batteryLow == true)
                           Chip(
-                            avatar: const Icon(Icons.battery_alert_outlined, size: 16),
+                            avatar: const Icon(
+                              Icons.battery_alert_outlined,
+                              size: 16,
+                            ),
                             label: Text(l.statusBatteryLow),
                           ),
                       ],
@@ -501,34 +547,53 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.checklist_outlined, color: theme.colorScheme.primary),
+                              Icon(
+                                Icons.checklist_outlined,
+                                color: theme.colorScheme.primary,
+                              ),
                               const SizedBox(width: 8),
-                              Expanded(child: Text(l.setupTitle, style: theme.textTheme.titleMedium)),
+                              Expanded(
+                                child: Text(
+                                  l.setupTitle,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
                               IconButton(
                                 tooltip: l.setupDismiss,
                                 icon: const Icon(Icons.close),
-                                onPressed: () => unawaited(manager.settings.mutate(
-                                  (s) => s.copyWith(setupChecklistDone: true),
-                                )),
+                                onPressed: () => unawaited(
+                                  manager.settings.mutate(
+                                    (s) => s.copyWith(setupChecklistDone: true),
+                                  ),
+                                ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 8),
-                          _SetupRow(done: _permissionsOk, label: l.setupPermissions),
+                          _SetupRow(
+                            done: _permissionsOk,
+                            label: l.setupPermissions,
+                          ),
                           _SetupRow(done: _engineReady, label: l.setupEngine),
-                          _SetupRow(done: recent.isNotEmpty, label: l.setupFirstDownload),
+                          _SetupRow(
+                            done: recent.isNotEmpty,
+                            label: l.setupFirstDownload,
+                          ),
                         ],
                       ),
                     ),
                   ),
-                if (!manager.settings.value.setupChecklistDone) const SizedBox(height: 16),
-                if (!_engineReady) _EngineBanner(
-                  settingUp: _settingUp,
-                  fraction: _setupFraction,
-                  phase: _setupPhase,
-                  unsupported: Theme.of(context).platform == TargetPlatform.iOS,
-                  onSetup: () => unawaited(_setupEngineFromBanner()),
-                ),
+                if (!manager.settings.value.setupChecklistDone)
+                  const SizedBox(height: 16),
+                if (!_engineReady)
+                  _EngineBanner(
+                    settingUp: _settingUp,
+                    fraction: _setupFraction,
+                    phase: _setupPhase,
+                    unsupported:
+                        Theme.of(context).platform == TargetPlatform.iOS,
+                    onSetup: () => unawaited(_setupEngineFromBanner()),
+                  ),
                 if (!_engineReady) const SizedBox(height: 16),
                 if (!_permissionsOk)
                   Card(
@@ -537,7 +602,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(l.permissionBanner, style: theme.textTheme.bodyMedium),
+                          Text(
+                            l.permissionBanner,
+                            style: theme.textTheme.bodyMedium,
+                          ),
                           const SizedBox(height: 8),
                           TextButton.icon(
                             onPressed: () async {
@@ -555,82 +623,106 @@ class _HomeScreenState extends State<HomeScreen> {
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _urlController,
                   builder: (context, value, _) {
-                  final url = value.text.trim();
-                  final detected = _detectUrls(url);
-                  final isBatch = detected.length > 1;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        controller: _urlController,
-                        focusNode: _urlFocus,
-                        keyboardType: TextInputType.url,
-                        textInputAction: TextInputAction.go,
-                        onSubmitted: (_) => _handleFetch(),
-                        style: theme.textTheme.bodyLarge,
-                        decoration: InputDecoration(
-                          hintText: l.urlHint,
-                          prefixIcon: const Icon(Icons.link),
-                          suffixIcon: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (value.text.isNotEmpty)
+                    final url = value.text.trim();
+                    final detected = _detectUrls(url);
+                    final isBatch = detected.length > 1;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextField(
+                          controller: _urlController,
+                          focusNode: _urlFocus,
+                          keyboardType: TextInputType.url,
+                          textInputAction: TextInputAction.go,
+                          onSubmitted: (_) => _handleFetch(),
+                          style: theme.textTheme.bodyLarge,
+                          decoration: InputDecoration(
+                            hintText: l.urlHint,
+                            prefixIcon: const Icon(Icons.link),
+                            suffixIcon: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (value.text.isNotEmpty)
+                                  IconButton(
+                                    tooltip: l.clear,
+                                    icon: const Icon(Icons.close),
+                                    onPressed: _urlController.clear,
+                                  ),
                                 IconButton(
-                                  tooltip: l.clear,
-                                  icon: const Icon(Icons.close),
-                                  onPressed: _urlController.clear,
+                                  tooltip: l.paste,
+                                  icon: const Icon(Icons.content_paste_rounded),
+                                  onPressed: _paste,
                                 ),
-                              IconButton(
-                                tooltip: l.paste,
-                                icon: const Icon(Icons.content_paste_rounded),
-                                onPressed: _paste,
-                              ),
-                              IconButton(
-                                tooltip: l.saveLink,
-                                icon: Icon(
+                                IconButton(
+                                  tooltip: l.saveLink,
+                                  icon: Icon(
                                     manager.savedLinks.contains(url)
                                         ? Icons.bookmark_added_rounded
                                         : Icons.bookmark_add_outlined,
                                   ),
-                                  onPressed: detected.isEmpty ? null : _saveCurrentLink,
+                                  onPressed: detected.isEmpty
+                                      ? null
+                                      : _saveCurrentLink,
                                 ),
-                              if (isBatch)
-                                IconButton(
-                                  tooltip: l.saveAllLinks,
-                                  icon: const Icon(Icons.bookmark_add_outlined),
-                                  onPressed: _saveAllLinks,
-                                ),
-                            ],
+                                if (isBatch)
+                                  IconButton(
+                                    tooltip: l.saveAllLinks,
+                                    icon: const Icon(
+                                      Icons.bookmark_add_outlined,
+                                    ),
+                                    onPressed: _saveAllLinks,
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        height: 52,
-                        child: FilledButton.icon(
-                          onPressed: (_busy || url.isEmpty) ? null : _handleFetch,
-                          icon: _busy
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.south_east_rounded),
-                          label: Text(_busy ? l.fetching : (isBatch ? l.fetchAll : l.fetch)),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 52,
+                          child: FilledButton.icon(
+                            onPressed: (_busy || url.isEmpty)
+                                ? null
+                                : _handleFetch,
+                            icon: _busy
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.south_east_rounded),
+                            label: Text(
+                              _busy
+                                  ? l.fetching
+                                  : (isBatch ? l.fetchAll : l.fetch),
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                  );
-                }),
+                        // Skeleton preview while the probe runs, so the wait
+                        // shows the shape of the result instead of a bare button.
+                        if (_busy) ...[
+                          const SizedBox(height: 20),
+                          const TalosSkeletonList(count: 3),
+                        ],
+                      ],
+                    );
+                  },
+                ),
                 const SizedBox(height: 20),
                 TextField(
                   onChanged: (value) {
                     _searchDebounceTimer?.cancel();
-                    _searchDebounceTimer = Timer(const Duration(milliseconds: 150), () {
-                      if (mounted) {
-                        setState(() => _homeQuery = value.trim().toLowerCase());
-                      }
-                    });
+                    _searchDebounceTimer = Timer(
+                      const Duration(milliseconds: 150),
+                      () {
+                        if (mounted) {
+                          setState(
+                            () => _homeQuery = value.trim().toLowerCase(),
+                          );
+                        }
+                      },
+                    );
                   },
                   decoration: InputDecoration(
                     hintText: l.searchSavedAndRecent,
@@ -645,15 +737,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     Card(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
-                        leading: Icon(
-                          entry.kind == HistoryKind.audio ? Icons.music_note : Icons.movie_outlined,
-                          color: theme.colorScheme.primary,
+                        leading: Hero(
+                          tag: historyHeroTag(entry.id),
+                          child: Icon(
+                            entry.kind == HistoryKind.audio
+                                ? Icons.music_note
+                                : Icons.movie_outlined,
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
-                        title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(
+                          entry.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         subtitle: Text(
-                          [formatDate(entry.dateMs), formatBytes(entry.sizeBytes)]
-                              .where((s) => s.isNotEmpty)
-                              .join('  ·  '),
+                          [
+                            formatDate(entry.dateMs),
+                            formatBytes(entry.sizeBytes),
+                          ].where((s) => s.isNotEmpty).join('  ·  '),
                           style: theme.textTheme.bodySmall,
                         ),
                         trailing: const Icon(Icons.open_in_new, size: 18),
@@ -663,19 +765,26 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
                 if (_homeQuery.isNotEmpty) ...[
                   SectionLabel(l.searchResults),
-                  for (final entry in manager.history.entries.where(
-                    (e) => e.title.toLowerCase().contains(_homeQuery),
-                  ).take(8))
+                  for (final entry
+                      in manager.history.entries
+                          .where(
+                            (e) => e.title.toLowerCase().contains(_homeQuery),
+                          )
+                          .take(8))
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.history_toggle_off_outlined),
                       title: Text(entry.title, maxLines: 1),
                       onTap: () => _openFile(entry),
                     ),
-                  for (final link in manager.savedLinks.entries.where(
-                    (l) => l.text.toLowerCase().contains(_homeQuery) ||
-                        l.tag.toLowerCase().contains(_homeQuery),
-                  ).take(8))
+                  for (final link
+                      in manager.savedLinks.entries
+                          .where(
+                            (l) =>
+                                l.text.toLowerCase().contains(_homeQuery) ||
+                                l.tag.toLowerCase().contains(_homeQuery),
+                          )
+                          .take(8))
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.bookmark_outline),
@@ -686,27 +795,33 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                 ],
-                if (_homeQuery.isEmpty && manager.savedLinks.entries.isNotEmpty) ...[
+                if (_homeQuery.isEmpty &&
+                    manager.savedLinks.entries.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   Row(
                     children: [
                       Expanded(child: SectionLabel(l.savedLinks)),
                       TextButton.icon(
-                        onPressed: _busy ? null : () {
-                          // Flatten every saved text through the same detector
-                          // used by the input field, so multi-link saves keep
-                          // all their URLs.
-                          final urls = manager.savedLinks.entries
-                              .expand((link) => _detectUrls(link.text))
-                              .toList();
-                          if (urls.isEmpty) return;
-                          if (urls.length == 1) {
-                            unawaited(_fetch(urls.first));
-                          } else {
-                            unawaited(_batchFetch(sourceUrls: urls));
-                          }
-                        },
-                        icon: const Icon(Icons.download_done_outlined, size: 18),
+                        onPressed: _busy
+                            ? null
+                            : () {
+                                // Flatten every saved text through the same detector
+                                // used by the input field, so multi-link saves keep
+                                // all their URLs.
+                                final urls = manager.savedLinks.entries
+                                    .expand((link) => _detectUrls(link.text))
+                                    .toList();
+                                if (urls.isEmpty) return;
+                                if (urls.length == 1) {
+                                  unawaited(_fetch(urls.first));
+                                } else {
+                                  unawaited(_batchFetch(sourceUrls: urls));
+                                }
+                              },
+                        icon: const Icon(
+                          Icons.download_done_outlined,
+                          size: 18,
+                        ),
                         label: Text(l.downloadAllSaved),
                       ),
                     ],
@@ -719,7 +834,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           for (final tag in savedTags)
                             FilterChip(
-                              label: Semantics(label: l.tagLabel(tag), child: Text(tag)),
+                              label: Semantics(
+                                label: l.tagLabel(tag),
+                                child: Text(tag),
+                              ),
                               selected: activeTagFilter == tag,
                               onSelected: (selected) => setState(
                                 () => _savedTagFilter = selected ? tag : '',
@@ -728,173 +846,245 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-                  Builder(builder: (context) {
-                    final links = activeTagFilter.isEmpty
-                        ? manager.savedLinks.entries
-                        : manager.savedLinks.entries
-                            .where((link) => link.tag == activeTagFilter)
-                            .toList();
-                    // The list is nested in the page scroll view, so every
-                    // row is built anyway. Show a short list by default and
-                    // let the user expand it.
-                    const previewCount = 6;
-                    final visible = _showAllSaved ? links : links.take(previewCount).toList();
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                    ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: visible.length,
-                    itemBuilder: (context, index) {
-                    final link = visible[index];
-                    Future<void> copyLink() async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      await Clipboard.setData(ClipboardData(text: link.text));
-                      if (!mounted) return;
-                      messenger.showSnackBar(SnackBar(content: Text(l.linkCopied)));
-                    }
+                  Builder(
+                    builder: (context) {
+                      final links = activeTagFilter.isEmpty
+                          ? manager.savedLinks.entries
+                          : manager.savedLinks.entries
+                                .where((link) => link.tag == activeTagFilter)
+                                .toList();
+                      // The list is nested in the page scroll view, so every
+                      // row is built anyway. Show a short list by default and
+                      // let the user expand it.
+                      const previewCount = 6;
+                      final visible = _showAllSaved
+                          ? links
+                          : links.take(previewCount).toList();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ListView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: visible.length,
+                            itemBuilder: (context, index) {
+                              final link = visible[index];
+                              Future<void> copyLink() async {
+                                final messenger = ScaffoldMessenger.of(context);
+                                await Clipboard.setData(
+                                  ClipboardData(text: link.text),
+                                );
+                                if (!mounted) return;
+                                messenger.showSnackBar(
+                                  SnackBar(content: Text(l.linkCopied)),
+                                );
+                              }
 
-                    Future<void> editLink() async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      final controller = TextEditingController(text: link.text);
-                      final tagController = TextEditingController(text: link.tag);
-                      try {
-                        final confirmed = await showDialog<bool>(
-                          context: context,
-                          builder: (dialogContext) => AlertDialog(
-                            title: Text(l.editSaved),
-                            content: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                TextField(
-                                  controller: controller,
-                                  maxLines: 3,
-                                  autofocus: true,
-                                ),
-                                const SizedBox(height: 8),
-                                TextField(
-                                  controller: tagController,
-                                  decoration: InputDecoration(labelText: l.savedLinkTag),
-                                ),
-                              ],
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(dialogContext).pop(false),
-                                child: Text(l.cancel),
-                              ),
-                              FilledButton(
-                                onPressed: () => Navigator.of(dialogContext).pop(true),
-                                child: Text(l.save),
-                              ),
-                            ],
-                          ),
-                        );
-                        if (confirmed != true || controller.text.trim().isEmpty) return;
-                        await manager.savedLinks.update(
-                          link.id,
-                          controller.text,
-                          tag: tagController.text.trim(),
-                        );
-                        if (!mounted) return;
-                        setState(() {});
-                        messenger.showSnackBar(SnackBar(content: Text(l.linkUpdated)));
-                      } finally {
-                        controller.dispose();
-                        tagController.dispose();
-                      }
-                    }
-
-                    void openLink() {
-                      final uri = Uri.tryParse(link.text.split(RegExp(r'\s+')).first);
-                      if (uri != null && uri.hasScheme) unawaited(launchUrl(uri));
-                    }
-
-                    Future<void> removeLink() async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      await manager.savedLinks.remove(link.id);
-                      if (!mounted) return;
-                      setState(() {});
-                      messenger.showSnackBar(SnackBar(content: Text(l.linkRemoved)));
-                    }
-
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: const Icon(Icons.bookmark_outlined),
-                        title: Text(
-                          link.text.split(RegExp(r'\s+')).first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Text(
-                          link.tag.isEmpty
-                              ? formatDate(link.dateMs)
-                              : '${link.tag} · ${formatDate(link.dateMs)}',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: l.fetchSaved,
-                              icon: const Icon(Icons.download_outlined, size: 20),
-                              onPressed: () {
-                                _urlController.text = link.text;
-                                _handleFetch();
-                              },
-                            ),
-                            // One menu instead of five buttons: the row stays
-                            // readable on narrow phones.
-                            PopupMenuButton<String>(
-                              tooltip: l.moreActions,
-                              icon: const Icon(Icons.more_vert, size: 20),
-                              onSelected: (value) {
-                                switch (value) {
-                                  case 'copy':
-                                    unawaited(copyLink());
-                                  case 'edit':
-                                    unawaited(editLink());
-                                  case 'open':
-                                    openLink();
-                                  case 'remove':
-                                    unawaited(removeLink());
+                              Future<void> editLink() async {
+                                final messenger = ScaffoldMessenger.of(context);
+                                final controller = TextEditingController(
+                                  text: link.text,
+                                );
+                                final tagController = TextEditingController(
+                                  text: link.tag,
+                                );
+                                try {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (dialogContext) => AlertDialog(
+                                      title: Text(l.editSaved),
+                                      content: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          TextField(
+                                            controller: controller,
+                                            maxLines: 3,
+                                            autofocus: true,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          TextField(
+                                            controller: tagController,
+                                            decoration: InputDecoration(
+                                              labelText: l.savedLinkTag,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Navigator.of(dialogContext)
+                                                  .pop(false),
+                                          child: Text(l.cancel),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () =>
+                                              Navigator.of(dialogContext)
+                                                  .pop(true),
+                                          child: Text(l.save),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirmed != true ||
+                                      controller.text.trim().isEmpty) {
+                                    return;
+                                  }
+                                  await manager.savedLinks.update(
+                                    link.id,
+                                    controller.text,
+                                    tag: tagController.text.trim(),
+                                  );
+                                  if (!mounted) return;
+                                  setState(() {});
+                                  messenger.showSnackBar(
+                                    SnackBar(content: Text(l.linkUpdated)),
+                                  );
+                                } finally {
+                                  controller.dispose();
+                                  tagController.dispose();
                                 }
-                              },
-                              itemBuilder: (context) => [
-                                PopupMenuItem(
-                                  value: 'copy',
-                                  child: Row(children: [const Icon(Icons.copy_all_outlined), const SizedBox(width: 12), Text(l.copy)]),
+                              }
+
+                              void openLink() {
+                                final uri = Uri.tryParse(
+                                  link.text.split(RegExp(r'\s+')).first,
+                                );
+                                if (uri != null && uri.hasScheme) {
+                                  unawaited(launchUrl(uri));
+                                }
+                              }
+
+                              Future<void> removeLink() async {
+                                await manager.savedLinks.remove(link.id);
+                                if (!mounted) return;
+                                setState(() {});
+                                showUndoSnackBar(
+                                  this.context,
+                                  message: l.linkRemoved,
+                                  onUndo: () async {
+                                    await manager.savedLinks.restore(link);
+                                    if (!mounted) return;
+                                    setState(() {});
+                                  },
+                                );
+                              }
+
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: ListTile(
+                                  leading: const Icon(Icons.bookmark_outlined),
+                                  title: Text(
+                                    link.text.split(RegExp(r'\s+')).first,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text(
+                                    link.tag.isEmpty
+                                        ? formatDate(link.dateMs)
+                                        : '${link.tag} · ${formatDate(link.dateMs)}',
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        tooltip: l.fetchSaved,
+                                        icon: const Icon(
+                                          Icons.download_outlined,
+                                          size: 20,
+                                        ),
+                                        onPressed: () {
+                                          _urlController.text = link.text;
+                                          _handleFetch();
+                                        },
+                                      ),
+                                      // One menu instead of five buttons: the row stays
+                                      // readable on narrow phones.
+                                      PopupMenuButton<String>(
+                                        tooltip: l.moreActions,
+                                        icon: const Icon(
+                                          Icons.more_vert,
+                                          size: 20,
+                                        ),
+                                        onSelected: (value) {
+                                          switch (value) {
+                                            case 'copy':
+                                              unawaited(copyLink());
+                                            case 'edit':
+                                              unawaited(editLink());
+                                            case 'open':
+                                              openLink();
+                                            case 'remove':
+                                              unawaited(removeLink());
+                                          }
+                                        },
+                                        itemBuilder: (context) => [
+                                          PopupMenuItem(
+                                            value: 'copy',
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.copy_all_outlined,
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Text(l.copy),
+                                              ],
+                                            ),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'edit',
+                                            child: Row(
+                                              children: [
+                                                const Icon(Icons.edit_outlined),
+                                                const SizedBox(width: 12),
+                                                Text(l.editSaved),
+                                              ],
+                                            ),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'open',
+                                            child: Row(
+                                              children: [
+                                                const Icon(Icons.open_in_new),
+                                                const SizedBox(width: 12),
+                                                Text(l.openSaved),
+                                              ],
+                                            ),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'remove',
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.delete_outline,
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Text(l.removeSaved),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                PopupMenuItem(
-                                  value: 'edit',
-                                  child: Row(children: [const Icon(Icons.edit_outlined), const SizedBox(width: 12), Text(l.editSaved)]),
-                                ),
-                                PopupMenuItem(
-                                  value: 'open',
-                                  child: Row(children: [const Icon(Icons.open_in_new), const SizedBox(width: 12), Text(l.openSaved)]),
-                                ),
-                                PopupMenuItem(
-                                  value: 'remove',
-                                  child: Row(children: [const Icon(Icons.delete_outline), const SizedBox(width: 12), Text(l.removeSaved)]),
-                                ),
-                              ],
+                              );
+                            },
+                          ),
+                          if (links.length > previewCount)
+                            TextButton(
+                              onPressed: () => setState(
+                                () => _showAllSaved = !_showAllSaved,
+                              ),
+                              child: Text(
+                                _showAllSaved ? l.showLess : l.showAll,
+                              ),
                             ),
-                          ],
-                        ),
-                      ),
-                    );
+                        ],
+                      );
                     },
-                    ),
-                    if (links.length > previewCount)
-                      TextButton(
-                        onPressed: () => setState(() => _showAllSaved = !_showAllSaved),
-                        child: Text(_showAllSaved ? l.showLess : l.showAll),
-                      ),
-                    ],
-                    );
-                  }),
+                  ),
                 ],
                 if (_engineReady && _engineVersion != null) ...[
                   const SizedBox(height: 24),
@@ -965,16 +1155,24 @@ class _EngineBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.build_circle_outlined, color: theme.colorScheme.onErrorContainer),
+          Icon(
+            Icons.build_circle_outlined,
+            color: theme.colorScheme.onErrorContainer,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(unsupported ? l.engineUnsupportedIos : l.engineMissing, style: theme.textTheme.bodyMedium),
+                Text(
+                  unsupported ? l.engineUnsupportedIos : l.engineMissing,
+                  style: theme.textTheme.bodyMedium,
+                ),
                 if (settingUp) ...[
                   const SizedBox(height: 8),
-                  LinearProgressIndicator(value: phase == 'download' ? fraction : null),
+                  LinearProgressIndicator(
+                    value: phase == 'download' ? fraction : null,
+                  ),
                 ],
               ],
             ),

@@ -232,6 +232,8 @@
   "linkSaved": "Link saved",
   "linkAlreadySaved": "This link is already saved",
   "linkRemoved": "Link removed",
+  "entryRemoved": "Removed from history. The file stays on disk.",
+  "undo": "Undo",
   "linkCopied": "Link copied to clipboard",
   "linkUpdated": "Link updated",
   "saveAllLinks": "Save all links",

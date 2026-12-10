@@ -7,6 +7,7 @@ import 'insights_screen.dart';
 import 'settings_screen.dart';
 import '../app_scope.dart';
 import '../core/app_events.dart';
+import '../core/design_tokens.dart';
 import '../core/motion.dart';
 import '../gen/app_localizations.dart';
 
@@ -17,8 +18,17 @@ class TalosShell extends StatefulWidget {
   State<TalosShell> createState() => _TalosShellState();
 }
 
-class _TalosShellState extends State<TalosShell> {
+class _TalosShellState extends State<TalosShell>
+    with SingleTickerProviderStateMixin {
   int _index = 0;
+  // Direction of the last tab change (+1 forward, -1 back) drives the
+  // shared-axis slide. The IndexedStack itself is passed as the AnimatedBuilder
+  // child, so page state (scroll, text fields) survives the transition.
+  int _direction = 1;
+  late final AnimationController _tabTransition = AnimationController(
+    vsync: this,
+    duration: TalosMotion.standard,
+  )..value = 1;
 
   @override
   void initState() {
@@ -40,8 +50,7 @@ class _TalosShellState extends State<TalosShell> {
     // Consume the request so the same tab can be requested again later: a
     // ValueNotifier does not notify when the value is unchanged.
     talosTabRequest.value = null;
-    if (requested == _index) return;
-    setState(() => _index = requested);
+    _select(requested);
   }
 
   late final List<Widget> _pages;
@@ -49,26 +58,73 @@ class _TalosShellState extends State<TalosShell> {
   @override
   void dispose() {
     talosTabRequest.removeListener(_applyTabRequest);
+    _tabTransition.dispose();
     super.dispose();
   }
 
   void _select(int index) {
     if (!mounted) return;
     feedbackTap(TalosScope.read(context).settings.value.hapticsEnabled);
+    if (index == _index) return;
+    _direction = index > _index ? 1 : -1;
     setState(() => _index = index);
+    if (motionEnabled(context)) {
+      _tabTransition.forward(from: 0);
+    } else {
+      _tabTransition.value = 1;
+    }
+  }
+
+  /// Shared-axis style transition for tab switches: a short directional
+  /// slide with a fade. The [pages] child is passed through untouched, so
+  /// IndexedStack keeps every page's State alive across switches.
+  Widget _animatedPages(Widget pages) {
+    return AnimatedBuilder(
+      animation: _tabTransition,
+      child: pages,
+      builder: (context, child) {
+        final t = TalosMotion.emphasizedCurve.transform(_tabTransition.value);
+        return Opacity(
+          opacity: 0.35 + 0.65 * t,
+          child: Transform.translate(
+            offset: Offset(
+              TalosMotion.sharedAxisTravel * _direction * (1 - t),
+              0,
+            ),
+            child: child,
+          ),
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final wide = MediaQuery.sizeOf(context).width >= TalosBreakpoints.expanded;
     final pages = _pages;
 
     final destinations = [
-      NavigationDestination(icon: const Icon(Icons.travel_explore_outlined), selectedIcon: const Icon(Icons.travel_explore), label: l.home),
-      NavigationDestination(icon: const Icon(Icons.download_outlined), selectedIcon: const Icon(Icons.download), label: l.downloads),
-      NavigationDestination(icon: const Icon(Icons.insights_outlined), selectedIcon: const Icon(Icons.insights), label: l.insights),
-      NavigationDestination(icon: const Icon(Icons.tune_outlined), selectedIcon: const Icon(Icons.tune), label: l.settings),
+      NavigationDestination(
+        icon: const Icon(Icons.travel_explore_outlined),
+        selectedIcon: const Icon(Icons.travel_explore),
+        label: l.home,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.download_outlined),
+        selectedIcon: const Icon(Icons.download),
+        label: l.downloads,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.insights_outlined),
+        selectedIcon: const Icon(Icons.insights),
+        label: l.insights,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.tune_outlined),
+        selectedIcon: const Icon(Icons.tune),
+        label: l.settings,
+      ),
     ];
 
     final scaffold = wide
@@ -80,19 +136,39 @@ class _TalosShellState extends State<TalosShell> {
                   onDestinationSelected: _select,
                   labelType: NavigationRailLabelType.all,
                   destinations: [
-                    NavigationRailDestination(icon: const Icon(Icons.travel_explore_outlined), selectedIcon: const Icon(Icons.travel_explore), label: Text(l.home)),
-                    NavigationRailDestination(icon: const Icon(Icons.download_outlined), selectedIcon: const Icon(Icons.download), label: Text(l.downloads)),
-                    NavigationRailDestination(icon: const Icon(Icons.insights_outlined), selectedIcon: const Icon(Icons.insights), label: Text(l.insights)),
-                    NavigationRailDestination(icon: const Icon(Icons.tune_outlined), selectedIcon: const Icon(Icons.tune), label: Text(l.settings)),
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.travel_explore_outlined),
+                      selectedIcon: const Icon(Icons.travel_explore),
+                      label: Text(l.home),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.download_outlined),
+                      selectedIcon: const Icon(Icons.download),
+                      label: Text(l.downloads),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.insights_outlined),
+                      selectedIcon: const Icon(Icons.insights),
+                      label: Text(l.insights),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.tune_outlined),
+                      selectedIcon: const Icon(Icons.tune),
+                      label: Text(l.settings),
+                    ),
                   ],
                 ),
                 const VerticalDivider(width: 1),
-                Expanded(child: IndexedStack(index: _index, children: pages)),
+                Expanded(
+                  child: _animatedPages(
+                    IndexedStack(index: _index, children: pages),
+                  ),
+                ),
               ],
             ),
           )
         : Scaffold(
-            body: IndexedStack(index: _index, children: pages),
+            body: _animatedPages(IndexedStack(index: _index, children: pages)),
             bottomNavigationBar: NavigationBar(
               selectedIndex: _index,
               onDestinationSelected: _select,
@@ -101,10 +177,14 @@ class _TalosShellState extends State<TalosShell> {
           );
 
     final shortcuts = <ShortcutActivator, VoidCallback>{
-      SingleActivator(LogicalKeyboardKey.digit1, control: true): () => _select(0),
-      SingleActivator(LogicalKeyboardKey.digit2, control: true): () => _select(1),
-      SingleActivator(LogicalKeyboardKey.digit3, control: true): () => _select(2),
-      SingleActivator(LogicalKeyboardKey.digit4, control: true): () => _select(3),
+      SingleActivator(LogicalKeyboardKey.digit1, control: true): () =>
+          _select(0),
+      SingleActivator(LogicalKeyboardKey.digit2, control: true): () =>
+          _select(1),
+      SingleActivator(LogicalKeyboardKey.digit3, control: true): () =>
+          _select(2),
+      SingleActivator(LogicalKeyboardKey.digit4, control: true): () =>
+          _select(3),
       SingleActivator(LogicalKeyboardKey.digit1, meta: true): () => _select(0),
       SingleActivator(LogicalKeyboardKey.digit2, meta: true): () => _select(1),
       SingleActivator(LogicalKeyboardKey.digit3, meta: true): () => _select(2),
