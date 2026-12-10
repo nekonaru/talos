@@ -64,7 +64,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       final saved = await ResumeStore.positionFor(widget.entry.id);
       final duration = controller.value.duration;
       if (saved > Duration.zero &&
-          (duration <= Duration.zero || saved < duration - const Duration(seconds: 3))) {
+          (duration <= Duration.zero ||
+              saved < duration - const Duration(seconds: 3))) {
         await controller.seekTo(saved);
       }
       await controller.play();
@@ -89,7 +90,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     final controller = _controller;
     if (controller != null && controller.value.isInitialized) {
       final value = controller.value;
-      final nearEnd = value.duration > Duration.zero &&
+      final nearEnd =
+          value.duration > Duration.zero &&
           value.position >= value.duration - const Duration(seconds: 3);
       if (value.position > Duration.zero && !nearEnd) {
         unawaited(ResumeStore.save(widget.entry.id, value.position));
@@ -131,7 +133,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (_error != null) {
       body = _PlayerError(onOpenExternally: _openExternally);
     } else if (!_ready) {
-      body = const Center(child: CircularProgressIndicator());
+      // Hero destination while the file opens: the incoming thumbnail
+      // lands here, then the same tag moves to the video or artwork.
+      body = Hero(
+        tag: historyHeroTag(widget.entry.id),
+        child: Container(
+          color: Colors.black,
+          constraints: const BoxConstraints.expand(),
+          child: const Center(child: CircularProgressIndicator()),
+        ),
+      );
     } else {
       final controller = _controller!;
       final isAudio = widget.entry.kind == HistoryKind.audio;
@@ -144,9 +155,14 @@ class _PlayerScreenState extends State<PlayerScreen> {
               child: isAudio
                   ? _AudioView(entry: widget.entry, controller: controller)
                   : Center(
-                      child: AspectRatio(
-                        aspectRatio: controller.value.aspectRatio == 0 ? 16 / 9 : controller.value.aspectRatio,
-                        child: VideoPlayer(controller),
+                      child: Hero(
+                        tag: historyHeroTag(widget.entry.id),
+                        child: AspectRatio(
+                          aspectRatio: controller.value.aspectRatio == 0
+                              ? 16 / 9
+                              : controller.value.aspectRatio,
+                          child: VideoPlayer(controller),
+                        ),
                       ),
                     ),
             ),
@@ -157,7 +173,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
 
     return Scaffold(
-      backgroundColor: _error == null ? Colors.black : theme.colorScheme.surface,
+      backgroundColor: _error == null
+          ? Colors.black
+          : theme.colorScheme.surface,
       appBar: AppBar(
         backgroundColor: _error == null ? Colors.black : null,
         foregroundColor: _error == null ? Colors.white : null,
@@ -196,29 +214,36 @@ class _AudioView extends StatelessWidget {
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _Artwork(
-            url: entry.thumbnailUrl,
-            icon: Icons.music_note,
-            size: 180,
-            iconColor: theme.colorScheme.primary,
-          ),
-          const SizedBox(height: 28),
-          Text(
-            entry.title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
-          ),
-          if (entry.uploader != null && entry.uploader!.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              entry.uploader!,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 14),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Hero(
+              tag: historyHeroTag(entry.id),
+              child: _Artwork(
+                url: entry.thumbnailUrl,
+                icon: Icons.music_note,
+                size: 180,
+                iconColor: theme.colorScheme.primary,
+              ),
             ),
+            const SizedBox(height: 28),
+            Text(
+              entry.title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (entry.uploader != null && entry.uploader!.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                entry.uploader!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 14),
+              ),
+            ],
           ],
-        ],
         ),
       ),
     );
@@ -282,9 +307,17 @@ class _PlayerError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.broken_image_outlined, size: 56, color: theme.colorScheme.primary),
+            Icon(
+              Icons.broken_image_outlined,
+              size: 56,
+              color: theme.colorScheme.primary,
+            ),
             const SizedBox(height: 16),
-            Text(l.playerNotSupported, textAlign: TextAlign.center, style: theme.textTheme.titleMedium),
+            Text(
+              l.playerNotSupported,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: onOpenExternally,
@@ -349,8 +382,8 @@ class _PlayerControlsState extends State<_PlayerControls> {
       return;
     }
     // Play at the end would do nothing: rewind to the start first.
-    final atEnd = value.duration > Duration.zero &&
-        value.position >= value.duration;
+    final atEnd =
+        value.duration > Duration.zero && value.position >= value.duration;
     if (atEnd) _controller.seekTo(Duration.zero);
     _controller.play();
   }
@@ -384,93 +417,134 @@ class _PlayerControlsState extends State<_PlayerControls> {
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.space): _toggle,
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _skip(const Duration(seconds: -10)),
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _skip(const Duration(seconds: 10)),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _skip(const Duration(seconds: -10)),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _skip(const Duration(seconds: 10)),
       },
       child: Focus(
         autofocus: true,
         child: Container(
-      color: Colors.black,
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-              overlayShape: SliderComponentShape.noOverlay,
-              activeTrackColor: Colors.white,
-              inactiveTrackColor: Colors.white24,
-              thumbColor: Colors.white,
-            ),
-            child: Slider(
-              value: seeking,
-              // Announce a real time instead of a percentage.
-              semanticFormatterCallback: (v) => total > 0
-                  ? '${_label(Duration(milliseconds: (v * total).round()))} / ${_label(value.duration)}'
-                  : _label(value.position),
-              onChangeStart: !seekable ? null : (v) {
-                _wasPlaying = value.isPlaying;
-                if (value.isPlaying) _controller.pause();
-                _dragging = true;
-              },
-              onChanged: !seekable ? null : (v) {
-                _dragValue = v;
-                setState(() {});
-              },
-              onChangeEnd: !seekable ? null : (v) {
-                _controller.seekTo(Duration(milliseconds: (v * total).round()));
-                if (_wasPlaying) _controller.play();
-                _dragging = false;
-              },
-            ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          color: Colors.black,
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_label(_dragging ? Duration(milliseconds: (_dragValue * total).round()) : value.position),
-                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
-              Text(_label(value.duration), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                tooltip: l.skipBack,
-                icon: const Icon(Icons.replay_10_rounded, color: Colors.white, size: 32),
-                onPressed: () => _skip(const Duration(seconds: -10)),
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 3,
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 7,
+                  ),
+                  overlayShape: SliderComponentShape.noOverlay,
+                  activeTrackColor: Colors.white,
+                  inactiveTrackColor: Colors.white24,
+                  thumbColor: Colors.white,
+                ),
+                child: Slider(
+                  value: seeking,
+                  // Announce a real time instead of a percentage.
+                  semanticFormatterCallback: (v) => total > 0
+                      ? '${_label(Duration(milliseconds: (v * total).round()))} / ${_label(value.duration)}'
+                      : _label(value.position),
+                  onChangeStart: !seekable
+                      ? null
+                      : (v) {
+                          _wasPlaying = value.isPlaying;
+                          if (value.isPlaying) _controller.pause();
+                          _dragging = true;
+                        },
+                  onChanged: !seekable
+                      ? null
+                      : (v) {
+                          _dragValue = v;
+                          setState(() {});
+                        },
+                  onChangeEnd: !seekable
+                      ? null
+                      : (v) {
+                          _controller.seekTo(
+                            Duration(milliseconds: (v * total).round()),
+                          );
+                          if (_wasPlaying) _controller.play();
+                          _dragging = false;
+                        },
+                ),
               ),
-              const SizedBox(width: 16),
-              FloatingActionButton.small(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black,
-                tooltip: value.isPlaying ? l.pause : l.play,
-                onPressed: _toggle,
-                child: Icon(value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded, size: 28),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _label(
+                      _dragging
+                          ? Duration(milliseconds: (_dragValue * total).round())
+                          : value.position,
+                    ),
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                  Text(
+                    _label(value.duration),
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ],
               ),
-              const SizedBox(width: 16),
-              IconButton(
-                tooltip: l.skipForward,
-                icon: const Icon(Icons.forward_30_rounded, color: Colors.white, size: 32),
-                onPressed: () => _skip(const Duration(seconds: 30)),
-              ),
-              const SizedBox(width: 8),
-              PopupMenuButton<double>(
-                tooltip: l.playbackSpeed,
-                icon: const Icon(Icons.speed, color: Colors.white),
-                onSelected: (speed) => _controller.setPlaybackSpeed(speed),
-                itemBuilder: (context) => [
-                  for (final speed in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
-                    PopupMenuItem(value: speed, child: Text('${speed}x')),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    tooltip: l.skipBack,
+                    icon: const Icon(
+                      Icons.replay_10_rounded,
+                      color: Colors.white,
+                      size: 32,
+                    ),
+                    onPressed: () => _skip(const Duration(seconds: -10)),
+                  ),
+                  const SizedBox(width: 16),
+                  FloatingActionButton.small(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Colors.black,
+                    tooltip: value.isPlaying ? l.pause : l.play,
+                    onPressed: _toggle,
+                    child: Icon(
+                      value.isPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  IconButton(
+                    tooltip: l.skipForward,
+                    icon: const Icon(
+                      Icons.forward_30_rounded,
+                      color: Colors.white,
+                      size: 32,
+                    ),
+                    onPressed: () => _skip(const Duration(seconds: 30)),
+                  ),
+                  const SizedBox(width: 8),
+                  PopupMenuButton<double>(
+                    tooltip: l.playbackSpeed,
+                    icon: const Icon(Icons.speed, color: Colors.white),
+                    onSelected: (speed) => _controller.setPlaybackSpeed(speed),
+                    itemBuilder: (context) => [
+                      for (final speed in const [
+                        0.5,
+                        0.75,
+                        1.0,
+                        1.25,
+                        1.5,
+                        2.0,
+                      ])
+                        PopupMenuItem(value: speed, child: Text('${speed}x')),
+                    ],
+                  ),
                 ],
               ),
             ],
           ),
-        ],
-      ),
         ),
       ),
     );

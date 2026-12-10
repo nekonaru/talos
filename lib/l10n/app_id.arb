@@ -238,6 +238,8 @@
   "linkSaved": "Tautan disimpan",
   "linkAlreadySaved": "Tautan ini sudah disimpan",
   "linkRemoved": "Tautan dihapus",
+  "entryRemoved": "Dihapus dari riwayat. File tetap di disk.",
+  "undo": "Urungkan",
   "linkCopied": "Tautan disalin ke papan klip",
   "linkUpdated": "Tautan diperbarui",
   "saveAllLinks": "Simpan semua tautan",

@@ -27,31 +27,58 @@ class EmptyState extends StatelessWidget {
     return Semantics(
       container: true,
       child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(TalosSpacing.xxl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 48, color: theme.colorScheme.primary),
-                const SizedBox(height: TalosSpacing.lg),
-                Text(title, style: theme.textTheme.titleMedium),
-                const SizedBox(height: TalosSpacing.sm),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall,
-                ),
-                if (actionLabel != null && onAction != null) ...[
-                  const SizedBox(height: TalosSpacing.lg),
-                  FilledButton.tonal(
-                    onPressed: onAction,
-                    child: Text(actionLabel!),
+        child: Padding(
+          padding: const EdgeInsets.all(TalosSpacing.xxl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Layered badge: a soft accent halo around the surface
+              // disc, so the icon reads as an illustration instead of a
+              // lone glyph. Decorative, hence excluded from semantics.
+              ExcludeSemantics(
+                child: Container(
+                  width: 96,
+                  height: 96,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: theme.colorScheme.primary.withValues(alpha: 0.10),
                   ),
-                ],
+                  child: Center(
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: theme.colorScheme.surfaceContainerHighest,
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 32,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: TalosSpacing.lg),
+              Text(title, style: theme.textTheme.titleMedium),
+              const SizedBox(height: TalosSpacing.sm),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall,
+              ),
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: TalosSpacing.lg),
+                FilledButton.tonal(
+                  onPressed: onAction,
+                  child: Text(actionLabel!),
+                ),
               ],
-            ),
+            ],
           ),
         ),
+      ),
     );
   }
 }

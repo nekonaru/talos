@@ -16,12 +16,23 @@ abstract final class TalosMotion {
   static const Curve enterCurve = Curves.easeOut;
   static const Curve exitCurve = Curves.easeIn;
   static const Curve sheetCurve = Curves.easeOutCubic;
+  // Emphasized curve for shared elements (hero flights, tab switches).
+  static const Curve emphasizedCurve = Curves.easeOutQuint;
+
+  /// Horizontal travel for shared-axis tab transitions, as a fraction of
+  /// the page width. Small enough to feel directional without motion sickness.
+  static const double sharedAxisTravel = 0.04;
 }
 
 bool motionEnabled(BuildContext context) {
   final media = MediaQuery.maybeOf(context);
   return media == null || !media.disableAnimations;
 }
+
+/// Zero when motion is disabled, so callers can pass the result straight to
+/// an animation duration without branching.
+Duration motionDuration(BuildContext context, Duration duration) =>
+    motionEnabled(context) ? duration : Duration.zero;
 
 Duration staggerDelay(BuildContext context, int index) {
   if (!motionEnabled(context)) return Duration.zero;
@@ -35,7 +46,9 @@ Duration staggerDelay(BuildContext context, int index) {
 /// tests quiet when no platform channel is attached.
 void feedbackTap(bool enabled) {
   if (!enabled) return;
-  unawaited(HapticFeedback.selectionClick().then((_) {}, onError: (Object _) {}));
+  unawaited(
+    HapticFeedback.selectionClick().then((_) {}, onError: (Object _) {}),
+  );
 }
 
 /// A stronger tick for consequential actions such as cancel and retry.

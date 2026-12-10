@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'design_tokens.dart';
+
 /// Warm bronze-on-shadow palette for Talos.
 ///
 /// The identity is built from the bronze giant of Crete: a dark, warm
@@ -79,14 +81,21 @@ class TalosTheme {
     required Brightness brightness,
     required TalosAccent accent,
   }) {
-    final palette = brightness == Brightness.dark ? TalosPalette.dark : TalosPalette.light;
+    final palette = brightness == Brightness.dark
+        ? TalosPalette.dark
+        : TalosPalette.light;
     final base = ThemeData(brightness: brightness, useMaterial3: true);
-    final accentMain = brightness == Brightness.dark ? accent.dark : accent.deep;
+    final accentMain = brightness == Brightness.dark
+        ? accent.dark
+        : accent.deep;
     // Guarantee readable text on filled accent buttons for every accent hue.
-    final onAccent = ThemeData.estimateBrightnessForColor(accentMain) == Brightness.dark
+    final onAccent =
+        ThemeData.estimateBrightnessForColor(accentMain) == Brightness.dark
         ? const Color(0xFFFFFFFF)
         : const Color(0xFF161311);
-    final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(TalosRadius.button),
+    );
     final colorScheme = ColorScheme.fromSeed(
       seedColor: accentMain,
       brightness: brightness,
@@ -99,6 +108,19 @@ class TalosTheme {
         : buildTextTheme(TalosPalette.light.ink, TalosPalette.light.inkMuted);
 
     return base.copyWith(
+      // Fade-through for pushed routes: the outgoing page fades while the
+      // incoming one fades in, which reads better than a platform slide on
+      // desktop and matches Material 3 guidance on mobile.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
       colorScheme: colorScheme.copyWith(
         surface: palette.surface,
         onSurface: palette.ink,
@@ -118,9 +140,13 @@ class TalosTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: palette.surface,
         indicatorColor: accentMain.withValues(alpha: 0.22),
-        iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-              color: states.contains(WidgetState.selected) ? accentMain : palette.inkMuted,
-            )),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? accentMain
+                : palette.inkMuted,
+          ),
+        ),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
@@ -151,7 +177,7 @@ class TalosTheme {
       cardTheme: CardThemeData(
         color: palette.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(TalosRadius.card),
           side: BorderSide(color: palette.outline),
         ),
         margin: EdgeInsets.zero,
@@ -162,15 +188,15 @@ class TalosTheme {
         fillColor: palette.surfaceRaised,
         hintStyle: TextStyle(color: palette.inkMuted),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(TalosRadius.input),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(TalosRadius.input),
           borderSide: BorderSide(color: palette.outline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(TalosRadius.input),
           borderSide: BorderSide(color: accentMain, width: 1.6),
         ),
       ),
@@ -183,6 +209,9 @@ class TalosTheme {
         backgroundColor: palette.surfaceRaised,
         contentTextStyle: TextStyle(color: palette.ink),
         behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TalosRadius.button),
+        ),
       ),
       listTileTheme: ListTileThemeData(
         iconColor: palette.inkMuted,
@@ -213,7 +242,9 @@ class TalosTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: palette.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(TalosRadius.dialog),
+        ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: palette.surface,
@@ -224,15 +255,91 @@ class TalosTheme {
   }
 
   static TextTheme buildTextTheme(Color ink, Color muted) {
+    // Complete scale from TalosTypeScale. Every role is defined so a screen
+    // asking for headlineSmall or labelMedium gets a deliberate style
+    // instead of a platform default that clashes with the palette.
+    TextStyle display(double size) => TextStyle(
+      fontFamily: 'Marcellus',
+      fontSize: size,
+      color: ink,
+      height: 1.12,
+      letterSpacing: 0.2,
+    );
+    TextStyle headline(double size) => TextStyle(
+      fontFamily: 'Marcellus',
+      fontSize: size,
+      color: ink,
+      height: 1.2,
+      letterSpacing: 0.15,
+    );
     return TextTheme(
-      displaySmall: TextStyle(fontFamily: 'Marcellus', fontSize: 34, color: ink, height: 1.15),
-      headlineMedium: TextStyle(fontFamily: 'Marcellus', fontSize: 26, color: ink),
-      titleLarge: TextStyle(fontFamily: 'Marcellus', fontSize: 20, color: ink),
-      titleMedium: TextStyle(fontFamily: 'Inter', fontSize: 16, fontWeight: FontWeight.w600, color: ink),
-      bodyLarge: TextStyle(fontFamily: 'Inter', fontSize: 16, color: ink),
-      bodyMedium: TextStyle(fontFamily: 'Inter', fontSize: 14, color: ink),
-      bodySmall: TextStyle(fontFamily: 'Inter', fontSize: 12, color: muted),
-      labelLarge: TextStyle(fontFamily: 'Inter', fontSize: 14, fontWeight: FontWeight.w600, color: ink),
+      displayLarge: display(TalosTypeScale.displayLarge),
+      displayMedium: display(TalosTypeScale.displayMedium),
+      displaySmall: display(TalosTypeScale.displaySmall),
+      headlineLarge: headline(TalosTypeScale.headlineLarge),
+      headlineMedium: headline(TalosTypeScale.headlineMedium),
+      headlineSmall: headline(TalosTypeScale.headlineSmall),
+      titleLarge: TextStyle(
+        fontFamily: 'Marcellus',
+        fontSize: TalosTypeScale.titleLarge,
+        color: ink,
+        height: 1.25,
+      ),
+      titleMedium: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: TalosTypeScale.titleMedium,
+        fontWeight: FontWeight.w600,
+        color: ink,
+        height: 1.3,
+      ),
+      titleSmall: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: TalosTypeScale.titleSmall,
+        fontWeight: FontWeight.w600,
+        color: ink,
+        height: 1.35,
+      ),
+      bodyLarge: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: TalosTypeScale.bodyLarge,
+        color: ink,
+        height: 1.45,
+      ),
+      bodyMedium: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: TalosTypeScale.bodyMedium,
+        color: ink,
+        height: 1.45,
+      ),
+      bodySmall: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: TalosTypeScale.bodySmall,
+        color: muted,
+        height: 1.4,
+      ),
+      labelLarge: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: TalosTypeScale.labelLarge,
+        fontWeight: FontWeight.w600,
+        color: ink,
+        height: 1.3,
+      ),
+      labelMedium: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: TalosTypeScale.labelMedium,
+        fontWeight: FontWeight.w600,
+        color: ink,
+        height: 1.3,
+        letterSpacing: 0.2,
+      ),
+      labelSmall: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: TalosTypeScale.labelSmall,
+        fontWeight: FontWeight.w600,
+        color: muted,
+        height: 1.3,
+        letterSpacing: 0.3,
+      ),
     );
   }
 }

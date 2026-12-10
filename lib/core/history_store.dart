@@ -9,6 +9,10 @@ import 'secure_file.dart';
 
 enum HistoryKind { video, audio }
 
+/// Shared hero tag linking a history card thumbnail to the player artwork,
+/// so opening a finished download animates the thumbnail into place.
+String historyHeroTag(String entryId) => 'history-player-$entryId';
+
 class HistoryEntry {
   HistoryEntry({
     required this.id,
@@ -25,7 +29,9 @@ class HistoryEntry {
 
   factory HistoryEntry.fromJson(Map<String, dynamic> json) {
     final id = json['id'];
-    if (id is! String) throw const FormatException('History entry is missing an id');
+    if (id is! String) {
+      throw const FormatException('History entry is missing an id');
+    }
     return HistoryEntry(
       id: id,
       title: json['title'] as String? ?? 'Unknown title',
@@ -55,17 +61,17 @@ class HistoryEntry {
   bool favorite;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'url': url,
-        'filePath': filePath,
-        'kind': kind.name,
-        'dateMs': dateMs,
-        'uploader': uploader,
-        'sizeBytes': sizeBytes,
-        'thumbnailUrl': thumbnailUrl,
-        'favorite': favorite,
-      };
+    'id': id,
+    'title': title,
+    'url': url,
+    'filePath': filePath,
+    'kind': kind.name,
+    'dateMs': dateMs,
+    'uploader': uploader,
+    'sizeBytes': sizeBytes,
+    'thumbnailUrl': thumbnailUrl,
+    'favorite': favorite,
+  };
 
   /// Decodes one entry, returning null for a malformed record. Used when
   /// loading so a single bad row cannot discard the rest of the history.
@@ -86,11 +92,15 @@ String buildHistoryHtml(Iterable<HistoryEntry> entries) {
       .replaceAll('<', '&lt;')
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;');
-  final rows = entries.map((entry) {
-    final size = entry.sizeBytes == null ? '' : formatSizeForHtml(entry.sizeBytes!);
-    return '<tr><td>${escape(entry.title)}</td><td>${escape(entry.kind.name)}</td>'
-        '<td>$size</td><td>${escape(entry.filePath)}</td></tr>';
-  }).join('\n');
+  final rows = entries
+      .map((entry) {
+        final size = entry.sizeBytes == null
+            ? ''
+            : formatSizeForHtml(entry.sizeBytes!);
+        return '<tr><td>${escape(entry.title)}</td><td>${escape(entry.kind.name)}</td>'
+            '<td>$size</td><td>${escape(entry.filePath)}</td></tr>';
+      })
+      .join('\n');
   return '<!doctype html><html><head><meta charset="utf-8">'
       '<title>Talos history</title></head><body>'
       '<h1>Talos history</h1><table border="1" cellpadding="4">'
@@ -173,7 +183,9 @@ List<HistoryEntry> historyFromCsv(String csv) {
       .toList();
   if (records.isEmpty) return const [];
 
-  final header = records.first.map((cell) => cell.trim().toLowerCase()).toList();
+  final header = records.first
+      .map((cell) => cell.trim().toLowerCase())
+      .toList();
   final hasHeader = header.contains('title') && header.contains('url');
   int column(String name, int fallback) {
     if (!hasHeader) return fallback;
@@ -199,16 +211,18 @@ List<HistoryEntry> historyFromCsv(String csv) {
       final title = cell(titleAt).trim();
       final url = cell(urlAt).trim();
       if (title.isEmpty && url.isEmpty) continue;
-      result.add(HistoryEntry(
-        id: '$base-${index++}',
-        title: title.isEmpty ? url : title,
-        url: url,
-        kind: cell(kindAt) == 'audio' ? HistoryKind.audio : HistoryKind.video,
-        filePath: cell(pathAt),
-        sizeBytes: int.tryParse(cell(sizeAt)),
-        dateMs: int.tryParse(cell(dateAt)) ?? 0,
-        favorite: cell(favoriteAt) == '1',
-      ));
+      result.add(
+        HistoryEntry(
+          id: '$base-${index++}',
+          title: title.isEmpty ? url : title,
+          url: url,
+          kind: cell(kindAt) == 'audio' ? HistoryKind.audio : HistoryKind.video,
+          filePath: cell(pathAt),
+          sizeBytes: int.tryParse(cell(sizeAt)),
+          dateMs: int.tryParse(cell(dateAt)) ?? 0,
+          favorite: cell(favoriteAt) == '1',
+        ),
+      );
     } catch (_) {
       // Skip one malformed row.
     }
@@ -253,9 +267,11 @@ List<HistoryEntry> duplicateHistoryEntries(
   bool keepNewest = true,
 }) {
   final sorted = entries.toList()
-    ..sort((a, b) => keepNewest
-        ? b.dateMs.compareTo(a.dateMs)
-        : a.dateMs.compareTo(b.dateMs));
+    ..sort(
+      (a, b) => keepNewest
+          ? b.dateMs.compareTo(a.dateMs)
+          : a.dateMs.compareTo(b.dateMs),
+    );
   final seen = <String>{};
   final duplicates = <HistoryEntry>[];
   for (final entry in sorted) {
@@ -283,7 +299,9 @@ List<HistoryEntry> sortedHistory(Iterable<HistoryEntry> entries, String sort) {
     case 'smallest':
       list.sort((a, b) => (a.sizeBytes ?? 0).compareTo(b.sizeBytes ?? 0));
     case 'title':
-      list.sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+      list.sort(
+        (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+      );
     case 'newest':
     default:
       list.sort((a, b) => b.dateMs.compareTo(a.dateMs));
@@ -391,6 +409,22 @@ class HistoryStore extends ChangeNotifier {
     await _persist();
   }
 
+  /// Puts back an entry removed a moment ago (undo). Keeps the sorted
+  /// order instead of forcing the entry to the top like [add] does.
+  Future<void> restore(HistoryEntry entry) async {
+    if (_entries.any((e) => e.id == entry.id)) {
+      return;
+    }
+    _entries.add(entry);
+    _entries.sort((a, b) => b.dateMs.compareTo(a.dateMs));
+    if (_entries.length > _maxEntries) {
+      _entries = _entries.sublist(0, _maxEntries);
+    }
+    revision++;
+    notifyListeners();
+    await _persist();
+  }
+
   /// Removes every entry whose id is in [ids]. Unknown ids are ignored.
   Future<void> removeMany(Iterable<String> ids) async {
     final set = ids.toSet();
@@ -405,8 +439,11 @@ class HistoryStore extends ChangeNotifier {
   /// commas, quotes or newlines are quoted and escaped.
   String exportCsv() {
     String cell(String value) {
-      final needsQuotes = value.contains(',') || value.contains('"') ||
-          value.contains('\n') || value.contains('\r');
+      final needsQuotes =
+          value.contains(',') ||
+          value.contains('"') ||
+          value.contains('\n') ||
+          value.contains('\r');
       return needsQuotes ? '"${value.replaceAll('"', '""')}"' : value;
     }
 
@@ -437,7 +474,9 @@ class HistoryStore extends ChangeNotifier {
   /// deleted here; the user can remove them from Insights explicitly.
   Future<void> pruneBefore(int cutoffMs) async {
     final before = _entries.length;
-    _entries.removeWhere((entry) => entry.dateMs > 0 && entry.dateMs < cutoffMs);
+    _entries.removeWhere(
+      (entry) => entry.dateMs > 0 && entry.dateMs < cutoffMs,
+    );
     if (_entries.length == before) return;
     revision++;
     notifyListeners();
@@ -467,7 +506,11 @@ class HistoryStore extends ChangeNotifier {
   Future<void> _persist() async {
     try {
       await _file.parent.create(recursive: true);
-      await writeFileAtomic(_file, const JsonEncoder.withIndent('  ').convert([for (final e in _entries) e.toJson()]));
+      await writeFileAtomic(
+        _file,
+        const JsonEncoder.withIndent('  ')
+            .convert([for (final e in _entries) e.toJson()]),
+      );
     } catch (_) {
       // Non-fatal: history just will not survive a restart.
     }

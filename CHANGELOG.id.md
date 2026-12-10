@@ -5,6 +5,29 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.81.0
+
+Fondasi desain dan motion: skala tipografi bersama, transisi tab searah, hero ke player, skeleton loading, empty state berilustrasi, dan undo untuk penghapusan.
+
+### Fitur baru
+
+- **Undo penghapusan.** Menghapus entri selesai, tautan tersimpan, atau preset kini menawarkan Urungkan selama beberapa detik. File itu sendiri tetap di disk bila hanya barisnya yang dihapus.
+- **Hero ke player.** Mengetuk unduhan selesai menerbangkan thumbnailnya ke artwork atau area video player.
+
+### Peningkatan
+
+- **Design token v2.** Satu skala tipografi (display sampai label), breakpoint bersama, dan token radius kini menggerakkan tema, jadi layar tidak lagi mengarang ukuran sendiri.
+- **Transisi tab.** Berpindah tab bergeser selangkah ke arah perjalanan dengan fade, dan menghormati reduce motion.
+- **Transisi halaman.** Route yang dibuka memakai transisi fade-forwards Material 3 di semua platform.
+- **Skeleton loading.** Saat tautan di-probe, kartu placeholder memperlihatkan bentuk hasilnya alih-alih spinner polos.
+- **Empty state berilustrasi.** Layar kosong kini menampilkan ikon di dalam badge accent berlapis.
+- **Entrance daftar.** Entri selesai masuk bertahap dengan lembut pada tampilan pertama.
+- **152 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.81.0-windows-x64.zip`. Linux: `Talos-v0.81.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.80.0
 
 Kebersihan proyek: lebih sedikit izin Android, state jendela Linux yang setia, dan packaging yang menjaga file executable tetap executable.
