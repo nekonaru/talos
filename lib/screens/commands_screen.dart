@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -149,9 +148,9 @@ class _CommandsScreenState extends State<CommandsScreen> {
       builder: (context) => _RunOutputDialog(
         template: template,
         stream: stream,
-        // Android runs the command as one blocking native call, so the UI
-        // cannot stop it: offer Close instead of a Cancel that does nothing.
-        canCancel: !Platform.isAndroid,
+        // Android runs the command as one blocking native call, so it needs
+        // an explicit cancel through the engine.
+        onCancel: manager.engine.cancelCustomCommand,
       ),
     );
   }
@@ -260,12 +259,12 @@ class _RunOutputDialog extends StatefulWidget {
   const _RunOutputDialog({
     required this.template,
     required this.stream,
-    this.canCancel = true,
+    this.onCancel,
   });
 
   final CommandTemplate template;
   final Stream<String> stream;
-  final bool canCancel;
+  final Future<void> Function()? onCancel;
 
   @override
   State<_RunOutputDialog> createState() => _RunOutputDialogState();
@@ -331,6 +330,10 @@ class _RunOutputDialogState extends State<_RunOutputDialog> {
   }
 
   void _cancel() {
+    // Tell the engine first: on Android the native call keeps running
+    // otherwise. Cancelling the stream stops the output we display.
+    final onCancel = widget.onCancel;
+    if (onCancel != null) unawaited(onCancel());
     unawaited(_subscription?.cancel());
     if (mounted) setState(() => _running = false);
   }
@@ -366,11 +369,11 @@ class _RunOutputDialogState extends State<_RunOutputDialog> {
         ),
       ),
       actions: [
-        if (_running && widget.canCancel)
+        if (_running)
           TextButton(onPressed: _cancel, child: Text(l.cancel)),
         if (_running)
           const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-        if (!_running || !widget.canCancel)
+        if (!_running)
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
             child: Text(l.close),

@@ -160,7 +160,7 @@ def cancel_merge(task_id=None):
         pass
 
 
-def _run(argv, on_line, is_cancelled, on_destination=None, stderr_sink=None, lock_timeout=None):
+def _run(argv, on_line, is_cancelled, on_destination=None, stderr_sink=None, lock_timeout=None, working_dir=None):
     import yt_dlp
 
     # A hung command holds the stdout swap forever. A bounded wait turns that
@@ -171,7 +171,13 @@ def _run(argv, on_line, is_cancelled, on_destination=None, stderr_sink=None, loc
         acquired = _OUTPUT_LOCK.acquire(timeout=lock_timeout)
     if not acquired:
         raise RuntimeError('The engine is busy with another command')
+    old_cwd = None
     try:
+        # Safe to change the process cwd here: every other entry point that
+        # relies on relative paths holds the same lock.
+        if working_dir:
+            old_cwd = os.getcwd()
+            os.chdir(working_dir)
         writer = _LineWriter(on_line, is_cancelled, on_destination)
         # stderr carries yt-dlp's ERROR diagnostics. The desktop engine keeps
         # them in the same log, so Android does too unless a caller opts out.
@@ -190,6 +196,11 @@ def _run(argv, on_line, is_cancelled, on_destination=None, stderr_sink=None, loc
             finally:
                 sys.stdout, sys.stderr = old_out, old_err
     finally:
+        if old_cwd is not None:
+            try:
+                os.chdir(old_cwd)
+            except OSError:
+                pass
         _OUTPUT_LOCK.release()
 
 
@@ -282,7 +293,25 @@ def probe(url, proxy):
         return json.dumps(_finite(ydl.sanitize_info(info)))
 
 
-def custom(template, url):
+_custom_state = {'cancel': False}
+_custom_lock = threading.Lock()
+
+
+def cancel_custom():
+    """Ask a running custom command to stop at its next output line."""
+    with _custom_lock:
+        _custom_state['cancel'] = True
+    return 'ok'
+
+
+def custom(template, url, working_dir=None):
+    with _custom_lock:
+        _custom_state['cancel'] = False
+
+    def is_cancelled():
+        with _custom_lock:
+            return _custom_state['cancel']
+
     parts = []
     guarded = False
     marker_seen = False
@@ -302,7 +331,9 @@ def custom(template, url):
     try:
         # Never wait behind a running download: the UI gives up after 120 s
         # and the command would run invisibly.
-        _run(parts, lambda line: buffer.write(line + '\n'), lambda: False, lock_timeout=2)
+        _run(parts, lambda line: buffer.write(line + '\n'), is_cancelled, lock_timeout=2, working_dir=working_dir)
+    except DownloadCancelled:
+        buffer.write('Cancelled\n')
     except SystemExit as exc:
         if exc.code not in (0, None):
             buffer.write('yt-dlp exited with code %s\n' % exc.code)

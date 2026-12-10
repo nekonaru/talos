@@ -39,4 +39,8 @@ abstract class TalosEngine {
 
   /// Runs a user template and yields raw log lines.
   Stream<String> runCustomCommand(String template, String url, {String? workingDir});
+
+  /// Stops a running custom command when the platform can reach it. Desktop
+  /// stops it by cancelling the stream; Android needs this explicit call.
+  Future<void> cancelCustomCommand() async {}
 }

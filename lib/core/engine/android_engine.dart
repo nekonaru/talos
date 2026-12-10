@@ -93,8 +93,22 @@ class AndroidEngine implements TalosEngine {
 
   @override
   Stream<String> runCustomCommand(String template, String url, {String? workingDir}) async* {
-    final output = await _invoke<String>('custom', {'template': template, 'url': url});
+    final output = await _invoke<String>('custom', {
+      'template': template,
+      'url': url,
+      'workingDir': workingDir,
+    });
     yield output ?? '';
+  }
+
+  @override
+  Future<void> cancelCustomCommand() async {
+    try {
+      await _invoke<void>('cancel_custom')
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // The command may already be gone.
+    }
   }
 }
 

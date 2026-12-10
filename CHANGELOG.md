@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.77.0
+
+Custom commands are now cancellable on Android and honour the configured working folder.
+
+### Improvements
+
+- **Cancel a custom command.** The Cancel button stops the running command on Android instead of only hiding its output, and the engine asks yt-dlp to stop at its next line.
+- **Working folder.** The configured folder is used as the working directory on Android too, so relative output paths land where expected.
+- **148 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.77.0-windows-x64.zip`. Linux: `Talos-v0.77.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.76.0
 
 A regression hunt over the last six releases, with the found edge cases fixed, plus resume playback.

@@ -48,6 +48,9 @@ class UnsupportedEngine implements TalosEngine {
   Stream<String> runCustomCommand(String template, String url, {String? workingDir}) async* {
     yield _message;
   }
+
+  @override
+  Future<void> cancelCustomCommand() async {}
 }
 
 class _UnsupportedSession implements TalosDownloadSession {
