@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.79.0
+
+Engine and command robustness: cancels are honoured, long commands keep their output, and background state is cleaned up.
+
+### Improvements
+
+- **Cancel waits no longer ignored.** A download cancelled while waiting for the engine lock stops immediately instead of starting.
+- **Per-command cancel.** Cancelling a custom command cannot stop a newer one started right after.
+- **Long commands.** Custom commands get a 30 minute bound instead of 2, and their output is split into real lines so the log stays bounded and readable.
+- **Back gesture.** Leaving the command dialog with back now stops the Android command too.
+- **Cleaner shutdown.** A disposed manager no longer starts new downloads, and a cancelled command forgets its process.
+
+### Bug fixes
+
+- **Last log line.** Both output buffers are flushed even when the command ends with SystemExit.
+- **Probe encoding.** A value that cannot be encoded now reports a clear error instead of a generic failure.
+
+149 tests passing, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.79.0-windows-x64.zip`. Linux: `Talos-v0.79.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.78.0
 
 Data-safety fixes from a fourth audit: saved files are no longer lost on a partial failure, cancelled downloads clean up, and a resumed download keeps its partial file.

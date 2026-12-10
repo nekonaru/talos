@@ -503,6 +503,8 @@ class DesktopEngine implements TalosEngine {
     );
     controller.onCancel = () {
       killProcess();
+      // onDone will not run after a cancel, so forget the process here.
+      if (identical(_customProcess, process)) _customProcess = null;
       unawaited(subscription.cancel());
     };
     yield* controller.stream;

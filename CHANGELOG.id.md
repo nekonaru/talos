@@ -5,6 +5,29 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.79.0
+
+Robustness engine dan command: pembatalan dihormati, command panjang menyimpan outputnya, dan state latar belakang dibersihkan.
+
+### Peningkatan
+
+- **Cancel saat menunggu lock.** Unduhan yang dibatalkan saat menunggu lock engine langsung berhenti alih-alih dimulai.
+- **Cancel per command.** Membatalkan satu command kustom tidak bisa menghentikan command baru yang dimulai sesudahnya.
+- **Command panjang.** Command kustom dibatasi 30 menit alih-alih 2, dan outputnya dipecah jadi baris nyata sehingga log tetap terbatas dan terbaca.
+- **Gesture back.** Keluar dari dialog command dengan back kini menghentikan command Android juga.
+- **Shutdown bersih.** Manager yang sudah di-dispose tidak lagi memulai unduhan baru, dan command yang dibatalkan melupakan prosesnya.
+
+### Perbaikan bug
+
+- **Baris log terakhir.** Kedua buffer output di-flush meski command berakhir dengan SystemExit.
+- **Encoding probe.** Nilai yang tidak bisa di-encode kini melaporkan error yang jelas alih-alih kegagalan generik.
+
+149 test lulus, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.79.0-windows-x64.zip`. Linux: `Talos-v0.79.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.78.0
 
 Perbaikan keamanan data dari audit keempat: file yang tersimpan tidak lagi hilang saat sebagian gagal, unduhan yang dibatalkan membersihkan diri, dan unduhan yang dilanjutkan mempertahankan file parsialnya.
