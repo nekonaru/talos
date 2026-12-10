@@ -161,7 +161,7 @@ class TalosEngineBridge(private val application: Application) {
                                 // flag inside Python, which cannot interrupt a
                                 // blocking FFmpegKit call on its own.
                                 try {
-                                    engine.callAttr("cancel_merge")
+                                    engine.callAttr("cancel_merge", taskId)
                                 } catch (_: Exception) {
                                     // No merge is active for this task.
                                 }
