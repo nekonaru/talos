@@ -5,6 +5,36 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.76.0
+
+A regression hunt over the last six releases, with the found edge cases fixed, plus resume playback.
+
+### Improvements
+
+- **Resume playback.** The player continues where the last session stopped, and forgets the position near the end.
+- **Queue import replaces.** Importing or restoring a queue replaces pending items, as the dialog says, and never touches a running download.
+
+### Bug fixes
+
+- **Orphaned copies.** A failed save no longer leaves already-copied files in Downloads or the picked folder.
+- **Cancel during a gate check.** A task cancelled while WiFi or battery was being checked no longer starts anyway, and a pause during the check holds it.
+- **Stale outputs.** Only paths that no longer exist are dropped, and only when a real output survived.
+- **Reset race.** A reset can no longer be repopulated by history rows written between two awaits.
+- **Stall watchdog.** Clearing queued items no longer disarms the watchdog of the running download.
+- **Stale retry.** Retrying a task that started again is refused, so it cannot download twice.
+- **Cancel cleanup.** Audio downloads, merge failures and partial merges now clean their leftovers.
+- **Queue versions.** A queue file without a numeric version is read instead of quarantined.
+- **Recovery.** Corrupt history and wrong-shape settings files are kept aside instead of overwritten.
+- **CSV.** A quote inside an unquoted cell no longer shifts the columns.
+- **Duplicates.** The title fallback now respects the media kind like the URL key.
+- **Dialog controllers.** Edit and clip dialogs no longer dispose a controller during the exit animation.
+- **Command guard.** An existing end-of-options marker is never duplicated.
+- **148 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.76.0-windows-x64.zip`. Linux: `Talos-v0.76.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.75.0
 
 Desktop and mobile polish: keyboard control in the player, a remembered Linux window size, safer engine locking, and a stronger format picker.

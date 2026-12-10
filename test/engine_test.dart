@@ -350,6 +350,9 @@ f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d  yt-dlp.exe
       // The marker is added once, not per substituted token.
       final twice = CommandBuilder.customCommandArgs('{url} {url}', '-dashed');
       expect(twice.where((arg) => arg == '--'), hasLength(1));
+      // An existing marker is not duplicated.
+      final existing = CommandBuilder.customCommandArgs('-- {url}', '-dashed');
+      expect(existing.where((arg) => arg == '--'), hasLength(1));
     });
   });
 }

@@ -7,6 +7,7 @@ import 'package:open_file/open_file.dart';
 import 'package:video_player/video_player.dart';
 
 import '../core/history_store.dart';
+import '../core/resume_store.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
 
@@ -59,6 +60,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
         controller = VideoPlayerController.file(File(path));
       }
       await controller.initialize();
+      // Continue where the last session stopped, unless it was almost over.
+      final saved = await ResumeStore.positionFor(widget.entry.id);
+      final duration = controller.value.duration;
+      if (saved > Duration.zero &&
+          (duration <= Duration.zero || saved < duration - const Duration(seconds: 3))) {
+        await controller.seekTo(saved);
+      }
       await controller.play();
       if (!mounted) {
         await controller.dispose();
@@ -78,6 +86,17 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   void dispose() {
+    final controller = _controller;
+    if (controller != null && controller.value.isInitialized) {
+      final value = controller.value;
+      final nearEnd = value.duration > Duration.zero &&
+          value.position >= value.duration - const Duration(seconds: 3);
+      if (value.position > Duration.zero && !nearEnd) {
+        unawaited(ResumeStore.save(widget.entry.id, value.position));
+      } else {
+        unawaited(ResumeStore.clear(widget.entry.id));
+      }
+    }
     _controller?.dispose();
     super.dispose();
   }

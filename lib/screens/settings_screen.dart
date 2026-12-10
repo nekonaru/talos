@@ -370,7 +370,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         } catch (_) {}
       }
       if (items.isEmpty) throw const FormatException('no items');
-      final added = await manager.importQueue(items);
+      final added = await manager.importQueue(items, replace: true);
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(content: Text(l.queueImported(added))),
@@ -539,28 +539,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String? hint,
     String? label,
   }) {
-    final controller = TextEditingController(text: initial);
+    // A captured value instead of a controller: a controller disposed right
+    // after the dialog can still be used during its exit animation.
+    var value = initial;
     return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: initial,
           autofocus: true,
           decoration: InputDecoration(hintText: hint, labelText: label),
-          onSubmitted: (value) => Navigator.of(context).pop(value.trim()),
+          onChanged: (text) => value = text,
+          onFieldSubmitted: (text) => Navigator.of(context).pop(text.trim()),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(AppLocalizations.of(context)!.cancel)),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text.trim()), child: Text(AppLocalizations.of(context)!.save)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(value.trim()), child: Text(AppLocalizations.of(context)!.save)),
         ],
       ),
-    ).whenComplete(controller.dispose);
+    );
   }
 
   Future<(int?, int?)?> _clipRangeDialog(BuildContext context, int? startSec, int? endSec) {
-    final startController = TextEditingController(text: startSec?.toString() ?? '');
-    final endController = TextEditingController(text: endSec?.toString() ?? '');
+    // Captured values instead of controllers (see _editDialog).
+    var startText = startSec?.toString() ?? '';
+    var endText = endSec?.toString() ?? '';
     String? error;
     return showDialog<(int?, int?)?>(
       context: context,
@@ -572,16 +576,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(
-                  controller: startController,
+                TextFormField(
+                  initialValue: startText,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(labelText: l.clipFrom),
+                  onChanged: (value) => startText = value,
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: endController,
+                TextFormField(
+                  initialValue: endText,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(labelText: l.clipTo),
+                  onChanged: (value) => endText = value,
                 ),
                 if (error != null) ...[
                   const SizedBox(height: 10),
@@ -595,15 +601,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onPressed: () {
                   // Empty fields mean no bound; typed garbage is rejected
                   // instead of silently clearing the range.
-                  final startText = startController.text.trim();
-                  final endText = endController.text.trim();
-                  if (startText.isNotEmpty && int.tryParse(startText) == null ||
-                      endText.isNotEmpty && int.tryParse(endText) == null) {
+                  final startTextTrimmed = startText.trim();
+                  final endTextTrimmed = endText.trim();
+                  if (startTextTrimmed.isNotEmpty && int.tryParse(startTextTrimmed) == null ||
+                      endTextTrimmed.isNotEmpty && int.tryParse(endTextTrimmed) == null) {
                     setDialogState(() => error = l.clipInvalid);
                     return;
                   }
-                  final start = startText.isEmpty ? null : int.parse(startText);
-                  final end = endText.isEmpty ? null : int.parse(endText);
+                  final start = startTextTrimmed.isEmpty ? null : int.parse(startTextTrimmed);
+                  final end = endTextTrimmed.isEmpty ? null : int.parse(endTextTrimmed);
                   if ((start != null && start < 0) ||
                       (end != null && end < 0) ||
                       (start != null && end != null && end <= start)) {
@@ -618,10 +624,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           );
         },
       ),
-    ).whenComplete(() {
-      startController.dispose();
-      endController.dispose();
-    });
+    );
   }
 
   @override

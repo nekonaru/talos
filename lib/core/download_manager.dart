@@ -256,6 +256,11 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> retry(DownloadTask task) async {
+    // A stale menu can retry a task that already runs again: that would drop
+    // the running task from the list and download the same media twice.
+    if (task.status == TaskStatus.running || task.status == TaskStatus.queued) {
+      return;
+    }
     final configured = task.request.videoMode
         ? _settings.value.videoFolder
         : _settings.value.audioFolder;
@@ -406,8 +411,11 @@ class DownloadManager extends ChangeNotifier {
     _quietRetryTimer = null;
     _batteryRetryTimer?.cancel();
     _batteryRetryTimer = null;
-    _stallTimer?.cancel();
-    _stallTimer = null;
+    // Keep the watchdog of a still-running download armed.
+    if (_activeSession == null) {
+      _stallTimer?.cancel();
+      _stallTimer = null;
+    }
     _chargingRetryTimer?.cancel();
     _chargingRetryTimer = null;
     _storageRetryTimer?.cancel();
@@ -605,9 +613,16 @@ class DownloadManager extends ChangeNotifier {
             break;
           }
         }
-        // A reset may have arrived while a gate probe was awaited. The task
-        // is gone by now, so do not start it.
+        // A reset, a pause or a cancel may have arrived while a gate probe
+        // was awaited. The task is gone or cancelled by now, so do not start
+        // it.
         if (loopGeneration != _resetGeneration) continue;
+        if (next.status != TaskStatus.queued) continue;
+        if (_settings.value.queuePaused) {
+          next.stage = 'queuePaused';
+          notifyListeners();
+          break;
+        }
         try {
           await _run(next);
         } catch (error) {
@@ -860,16 +875,15 @@ class DownloadManager extends ChangeNotifier {
       // survived (the merged file), never when nothing exists at all.
       bool survives(String path) =>
           path.startsWith('content://') || File(path).existsSync();
-      final keptPaths = <String>[];
-      for (var i = 0; i < task.outputPaths.length; i++) {
-        final path = task.outputPaths[i];
-        final superseded = !survives(path) &&
-            task.outputPaths.skip(i + 1).any(survives);
-        if (!superseded) keptPaths.add(path);
+      final surviving = task.outputPaths.where(survives).toList();
+      // Only narrow the list when something really survived; if nothing
+      // exists yet (a fake engine in tests, an unusual platform) keep the
+      // reported paths untouched.
+      if (surviving.isNotEmpty) {
+        task.outputPaths
+          ..clear()
+          ..addAll(surviving);
       }
-      task.outputPaths
-        ..clear()
-        ..addAll(keptPaths);
 
       for (final localPath in task.outputPaths) {
         // A cancel can arrive while the engine is finishing or while a file
@@ -911,6 +925,12 @@ class DownloadManager extends ChangeNotifier {
             return;
           }
           if (saved == null) {
+            // Earlier outputs were already copied and their local originals
+            // deleted: remove the public copies too, or they are orphaned
+            // files the app no longer knows about.
+            for (final copied in copiedPaths) {
+              await TalosStorageBridge.deleteDownloadedFile(copied);
+            }
             task.status = TaskStatus.failed;
             task.error = saf.isNotEmpty ? kErrSafNotWritable : kErrSaveToDownloads;
             notifyListeners();
@@ -955,6 +975,9 @@ class DownloadManager extends ChangeNotifier {
       }
       if (!_settings.value.privateMode) {
         for (var i = 0; i < savedPaths.length; i++) {
+          // A reset can run between two awaited writes: stop adding rows so
+          // "Reset all data" cannot be repopulated.
+          if (generation != _resetGeneration) return;
           await _history.add(HistoryEntry(
             id: savedPaths.length == 1 ? task.id : '${task.id}-$i',
             title: task.title,
@@ -967,6 +990,7 @@ class DownloadManager extends ChangeNotifier {
           ));
         }
       }
+      if (generation != _resetGeneration) return;
       if (!_settings.value.privateMode && savedPaths.length == 1) {
         final path = savedPaths.first;
         try {
@@ -1028,7 +1052,12 @@ class DownloadManager extends ChangeNotifier {
   /// Adds persisted queue items to the live queue and starts them. Without
   /// this, an imported queue would only exist on disk and be overwritten by
   /// the next persist of the running manager.
-  Future<int> importQueue(Iterable<QueuedDownload> items) async {
+  Future<int> importQueue(Iterable<QueuedDownload> items, {bool replace = false}) async {
+    if (replace) {
+      // The import dialog promises to replace the pending queue. A running
+      // task is never touched.
+      _tasks.removeWhere((task) => task.status == TaskStatus.queued);
+    }
     var added = 0;
     for (final item in items) {
       if (_tasks.any((task) => task.id == item.id)) continue;

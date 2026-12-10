@@ -5,6 +5,36 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.76.0
+
+Perburuan regresi atas enam rilis terakhir, dengan edge case yang ditemukan sudah diperbaiki, plus resume playback.
+
+### Peningkatan
+
+- **Resume playback.** Player melanjutkan dari posisi terakhir dan melupakan posisi saat mendekati akhir.
+- **Impor antrean mengganti.** Mengimpor atau me-restore antrean mengganti item yang menunggu, sesuai isi dialog, dan tidak pernah menyentuh unduhan yang berjalan.
+
+### Perbaikan bug
+
+- **Salinan yatim.** Simpan yang gagal tidak lagi meninggalkan file yang sudah tersalin di Downloads atau folder pilihan.
+- **Cancel saat cek gate.** Task yang dibatalkan saat WiFi atau baterai dicek tidak lagi tetap mulai, dan pause saat pengecekan menahannya.
+- **Output basi.** Hanya path yang sudah tidak ada yang dibuang, dan hanya jika ada output nyata yang bertahan.
+- **Race reset.** Reset tidak lagi bisa diisi ulang oleh baris history yang ditulis di antara dua await.
+- **Watchdog stall.** Menghapus item antrean tidak lagi mematikan watchdog unduhan yang berjalan.
+- **Retry basi.** Retry pada task yang sudah berjalan lagi ditolak, jadi tidak mengunduh dua kali.
+- **Cleanup cancel.** Unduhan audio, merge yang gagal, dan merge parsial kini membersihkan sisanya.
+- **Versi antrean.** File antrean tanpa versi numerik dibaca alih-alih dikarantina.
+- **Pemulihan.** History rusak dan settings dengan bentuk salah disisihkan alih-alih ditimpa.
+- **CSV.** Kutip di dalam sel tanpa kutip tidak lagi menggeser kolom.
+- **Duplikat.** Fallback judul kini menghormati jenis media seperti key URL.
+- **Controller dialog.** Dialog edit dan clip tidak lagi membuang controller saat animasi keluar.
+- **Guard command.** Penanda akhir opsi yang sudah ada tidak pernah digandakan.
+- **148 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.76.0-windows-x64.zip`. Linux: `Talos-v0.76.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.75.0
 
 Polesan desktop dan mobile: kontrol keyboard di player, ukuran jendela Linux yang diingat, lock engine yang lebih aman, dan pemilih format yang lebih kuat.

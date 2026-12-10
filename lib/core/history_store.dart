@@ -135,7 +135,13 @@ List<List<String>> parseCsvRecords(String csv) {
       continue;
     }
     if (char == '"') {
-      quoted = true;
+      // A quote is only special at the start of a field; inside one it is a
+      // literal character.
+      if (buffer.isEmpty) {
+        quoted = true;
+      } else {
+        buffer.write(char);
+      }
     } else if (char == ',') {
       cells.add(buffer.toString());
       buffer.clear();
@@ -257,7 +263,7 @@ List<HistoryEntry> duplicateHistoryEntries(
     // so the kind is part of the identity.
     final key = entry.url.isNotEmpty
         ? 'url:${entry.url.trim()}|${entry.kind.name}'
-        : 'title:${entry.title.trim().toLowerCase()}';
+        : 'title:${entry.title.trim().toLowerCase()}|${entry.kind.name}';
     if (!seen.add(key)) duplicates.add(entry);
   }
   return duplicates;
@@ -317,6 +323,15 @@ class HistoryStore extends ChangeNotifier {
       }
     } catch (_) {
       entries = [];
+      // Keep the unreadable file for recovery instead of overwriting it with
+      // an empty history on the next save.
+      try {
+        final bad = File('${file.path}.bad');
+        if (await bad.exists()) await bad.delete();
+        await file.rename(bad.path);
+      } catch (_) {
+        // Quarantine is best effort.
+      }
     }
     return HistoryStore._(entries, file);
   }
