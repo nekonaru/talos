@@ -391,13 +391,16 @@ void main() {
     late final DownloadManager manager;
     await tester.runAsync(() async {
       manager = await DownloadManager.create(engine: engine);
-      await manager.settings.mutate((s) => s.copyWith(videoFolder: 'vfolder', audioFolder: 'afolder'));
+      // Keep the task from starting, then stop it: retry only applies to a
+      // task that is no longer running.
+      await manager.settings.mutate((s) => s.copyWith(videoFolder: 'vfolder', audioFolder: 'afolder', queuePaused: true));
       await manager.enqueue(
         DownloadRequest(url: 'https://example.invalid/a', videoMode: false, outputDir: 'ignored'),
         title: 'Example audio',
         kind: HistoryKind.audio,
       );
       final task = manager.tasks.single;
+      await manager.cancel(task);
       await manager.retry(task);
     });
 
@@ -1140,6 +1143,67 @@ void main() {
     final newer = File('${file.path}.newer');
     expect(await newer.exists(), isTrue);
     await newer.delete();
+  });
+
+  test('queue import can replace pending items', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    await manager.settings.mutate((s) => s.copyWith(queuePaused: true));
+    DownloadRequest request(String id) =>
+        DownloadRequest(url: 'https://example.invalid/$id', videoMode: true, outputDir: 'out');
+    QueuedDownload item(String id) => QueuedDownload(
+          id: id,
+          title: id,
+          url: request(id).url,
+          kind: HistoryKind.video,
+          request: request(id),
+        );
+    await manager.importQueue([item('old1'), item('old2')]);
+    expect(manager.tasks, hasLength(2));
+    await manager.importQueue([item('new1')], replace: true);
+    expect(manager.tasks.map((task) => task.id), ['new1']);
+    await manager.resetAll();
+    await QueueStore.save([]);
+  });
+
+  test('queue store reads items without a version field', () async {
+    final support = await getApplicationSupportDirectory();
+    await support.create(recursive: true);
+    final file = File('${support.path}${Platform.pathSeparator}queue.json');
+    final request = DownloadRequest(
+      url: 'https://example.invalid/q',
+      videoMode: true,
+      outputDir: 'out',
+    );
+    await file.writeAsString(jsonEncode({
+      'items': [
+        QueuedDownload(
+          id: 'no-version',
+          title: 'T',
+          url: request.url,
+          kind: HistoryKind.video,
+          request: request,
+        ).toJson(),
+      ],
+    }));
+    final loaded = await QueueStore.load();
+    expect(loaded.single.id, 'no-version');
+    await file.delete();
+  });
+
+  test('CSV keeps a quote inside an unquoted cell', () {
+    const csv = 'title,url,kind,filePath,sizeBytes,dateMs,favorite\n'
+        'He said "hi",https://example.invalid/a,video,/a,1,2,0\n';
+    final rows = historyFromCsv(csv);
+    expect(rows.single.title, 'He said "hi"');
+    expect(rows.single.url, 'https://example.invalid/a');
+  });
+
+  test('duplicate finder keeps audio and video with the same title', () {
+    final entries = [
+      HistoryEntry(id: 'v', title: 'Same', url: '', filePath: '/v', kind: HistoryKind.video, dateMs: 2),
+      HistoryEntry(id: 'a', title: 'Same', url: '', filePath: '/a', kind: HistoryKind.audio, dateMs: 1),
+    ];
+    expect(duplicateHistoryEntries(entries), isEmpty);
   });
 
   test('resume positions persist, update and clear', () async {

@@ -106,7 +106,7 @@ class TalosSettings {
         value != null && allowed.contains(value) ? value : fallback;
     return TalosSettings(
       themeMode: choice(str('themeMode'), const ['system', 'light', 'dark'], 'system'),
-      accent: str('accent') ?? 'bronze',
+      accent: choice(str('accent'), [for (final accent in TalosAccent.values) accent.name], 'bronze'),
       downloadFolder: str('downloadFolder'),
       downloadFolderSAF: str('downloadFolderSAF') ?? '',
       filenameTemplate: str('filenameTemplate') ?? '%(title)s.%(ext)s',
@@ -472,9 +472,10 @@ class SettingsStore extends ChangeNotifier {
     try {
       if (await file.exists()) {
         final decoded = jsonDecode(await file.readAsString());
-        if (decoded is Map<String, dynamic>) {
-          settings = TalosSettings.fromJson(decoded);
+        if (decoded is! Map<String, dynamic>) {
+          throw const FormatException('Unexpected settings payload');
         }
+        settings = TalosSettings.fromJson(decoded);
       }
     } catch (_) {
       // A corrupt settings file must never block app startup, but it is kept

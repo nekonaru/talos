@@ -194,10 +194,13 @@ class CommandBuilder {
   static List<String> customCommandArgs(String template, String url) {
     final result = <String>[];
     var guarded = false;
+    var markerSeen = false;
     for (final token in tokenizeArgs(template)) {
+      if (token == '--') markerSeen = true;
       final substituted = token.replaceAll('{url}', url);
-      // A URL that starts with a dash must not be parsed as an option.
-      if (!guarded && token.contains('{url}') && substituted.startsWith('-')) {
+      // A URL that starts with a dash must not be parsed as an option, but
+      // never add a second end-of-options marker.
+      if (!guarded && !markerSeen && token.contains('{url}') && substituted.startsWith('-')) {
         result.add('--');
         guarded = true;
       }

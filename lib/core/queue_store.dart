@@ -79,19 +79,23 @@ class QueueStore {
       if (decoded is! List && decoded is! Map<String, dynamic>) {
         throw const FormatException('Unexpected queue payload');
       }
-      if (decoded is Map<String, dynamic> && decoded['version'] != 2) {
-        // A newer build wrote this file: keep it aside so the next save of
-        // this (older) build cannot overwrite it.
-        try {
-          final newer = File('${file.path}.newer');
-          if (await newer.exists()) await newer.delete();
-          await file.rename(newer.path);
-        } catch (_) {
-          // Quarantine is best effort.
+      if (decoded is Map<String, dynamic>) {
+        final version = decoded['version'];
+        if (version is int && version > 2) {
+          // A newer build wrote this file: keep it aside so the next save of
+          // this (older) build cannot overwrite it.
+          try {
+            final newer = File('${file.path}.newer');
+            if (await newer.exists()) await newer.delete();
+            await file.rename(newer.path);
+          } catch (_) {
+            // Quarantine is best effort.
+          }
+          return const [];
         }
-        return const [];
       }
-      final rawItems = decoded is List ? decoded : (decoded as Map<String, dynamic>)['items'] as List;
+      final rawItems = decoded is List ? decoded : (decoded as Map<String, dynamic>)['items'];
+      if (rawItems is! List) throw const FormatException('Unexpected queue payload');
       final result = <QueuedDownload>[];
       for (final item in rawItems) {
         if (item is! Map<String, dynamic>) continue;

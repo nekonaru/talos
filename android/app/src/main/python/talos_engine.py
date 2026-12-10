@@ -285,10 +285,14 @@ def probe(url, proxy):
 def custom(template, url):
     parts = []
     guarded = False
+    marker_seen = False
     for token in shlex.split(template or ''):
+        if token == '--':
+            marker_seen = True
         substituted = token.replace('{url}', url)
-        # A URL that starts with a dash must not be parsed as an option.
-        if not guarded and '{url}' in token and substituted.startswith('-'):
+        # A URL that starts with a dash must not be parsed as an option, but
+        # never add a second end-of-options marker.
+        if not guarded and not marker_seen and '{url}' in token and substituted.startswith('-'):
             parts.append('--')
             guarded = True
         parts.append(substituted)
@@ -500,6 +504,10 @@ def run(task_id, argv_json, merge=False):
                 return json.dumps({'status': 'cancelled'})
             merged, error = _safe_merge(group, on_line, is_cancelled, task_id)
             if error:
+                # A failed merge writes no history row: its parts and any
+                # earlier merged file would be orphaned in private storage.
+                drop_files(outputs)
+                drop_files(state.get('files'))
                 return json.dumps({'status': 'error', 'message': error})
             if merged is not None:
                 outputs.append(merged)

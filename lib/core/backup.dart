@@ -18,7 +18,8 @@ class TalosBackup {
 
   static Future<String> exportJson(DownloadManager manager) async {
     final commands = await CommandTemplateStore.load();
-    final queue = await QueueStore.load();
+    // Live queue, matching the queue export button.
+    final queue = manager.exportQueue();
     final data = <String, dynamic>{
       'format': format,
       'version': version,
@@ -154,8 +155,9 @@ class TalosBackup {
         }
       }
       // Import into the live manager: writing only the file would be
-      // overwritten by the next persist and never run.
-      await manager.importQueue(entries);
+      // overwritten by the next persist and never run. Restore replaces the
+      // pending queue like the other sections.
+      await manager.importQueue(entries, replace: true);
     }
   }
 }
