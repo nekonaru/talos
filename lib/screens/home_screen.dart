@@ -21,6 +21,23 @@ import '../widgets/motion_widgets.dart';
 import '../widgets/section_label.dart';
 import '../widgets/undo_snackbar.dart';
 
+/// Resolves a received link to the URL that belongs in the fetch field.
+/// Plain http(s) links pass through unchanged. Talos deep links carry the
+/// real target in the `url` query parameter (percent-encoded), for example
+/// `talos://download?url=https%3A%2F%2Fexample.com%2Fwatch`.
+/// A talos:// link without a usable target resolves to null so the raw
+/// scheme is never pasted into the URL field.
+String? deepLinkTargetUrl(String raw) {
+  final text = raw.trim();
+  if (text.isEmpty) return null;
+  if (!text.startsWith('talos://')) return text;
+  final uri = Uri.tryParse(text);
+  if (uri == null) return null;
+  final target = uri.queryParameters['url'] ?? uri.queryParameters['u'];
+  if (target == null || target.trim().isEmpty) return null;
+  return target.trim();
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -180,21 +197,26 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       if (shortcut != null && shortcut.isNotEmpty) _applyShortcut(shortcut);
       if (shared != null && shared.isNotEmpty) {
-        _sharedUrlApplied = true;
-        _urlController.text = shared;
-        _urlController.selection = TextSelection.collapsed(
-          offset: shared.length,
-        );
+        final resolved = deepLinkTargetUrl(shared);
+        if (resolved != null) {
+          _sharedUrlApplied = true;
+          _urlController.text = resolved;
+          _urlController.selection = TextSelection.collapsed(
+            offset: resolved.length,
+          );
+        }
       }
       _intentSubscription = EventChannel('id.nekonaru.talos/intent/share')
           .receiveBroadcastStream()
           .listen((event) {
             if (event is String && event.isNotEmpty && mounted) {
+              final resolved = deepLinkTargetUrl(event);
+              if (resolved == null) return;
               setState(() {
                 _sharedUrlApplied = true;
-                _urlController.text = event;
+                _urlController.text = resolved;
                 _urlController.selection = TextSelection.collapsed(
-                  offset: event.length,
+                  offset: resolved.length,
                 );
               });
             }

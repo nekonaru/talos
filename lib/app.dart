@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'app_scope.dart';
 import 'core/app_info.dart';
 import 'core/download_manager.dart';
+import 'core/motion.dart';
 import 'core/storage_bridge.dart';
 import 'core/theme.dart';
 import 'gen/app_localizations.dart';
@@ -105,9 +106,13 @@ class _TalosAppState extends State<TalosApp> with WidgetsBindingObserver {
           FilledButton(
             onPressed: () {
               // A missing URL handler must not surface as an unhandled error.
-              unawaited(launchUrl(Uri.parse(
-                'https://github.com/nekonaru/talos/releases/tag/v$version',
-              )).catchError((Object _) => false));
+              unawaited(
+                launchUrl(
+                  Uri.parse(
+                    'https://github.com/nekonaru/talos/releases/tag/v$version',
+                  ),
+                ).catchError((Object _) => false),
+              );
               Navigator.of(dialogContext).pop();
             },
             child: Text(l.releaseNotes),
@@ -137,12 +142,24 @@ class _TalosAppState extends State<TalosApp> with WidgetsBindingObserver {
         listenable: widget.manager.settings,
         builder: (context, _) {
           final settings = widget.manager.settings.value;
+          // In-app reduce motion wins over the OS setting for every helper
+          // that asks motionEnabled(); the MediaQuery copy below also
+          // covers framework animations that read disableAnimations.
+          motionOverride = settings.reduceMotion ? false : null;
           return MaterialApp(
             title: 'Talos',
             navigatorKey: _navigatorKey,
             debugShowCheckedModeBanner: false,
-            theme: TalosTheme.build(brightness: Brightness.light, accent: settings.accentValue),
-            darkTheme: TalosTheme.build(brightness: Brightness.dark, accent: settings.accentValue),
+            locale: settings.locale,
+            theme: TalosTheme.build(
+              brightness: Brightness.light,
+              accent: settings.accentValue,
+            ),
+            darkTheme: TalosTheme.build(
+              brightness: Brightness.dark,
+              accent: settings.accentValue,
+              amoled: settings.amoledTheme,
+            ),
             themeMode: settings.theme,
             supportedLocales: const [Locale('en'), Locale('id')],
             localizationsDelegates: const [
@@ -152,11 +169,19 @@ class _TalosAppState extends State<TalosApp> with WidgetsBindingObserver {
               GlobalCupertinoLocalizations.delegate,
             ],
             builder: (context, child) {
-              final preferred = widget.manager.settings.value.textScalePercent / 100;
-              return MediaQuery.withClampedTextScaling(
-                minScaleFactor: preferred > 1 ? preferred : 0.85,
-                maxScaleFactor: 2.0,
-                child: child ?? const SizedBox.shrink(),
+              final current = widget.manager.settings.value;
+              final preferred = current.textScalePercent / 100;
+              final media = MediaQuery.of(context);
+              return MediaQuery(
+                data: media.copyWith(
+                  disableAnimations:
+                      media.disableAnimations || current.reduceMotion,
+                ),
+                child: MediaQuery.withClampedTextScaling(
+                  minScaleFactor: preferred > 1 ? preferred : 0.85,
+                  maxScaleFactor: 2.0,
+                  child: child ?? const SizedBox.shrink(),
+                ),
               );
             },
             home: !widget.showIntro || _introDone

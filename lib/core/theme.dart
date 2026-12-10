@@ -39,6 +39,19 @@ class TalosPalette {
     outline: Color(0xFF3A342E),
   );
 
+  /// True-black variant for AMOLED displays: pure black background with
+  /// near-black surfaces so dark pixels stay off.
+  static const TalosPalette amoled = TalosPalette(
+    background: Color(0xFF000000),
+    surface: Color(0xFF0B0B0B),
+    surfaceRaised: Color(0xFF171717),
+    ink: Color(0xFFEDE6DA),
+    inkMuted: Color(0xFFA79C8E),
+    accent: Color(0xFFD09A5B),
+    accentDeep: Color(0xFF8A5A2B),
+    outline: Color(0xFF262626),
+  );
+
   static const TalosPalette light = TalosPalette(
     background: Color(0xFFF5F1E8),
     surface: Color(0xFFFFFFFF),
@@ -80,9 +93,10 @@ class TalosTheme {
   static ThemeData build({
     required Brightness brightness,
     required TalosAccent accent,
+    bool amoled = false,
   }) {
     final palette = brightness == Brightness.dark
-        ? TalosPalette.dark
+        ? (amoled ? TalosPalette.amoled : TalosPalette.dark)
         : TalosPalette.light;
     final base = ThemeData(brightness: brightness, useMaterial3: true);
     final accentMain = brightness == Brightness.dark
@@ -103,9 +117,7 @@ class TalosTheme {
       surface: palette.surface,
     );
 
-    final textTheme = brightness == Brightness.dark
-        ? buildTextTheme(TalosPalette.dark.ink, TalosPalette.dark.inkMuted)
-        : buildTextTheme(TalosPalette.light.ink, TalosPalette.light.inkMuted);
+    final textTheme = buildTextTheme(palette.ink, palette.inkMuted);
 
     return base.copyWith(
       // Fade-through for pushed routes: the outgoing page fades while the

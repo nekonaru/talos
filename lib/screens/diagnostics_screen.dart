@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_scope.dart';
+import '../core/crash_log.dart';
 import '../core/engine/models.dart';
 import '../gen/app_localizations.dart';
 import '../widgets/section_label.dart';
@@ -17,6 +19,7 @@ class DiagnosticsScreen extends StatefulWidget {
 class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   EngineStatus? _status;
   String? _error;
+  String _crashLog = '';
 
   @override
   void initState() {
@@ -35,7 +38,13 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     }
     try {
       final status = await TalosScope.read(context).engine.status();
-      if (mounted) setState(() => _status = status);
+      final crashLog = await CrashLog.read();
+      if (mounted) {
+        setState(() {
+          _status = status;
+          _crashLog = crashLog;
+        });
+      }
     } catch (error) {
       if (mounted) setState(() => _error = '$error');
     }
@@ -44,6 +53,7 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
     final manager = TalosScope.of(context);
     final settings = manager.settings.value;
     final status = _status;
@@ -64,11 +74,13 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
               children: [
                 ListTile(
                   title: Text(l.engineStatus),
-                  subtitle: Text(status == null
-                      ? (_error ?? l.checking)
-                      : status.ready
-                          ? l.engineReady
-                          : l.engineMissing),
+                  subtitle: Text(
+                    status == null
+                        ? (_error ?? l.checking)
+                        : status.ready
+                        ? l.engineReady
+                        : l.engineMissing,
+                  ),
                 ),
                 ListTile(
                   title: Text(l.engineVersion),
@@ -76,9 +88,11 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 ),
                 ListTile(
                   title: Text(l.ffmpeg),
-                  subtitle: Text(status?.ffmpegPath?.isEmpty ?? true
-                      ? l.engineMissing
-                      : status!.ffmpegPath!),
+                  subtitle: Text(
+                    status?.ffmpegPath?.isEmpty ?? true
+                        ? l.engineMissing
+                        : status!.ffmpegPath!,
+                  ),
                 ),
               ],
             ),
@@ -90,19 +104,27 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
               children: [
                 ListTile(
                   title: Text(l.pauseQueue),
-                  subtitle: Text(settings.queuePaused ? l.featureOn : l.featureOff),
+                  subtitle: Text(
+                    settings.queuePaused ? l.featureOn : l.featureOff,
+                  ),
                 ),
                 ListTile(
                   title: Text(l.wifiOnly),
-                  subtitle: Text(settings.wifiOnly ? l.featureOn : l.featureOff),
+                  subtitle: Text(
+                    settings.wifiOnly ? l.featureOn : l.featureOff,
+                  ),
                 ),
                 ListTile(
                   title: Text(l.batterySaver),
-                  subtitle: Text(settings.batterySaverEnabled ? l.featureOn : l.featureOff),
+                  subtitle: Text(
+                    settings.batterySaverEnabled ? l.featureOn : l.featureOff,
+                  ),
                 ),
                 ListTile(
                   title: Text(l.quietHours),
-                  subtitle: Text(settings.quietHoursEnabled ? l.featureOn : l.featureOff),
+                  subtitle: Text(
+                    settings.quietHoursEnabled ? l.featureOn : l.featureOff,
+                  ),
                 ),
                 // Task count changes with progress notifications, which the
                 // scope no longer forwards, so listen here.
@@ -114,6 +136,62 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   ),
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          SectionLabel(l.crashLog),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_crashLog.isEmpty)
+                    Text(l.noCrashLog, style: theme.textTheme.bodyMedium)
+                  else ...[
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 220),
+                      child: SingleChildScrollView(
+                        child: SelectableText(
+                          _crashLog,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton.icon(
+                          icon: const Icon(Icons.delete_outline),
+                          label: Text(l.clearCrashLog),
+                          onPressed: () async {
+                            await CrashLog.clear();
+                            if (mounted) setState(() => _crashLog = '');
+                          },
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton.tonalIcon(
+                          icon: const Icon(Icons.copy_outlined),
+                          label: Text(l.copyCrashLog),
+                          onPressed: () async {
+                            await Clipboard.setData(
+                              ClipboardData(text: _crashLog),
+                            );
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(
+                              context,
+                            ).showSnackBar(SnackBar(content: Text(l.copied)));
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ],
