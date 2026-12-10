@@ -514,12 +514,10 @@ class TalosStorageBridge(private val context: Context) {
     }
 
     /**
-     * Ask for all runtime permissions in one first-launch dialog:
-     * notifications plus storage/media access on the appropriate API level.
-     * API 33+ uses granular READ_MEDIA_* permissions, API 29-32 uses
-     * READ_EXTERNAL_STORAGE, and API 24-28 also needs WRITE_EXTERNAL_STORAGE
-     * to write the public Downloads folder directly. MediaStore writes on
-     * API 29+ still work without a write permission.
+     * Ask for the runtime permissions Talos actually uses in one first-launch
+     * dialog: notifications on API 33+, and write access to the legacy public
+     * Downloads path on API 24-28. MediaStore and SAF writes need no
+     * permission, so no media read permission is requested.
      */
     private fun requestFirstLaunchPermissions(): String {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -533,12 +531,8 @@ class TalosStorageBridge(private val context: Context) {
         }
         if (sdk >= 33) {
             addIfMissing(Manifest.permission.POST_NOTIFICATIONS)
-            addIfMissing(Manifest.permission.READ_MEDIA_VIDEO)
-            addIfMissing(Manifest.permission.READ_MEDIA_AUDIO)
-            addIfMissing(Manifest.permission.READ_MEDIA_IMAGES)
-        } else {
-            addIfMissing(Manifest.permission.READ_EXTERNAL_STORAGE)
-            if (sdk <= 28) addIfMissing(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else if (sdk <= 28) {
+            addIfMissing(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         }
         val activity = hostActivity
         if (needed.isNotEmpty() && activity != null) {
@@ -571,16 +565,10 @@ class TalosStorageBridge(private val context: Context) {
         fun granted(permission: String): Boolean =
             context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         result["notifications"] = sdk < 33 || granted(Manifest.permission.POST_NOTIFICATIONS)
-        result["storage"] = when {
-            // Video or audio access is what downloads actually need. Images
-            // are only for optional cover art, so denying it alone must not
-            // leave the reminder visible forever.
-            sdk >= 33 -> granted(Manifest.permission.READ_MEDIA_VIDEO) ||
-                granted(Manifest.permission.READ_MEDIA_AUDIO)
-            sdk >= 29 -> granted(Manifest.permission.READ_EXTERNAL_STORAGE)
-            else -> granted(Manifest.permission.READ_EXTERNAL_STORAGE) &&
-                granted(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        }
+        // API 29+ writes through MediaStore or a SAF grant and needs no
+        // storage permission at all; only the legacy path on 24-28 does.
+        result["storage"] =
+            sdk >= 29 || granted(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         return result
     }
 

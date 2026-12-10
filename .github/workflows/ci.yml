@@ -5,6 +5,13 @@ on:
     branches: [main]
   pull_request:
 
+# Least privilege: this workflow only reads the repository.
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.47.0"
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -13,7 +20,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.47.0"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
 
       - name: Install dependencies
@@ -40,12 +47,18 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.47.0"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
 
       - name: Restore signing keystore
         if: github.event_name == 'push'
         run: |
+          # A missing secret would otherwise become an empty keystore and an
+          # opaque signing error much later.
+          if [ -z "${{ secrets.UPLOAD_KEYSTORE_B64 }}" ]; then
+            echo "::error::UPLOAD_KEYSTORE_B64 is not configured"
+            exit 1
+          fi
           echo "${{ secrets.UPLOAD_KEYSTORE_B64 }}" | base64 --decode > android/app/upload-keystore.jks
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' \
             "${{ secrets.KEYSTORE_STORE_PASSWORD }}" \
@@ -118,10 +131,13 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.47.0"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
 
       - name: Build Windows
+        # bash runs with -e: an earlier failing command cannot be masked by a
+        # later one, which pwsh would do.
+        shell: bash
         run: |
           flutter pub get
           flutter gen-l10n
@@ -146,7 +162,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.47.0"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
 
       - name: Build Linux
@@ -155,11 +171,16 @@ jobs:
           flutter gen-l10n
           flutter build linux --release
 
+      # upload-artifact does not keep file modes, so the executable bit would
+      # be lost. Tar keeps it.
+      - name: Package Linux build
+        run: tar -czf talos-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+
       - name: Upload Linux build
         uses: actions/upload-artifact@v4
         with:
           name: talos-linux-x64
-          path: build/linux/x64/release/bundle/
+          path: talos-linux-x64.tar.gz
 
   macos:
     needs: verify
@@ -169,7 +190,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.47.0"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
 
       - name: Build macOS
@@ -178,8 +199,12 @@ jobs:
           flutter gen-l10n
           flutter build macos --release
 
+      # Zip the .app so bundle structure and modes survive the artifact.
+      - name: Package macOS build
+        run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/talos.app talos-macos.zip
+
       - name: Upload macOS build
         uses: actions/upload-artifact@v4
         with:
           name: talos-macos
-          path: build/macos/Build/Products/Release/
+          path: talos-macos.zip

@@ -5,6 +5,25 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.80.0
+
+Kebersihan proyek: lebih sedikit izin Android, state jendela Linux yang setia, dan packaging yang menjaga file executable tetap executable.
+
+### Peningkatan
+
+- **Lebih sedikit izin.** Talos tidak lagi meminta akses baca media yang tidak dipakai; hanya notifikasi (Android 13+) dan akses tulis legacy (Android 7-9) yang tersisa.
+- **State jendela Linux.** Ukuran dan state maximized diingat, dan ukuran normal kembali saat unmaximize.
+- **Artifact Linux dan macOS.** CI mengemas bundle Linux sebagai tar dan app macOS sebagai zip, jadi executable bit dan struktur bundle bertahan.
+- **CI Windows.** Langkah build gagal pada command mana pun, bukan hanya yang terakhir.
+- **Guard signing.** Secret keystore yang hilang gagal lebih awal dengan pesan jelas.
+- **Lisensi font.** Teks SIL OFL untuk Inter dan Marcellus kini muncul di halaman lisensi.
+- **Resource.** Resource duplikat yang mati dihapus, ikon launcher bulat dipakai, dan keystore diabaikan di mana pun.
+- **149 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.80.0-windows-x64.zip`. Linux: `Talos-v0.80.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.79.0
 
 Robustness engine dan command: pembatalan dihormati, command panjang menyimpan outputnya, dan state latar belakang dibersihkan.

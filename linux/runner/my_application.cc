@@ -20,55 +20,61 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
-// Window size is remembered across launches in ~/.config/talos/window.ini so
-// the app reopens the way the user left it.
+// Window size and maximized state are remembered across launches in
+// ~/.config/talos/window.ini so the app reopens the way the user left it.
+// The last normal (non-maximized) size is tracked separately, otherwise
+// unmaximizing after a restart would keep the screen-sized geometry.
+static gint g_last_width = 1280;
+static gint g_last_height = 720;
+
 static gchar* window_state_path() {
   return g_build_filename(g_get_user_config_dir(), "talos", "window.ini", NULL);
 }
 
-static void load_window_size(int* width, int* height) {
-  *width = 1280;
-  *height = 720;
+static gboolean load_window_state() {
   g_autofree gchar* path = window_state_path();
   g_autoptr(GKeyFile) key_file = g_key_file_new();
   if (!g_key_file_load_from_file(key_file, path, G_KEY_FILE_NONE, NULL)) {
-    return;
-  }
-  g_autoptr(GError) error = nullptr;
-  gint saved_width = g_key_file_get_integer(key_file, "window", "width", &error);
-  if (error != nullptr) {
-    return;
-  }
-  gint saved_height = g_key_file_get_integer(key_file, "window", "height", &error);
-  if (error != nullptr) {
-    return;
+    return FALSE;
   }
   // Ignore nonsense from a hand-edited or corrupt file.
+  gint saved_width = g_key_file_get_integer(key_file, "window", "width", NULL);
+  gint saved_height = g_key_file_get_integer(key_file, "window", "height", NULL);
   if (saved_width >= 400 && saved_height >= 300) {
-    *width = saved_width;
-    *height = saved_height;
+    g_last_width = saved_width;
+    g_last_height = saved_height;
   }
+  return g_key_file_get_boolean(key_file, "window", "maximized", NULL);
 }
 
-static void save_window_size(GtkWindow* window) {
-  gint width = 0;
-  gint height = 0;
-  gtk_window_get_size(window, &width, &height);
-  if (width <= 0 || height <= 0) {
-    return;
+static gboolean window_configure_cb(GtkWidget* widget, GdkEvent* event,
+                                    gpointer data) {
+  if (gtk_window_is_maximized(GTK_WINDOW(widget))) {
+    return FALSE;
   }
+  GdkEventConfigure* configure = (GdkEventConfigure*)event;
+  if (configure->width > 0 && configure->height > 0) {
+    g_last_width = configure->width;
+    g_last_height = configure->height;
+  }
+  return FALSE;
+}
+
+static void save_window_state(GtkWindow* window) {
   g_autofree gchar* dir = g_build_filename(g_get_user_config_dir(), "talos", NULL);
   g_mkdir_with_parents(dir, 0700);
   g_autofree gchar* path = window_state_path();
   g_autoptr(GKeyFile) key_file = g_key_file_new();
-  g_key_file_set_integer(key_file, "window", "width", width);
-  g_key_file_set_integer(key_file, "window", "height", height);
+  g_key_file_set_integer(key_file, "window", "width", g_last_width);
+  g_key_file_set_integer(key_file, "window", "height", g_last_height);
+  g_key_file_set_boolean(key_file, "window", "maximized",
+                        gtk_window_is_maximized(window));
   // Best effort: a read-only config dir must not break shutdown.
   g_key_file_save_to_file(key_file, path, NULL);
 }
 
 static void window_destroy_cb(GtkWidget* widget, gpointer data) {
-  save_window_size(GTK_WINDOW(widget));
+  save_window_state(GTK_WINDOW(widget));
 }
 
 // Implements GApplication::activate.
@@ -104,11 +110,13 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "Talos");
   }
 
-  int window_width = 1280;
-  int window_height = 720;
-  load_window_size(&window_width, &window_height);
-  gtk_window_set_default_size(window, window_width, window_height);
+  gboolean start_maximized = load_window_state();
+  gtk_window_set_default_size(window, g_last_width, g_last_height);
   g_signal_connect(window, "destroy", G_CALLBACK(window_destroy_cb), nullptr);
+  g_signal_connect(window, "configure-event", G_CALLBACK(window_configure_cb), nullptr);
+  if (start_maximized) {
+    gtk_window_maximize(window);
+  }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
