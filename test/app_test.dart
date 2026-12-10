@@ -990,6 +990,13 @@ not-a-url
     expect(bad.amoledTheme, isFalse);
     expect(bad.autoBackup, isFalse);
 
+    final tray = TalosSettings.fromJson({'minimizeToTray': true});
+    expect(tray.minimizeToTray, isTrue);
+    expect(
+      TalosSettings.fromJson({'minimizeToTray': 'yes'}).minimizeToTray,
+      isFalse,
+    );
+
     final english = parsed.copyWith(localeOverride: 'en');
     expect(english.locale, const Locale('en'));
     expect(TalosSettings.fromJson(english.toJson()).locale, const Locale('en'));

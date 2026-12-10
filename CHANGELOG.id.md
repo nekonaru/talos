@@ -5,6 +5,25 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.87.0
+
+Integrasi desktop: tray opt-in dengan minimalkan ke tray, impor URL drag-and-drop, dan entri desktop Linux.
+
+### Fitur baru
+
+- **Minimalkan ke tray (opt-in, default mati).** Di desktop, menutup jendela dapat menyembunyikan Talos ke ikon tray alih-alih keluar, jadi unduhan tetap berjalan. Klik ikon tray untuk memunculkan lagi jendelanya. Menu tray membuka aplikasi, menjeda atau melanjutkan antrean, dan keluar sungguhan.
+- **Drag and drop.** Jatuhkan file teks berisi tautan (atau tautan) ke jendela desktop dan Talos mengantrekan URL yang ditemukan dengan pengaturan globalmu, seperti impor massal.
+- **Entri desktop Linux.** Pohon source kini menyertakan `packaging/talos.desktop` untuk instalasi manual dari tarball.
+
+### Peningkatan
+
+- **171 test lulus**, analyzer bersih, dan nol em/en dash.
+- **Status jujur.** Perilaku tray bergantung pada lingkungan desktop (beberapa setup Linux tidak punya tray sama sekali, dalam hal itu Talos menutup seperti biasa). Tray dan drag-and-drop dikompilasi oleh CI di semua platform desktop tetapi masih perlu pemeriksaan sesi desktop nyata.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.87.0-windows-x64.zip`. Linux: `Talos-v0.87.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.86.0
 
 Integrasi Android lanjutan: widget antrean home screen dan picture-in-picture untuk player.

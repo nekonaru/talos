@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.87.0
+
+Desktop integration: an opt-in tray with minimize-to-tray, drag-and-drop URL import, and a Linux desktop entry.
+
+### New features
+
+- **Minimize to tray (opt-in, off by default).** On desktop, closing the window can hide Talos to a tray icon instead of quitting, so downloads keep running. Click the tray icon to bring the window back. The tray menu opens the app, pauses or resumes the queue, and quits for real.
+- **Drag and drop.** Drop a text file with links (or a link) onto the desktop window and Talos queues the discovered URLs with your global settings, like bulk import.
+- **Linux desktop entry.** The source tree now ships `packaging/talos.desktop` for manual installs from the tarball.
+
+### Improvements
+
+- **171 tests passing**, analyzer clean and zero em/en dashes.
+- **Honest status.** Tray behavior depends on the desktop environment (some Linux setups have no tray at all, in which case Talos simply closes normally). Tray and drag-and-drop are compiled by CI on all desktop platforms but still need a real desktop session check.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.87.0-windows-x64.zip`. Linux: `Talos-v0.87.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.86.0
 
 Advanced Android integration: a home-screen queue widget and picture-in-picture for the player.

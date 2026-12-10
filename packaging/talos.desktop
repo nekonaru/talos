@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Talos
+GenericName=Video and Audio Downloader
+Comment=Download videos and audio with yt-dlp
+Exec=talos %u
+Icon=talos
+Terminal=false
+Categories=Network;FileTransfer;
+MimeType=x-scheme-handler/talos;
+StartupWMClass=talos

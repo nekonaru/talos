@@ -11,6 +11,7 @@ import 'core/app_events.dart';
 import 'core/backup.dart';
 import 'core/background_service.dart';
 import 'core/crash_log.dart';
+import 'core/desktop_tray.dart';
 import 'core/download_manager.dart';
 import 'core/secure_file.dart';
 import 'core/storage_bridge.dart';
@@ -43,6 +44,8 @@ Future<void> main() async {
   });
   unawaited(_maybeAutoUpdateEngine(manager));
   unawaited(_maybeAutoBackup(manager));
+  // Tray only when the user opted in; the service itself is desktop-only.
+  unawaited(talosDesktopTray.init(manager));
   // Permissions are requested by the app after the first frame settles.
   runApp(TalosApp(manager: manager));
 }

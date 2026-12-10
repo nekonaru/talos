@@ -187,6 +187,10 @@
   "widgetQueued": "{count} queued",
   "@widgetQueued": { "placeholders": { "count": { "type": "int" } } },
   "widgetIdle": "No active downloads",
+  "minimizeToTray": "Minimize to tray",
+  "minimizeToTrayHint": "Closing the window hides Talos to the tray icon instead of quitting. Downloads keep running.",
+  "trayOpen": "Open Talos",
+  "trayQuit": "Quit",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {
