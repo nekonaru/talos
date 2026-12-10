@@ -173,13 +173,25 @@ class TalosEngineBridge(private val application: Application) {
                     }
                     result.success(true)
                 }
+                "cancel_custom" -> {
+                    controlPool.execute {
+                        try {
+                            ensureStarted()
+                            Python.getInstance().getModule("talos_engine").callAttr("cancel_custom")
+                        } catch (_: Exception) {
+                            // No custom command is running.
+                        }
+                    }
+                    result.success(true)
+                }
                 "custom" -> {
                     val template = call.argument<String>("template") ?: ""
                     val url = call.argument<String>("url") ?: ""
+                    val workingDir = call.argument<String>("workingDir")
                     workerPool.execute {
                         val output = try {
                             ensureStarted()
-                            Python.getInstance().getModule("talos_engine").callAttr("custom", template, url)?.toString() ?: ""
+                            Python.getInstance().getModule("talos_engine").callAttr("custom", template, url, workingDir)?.toString() ?: ""
                         } catch (e: Exception) {
                             "Command failed: ${e.message}"
                         }

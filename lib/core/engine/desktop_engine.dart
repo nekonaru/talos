@@ -50,6 +50,10 @@ Future<void> killProcessTree(Process process) async {
 class DesktopEngine implements TalosEngine {
   static const _managedName = 'yt-dlp';
 
+  /// The custom command currently running, so an explicit cancel can stop it
+  /// even before the UI cancels its stream.
+  Process? _customProcess;
+
   /// Pick the right yt-dlp release asset. Standalone builds are preferred so
   /// the app does not depend on a system Python installation. The generic
   /// asset is only a last resort for platforms without a standalone build.
@@ -470,6 +474,7 @@ class DesktopEngine implements TalosEngine {
       return;
     }
     final process = await Process.start(binary, args, workingDirectory: workingDir);
+    _customProcess = process;
     var killed = false;
     void killProcess() {
       if (killed) return;
@@ -489,6 +494,7 @@ class DesktopEngine implements TalosEngine {
       onError: controller.addError,
       onDone: () async {
         final code = await process.exitCode;
+        if (identical(_customProcess, process)) _customProcess = null;
         if (code != 0 && !controller.isClosed) {
           controller.add('Command exited with code $code');
         }
@@ -500,6 +506,13 @@ class DesktopEngine implements TalosEngine {
       unawaited(subscription.cancel());
     };
     yield* controller.stream;
+  }
+
+  @override
+  Future<void> cancelCustomCommand() async {
+    final process = _customProcess;
+    _customProcess = null;
+    if (process != null) await killProcessTree(process);
   }
 }
 

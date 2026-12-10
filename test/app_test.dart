@@ -165,6 +165,9 @@ class FakeEngine implements TalosEngine {
   }) async* {
     yield 'ok';
   }
+
+  @override
+  Future<void> cancelCustomCommand() async {}
 }
 
 class FakePathProvider extends PathProviderPlatform {

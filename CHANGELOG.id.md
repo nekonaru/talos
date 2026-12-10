@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.77.0
+
+Command kustom kini bisa dibatalkan di Android dan memakai folder kerja yang dikonfigurasi.
+
+### Peningkatan
+
+- **Batalkan command kustom.** Tombol Cancel menghentikan command yang berjalan di Android, bukan hanya menyembunyikan outputnya, dan engine meminta yt-dlp berhenti pada baris berikutnya.
+- **Folder kerja.** Folder yang dikonfigurasi dipakai sebagai working directory di Android juga, jadi path output relatif mendarat di tempat yang diharapkan.
+- **148 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.77.0-windows-x64.zip`. Linux: `Talos-v0.77.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.76.0
 
 Perburuan regresi atas enam rilis terakhir, dengan edge case yang ditemukan sudah diperbaiki, plus resume playback.
