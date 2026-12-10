@@ -1148,6 +1148,36 @@ void main() {
     await newer.delete();
   });
 
+  test('a leftover .part file does not rename a resumed download', () async {
+    final engine = FakeEngine();
+    final manager = await DownloadManager.create(engine: engine);
+    final dir = Directory.systemTemp.createTempSync('talos_part_test');
+    addTearDown(() {
+      try {
+        dir.deleteSync(recursive: true);
+      } catch (_) {}
+    });
+    // What a killed download leaves behind: it belongs to the download we
+    // are resuming, so it must not count as a name collision.
+    await File('${dir.path}${Platform.pathSeparator}Clip.f137.mp4.part').writeAsString('x');
+    await manager.enqueue(
+      DownloadRequest(
+        url: 'https://example.invalid/clip',
+        videoMode: true,
+        outputDir: dir.path,
+        // The unique template is only resolved for single-item downloads.
+        includePlaylist: false,
+      ),
+      title: 'Clip',
+      kind: HistoryKind.video,
+    );
+    for (var i = 0; i < 200 && engine.lastRequest == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(engine.lastRequest?.outputFilename, startsWith('Clip.'));
+    await manager.resetAll();
+  });
+
   test('queue import can replace pending items', () async {
     final manager = await DownloadManager.create(engine: FakeEngine());
     await manager.settings.mutate((s) => s.copyWith(queuePaused: true));

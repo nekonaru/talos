@@ -27,7 +27,10 @@ _cancel_requested = set()
 _tasks_lock = threading.Lock()
 
 _DEST_RE = re.compile(r'^\[download\]\s+Destination:\s*(.+)$', re.IGNORECASE)
-_F_PART = re.compile(r'^(.*?)\.f(?:[^.]+)\.([A-Za-z0-9]+)$')
+# A yt-dlp stream part is ".f<format id>.<ext>", where the id practically
+# always contains a digit. Requiring one keeps ordinary names such as
+# "Track.final.mp4" from being treated as a mergeable part and deleted.
+_F_PART = re.compile(r'^(.*?)\.f(?:[A-Za-z0-9_-]*\d[A-Za-z0-9_-]*)\.([A-Za-z0-9]+)$')
 
 
 def init(task_id):
@@ -422,9 +425,22 @@ def _safe_merge(parts, on_line, is_cancelled=None, task_id=None):
                 except OSError:
                     pass
                 raise DownloadCancelled()
-            if not ReturnCode.isSuccess(session.getReturnCode()):
+            return_code = session.getReturnCode()
+            try:
+                was_cancelled = ReturnCode.isCancel(return_code)
+            except Exception:
+                was_cancelled = False
+            if was_cancelled:
+                # cancel_merge stopped FFmpeg before the Python cancel flag
+                # arrived; treat it as a cancel, not as a merge error.
+                raise DownloadCancelled()
+            if not ReturnCode.isSuccess(return_code):
                 message = session.getAllLogsAsString() or 'unknown FFmpeg error'
                 on_line('[Merger] Merge failed (exit / logs below):\n%s' % message)
+                try:
+                    os.remove(out_path)
+                except OSError:
+                    pass
                 return None, 'Merge failed for %s: %s' % (base, message)
         finally:
             if state is not None:
@@ -436,6 +452,10 @@ def _safe_merge(parts, on_line, is_cancelled=None, task_id=None):
         raise
     except Exception:
         on_line('[Merger] Merge failed (exception below):\n%s' % traceback.format_exc(limit=3))
+        try:
+            os.remove(out_path)
+        except OSError:
+            pass
         return None, 'Merge failed for %s' % base
 
     if is_cancelled and is_cancelled():
@@ -498,7 +518,9 @@ def run(task_id, argv_json, merge=False):
 
     try:
         # Bounded wait: a stuck command must not hang the queue forever.
-        _run(argv, on_line, is_cancelled, on_destination if merge else None, lock_timeout=600)
+        # Destinations are recorded for every download, not only merges: a
+        # cancelled audio download must be able to clean its file too.
+        _run(argv, on_line, is_cancelled, on_destination, lock_timeout=600)
     except DownloadCancelled:
         # No history row is written for a cancelled task, so its files would
         # be orphaned in private storage.
@@ -508,12 +530,14 @@ def run(task_id, argv_json, merge=False):
         if exc.code in (0, None):
             pass
         else:
+            drop_files(state.get('files'))
             return json.dumps({'status': 'error', 'message': 'yt-dlp exited with code %s' % exc.code})
     except RuntimeError as exc:
         # For example "engine busy": a clean message beats a traceback.
         drop_files(state.get('files'))
         return json.dumps({'status': 'error', 'message': str(exc)})
     except Exception:
+        drop_files(state.get('files'))
         return json.dumps({'status': 'error', 'message': traceback.format_exc(limit=3)})
 
     parts = state.get('files') or []

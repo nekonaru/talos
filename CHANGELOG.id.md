@@ -5,6 +5,29 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.78.0
+
+Perbaikan keamanan data dari audit keempat: file yang tersimpan tidak lagi hilang saat sebagian gagal, unduhan yang dibatalkan membersihkan diri, dan unduhan yang dilanjutkan mempertahankan file parsialnya.
+
+### Peningkatan
+
+- **Resume benar-benar melanjutkan.** File `.part` yang tersisa tidak lagi dianggap tabrakan nama, jadi unduhan hasil restore atau retry melanjutkan alih-alih mulai dari nol.
+- **Cleanup lebih aman.** File lokal asli dihapus hanya setelah semua output tersimpan, jadi kegagalan berikutnya tidak bisa menghancurkan satu-satunya salinan.
+- **Impor antrean.** Penggantian antrean tetap disimpan meski daftar yang diimpor kosong.
+
+### Perbaikan bug
+
+- **Audio yang dibatalkan.** Unduhan audio yang dibatalkan kini menghapus file sisanya.
+- **Merge gagal.** Merge yang gagal menghapus output parsial dan file sumbernya.
+- **Cancel merge.** Merge yang dihentikan lewat cancel dari notifikasi dianggap cancel, bukan error, dan tidak lagi membuang merge sukses sebelumnya.
+- **Pengelompokan merge.** Nama file biasa seperti `Track.final.mp4` tidak lagi disangka bagian stream lalu dihapus.
+- **Cancel saat post-processing.** Tidak ada lagi baris history yang ditulis setelah cancel.
+- **149 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.78.0-windows-x64.zip`. Linux: `Talos-v0.78.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.77.0
 
 Command kustom kini bisa dibatalkan di Android dan memakai folder kerja yang dikonfigurasi.

@@ -867,6 +867,20 @@ class DownloadManager extends ChangeNotifier {
       final savedPaths = <String>[];
       final copiedPaths = <String>[];
       final sizes = <int?>[];
+      // Local originals are deleted only after every output was saved. Deleting
+      // each one right after its copy would make the public copy the only
+      // remaining one, so a later failure could destroy the file entirely.
+      final localPathsToDelete = <String>[];
+      Future<void> deleteLocalOriginals() async {
+        for (final path in localPathsToDelete) {
+          try {
+            await File(path).delete();
+          } catch (_) {
+            // Best effort; the file stays behind in the app sandbox.
+          }
+        }
+        localPathsToDelete.clear();
+      }
 
       // Intermediate streams (the raw video/audio parts) are deleted once the
       // engine merges them, but their Destination lines were already recorded.
@@ -903,6 +917,7 @@ class DownloadManager extends ChangeNotifier {
             for (final copied in copiedPaths) {
               await TalosStorageBridge.deleteDownloadedFile(copied);
             }
+            await deleteLocalOriginals();
             await _cancelAfterOutcome(task);
             return;
           }
@@ -925,9 +940,9 @@ class DownloadManager extends ChangeNotifier {
             return;
           }
           if (saved == null) {
-            // Earlier outputs were already copied and their local originals
-            // deleted: remove the public copies too, or they are orphaned
-            // files the app no longer knows about.
+            // Remove the public copies so nothing is orphaned, but keep the
+            // local originals: they are the only remaining copies and a retry
+            // can use them.
             for (final copied in copiedPaths) {
               await TalosStorageBridge.deleteDownloadedFile(copied);
             }
@@ -939,11 +954,7 @@ class DownloadManager extends ChangeNotifier {
             return;
           }
           if (saved != localPath) {
-            try {
-              await File(localPath).delete();
-            } catch (_) {
-              // Best effort; the file stays behind in the app sandbox.
-            }
+            localPathsToDelete.add(localPath);
             workingPath = saved;
             copiedPaths.add(saved);
             sizes.add(localSize);
@@ -960,6 +971,8 @@ class DownloadManager extends ChangeNotifier {
         for (final copied in copiedPaths) {
           await TalosStorageBridge.deleteDownloadedFile(copied);
         }
+        // A cancelled task writes no history row: its local files go too.
+        await deleteLocalOriginals();
         await _cancelAfterOutcome(task);
         return;
       }
@@ -973,11 +986,14 @@ class DownloadManager extends ChangeNotifier {
         await _maybeStopForeground();
         return;
       }
+      // Every output is safely saved: the local originals can go now.
+      await deleteLocalOriginals();
       if (!_settings.value.privateMode) {
         for (var i = 0; i < savedPaths.length; i++) {
-          // A reset can run between two awaited writes: stop adding rows so
-          // "Reset all data" cannot be repopulated.
-          if (generation != _resetGeneration) return;
+          // A reset or a cancel can run between two awaited writes: stop
+          // adding rows so "Reset all data" cannot be repopulated and a
+          // cancelled task writes nothing more.
+          if (generation != _resetGeneration || task.cancelRequested) return;
           await _history.add(HistoryEntry(
             id: savedPaths.length == 1 ? task.id : '${task.id}-$i',
             title: task.title,
@@ -990,7 +1006,7 @@ class DownloadManager extends ChangeNotifier {
           ));
         }
       }
-      if (generation != _resetGeneration) return;
+      if (generation != _resetGeneration || task.cancelRequested) return;
       if (!_settings.value.privateMode && savedPaths.length == 1) {
         final path = savedPaths.first;
         try {
@@ -1053,10 +1069,13 @@ class DownloadManager extends ChangeNotifier {
   /// this, an imported queue would only exist on disk and be overwritten by
   /// the next persist of the running manager.
   Future<int> importQueue(Iterable<QueuedDownload> items, {bool replace = false}) async {
+    var changed = false;
     if (replace) {
       // The import dialog promises to replace the pending queue. A running
       // task is never touched.
+      final before = _tasks.length;
       _tasks.removeWhere((task) => task.status == TaskStatus.queued);
+      changed = _tasks.length != before;
     }
     var added = 0;
     for (final item in items) {
@@ -1073,10 +1092,12 @@ class DownloadManager extends ChangeNotifier {
         ..status = TaskStatus.queued);
       added++;
     }
-    if (added == 0) return 0;
+    // A replace that removed items must still be persisted even when the
+    // imported list was empty.
+    if (added == 0 && !changed) return 0;
     notifyListeners();
     await _persistQueue();
-    kickQueue();
+    if (added > 0) kickQueue();
     return added;
   }
 
@@ -1175,17 +1196,19 @@ class DownloadManager extends ChangeNotifier {
 
   /// Find a base name that no file uses: "Title", "Title(1)", "Title(2)",
   /// "Title(3)" and so on. Any file with a matching prefix counts, whatever
-  /// the extension.
+  /// the extension, except partial files: a leftover `.part` belongs to the
+  /// download we are resuming, and renaming it would restart from zero.
   static Future<String> _uniqueOutputTemplate(Directory dir, String base) async {
     if (!await dir.exists()) return base;
+    const partialSuffixes = ['.part', '.ytdl', '.download', '.temp'];
     final taken = <String>{};
     await for (final entity in dir.list(followLinks: false)) {
       if (entity is! File) continue;
-      taken.add(
-        entity.uri.pathSegments.isNotEmpty
-            ? entity.uri.pathSegments.last
-            : entity.path.split(Platform.pathSeparator).last,
-      );
+      final name = entity.uri.pathSegments.isNotEmpty
+          ? entity.uri.pathSegments.last
+          : entity.path.split(Platform.pathSeparator).last;
+      if (partialSuffixes.any(name.endsWith)) continue;
+      taken.add(name);
     }
     bool used(String candidate) => taken.any((name) => name.startsWith('$candidate.'));
     if (!used(base)) return base;
