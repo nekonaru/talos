@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -49,16 +51,18 @@ class _InsightsScreenState extends State<InsightsScreen> {
     return folders;
   }
 
-  Future<void> _removeDuplicates(BuildContext context, List<HistoryEntry> entries) async {
+  Future<void> _removeDuplicates(
+    BuildContext context,
+    List<HistoryEntry> entries,
+  ) async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
     var keepNewest = true;
     var duplicates = duplicateHistoryEntries(entries, keepNewest: keepNewest);
     if (duplicates.isEmpty) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l.noDuplicates)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.noDuplicates)));
       }
       return;
     }
@@ -77,7 +81,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 onChanged: (value) {
                   setState(() {
                     keepNewest = value;
-                    duplicates = duplicateHistoryEntries(entries, keepNewest: keepNewest);
+                    duplicates = duplicateHistoryEntries(
+                      entries,
+                      keepNewest: keepNewest,
+                    );
                   });
                 },
               ),
@@ -146,6 +153,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 Text(l.insightsHint, style: theme.textTheme.bodyMedium),
                 const SizedBox(height: 12),
                 _SummaryCard(stats: stats),
+                if (stats.downloadStreakDays > 1) ...[
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Chip(
+                      avatar: Icon(
+                        Icons.local_fire_department_outlined,
+                        size: 18,
+                        color: theme.colorScheme.primary,
+                      ),
+                      label: Text(l.downloadStreak(stats.downloadStreakDays)),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 SectionLabel(l.activity),
                 Card(
@@ -189,12 +210,22 @@ class _InsightsScreenState extends State<InsightsScreen> {
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.star_rounded, size: 18, color: theme.colorScheme.primary),
+                                Icon(
+                                  Icons.star_rounded,
+                                  size: 18,
+                                  color: theme.colorScheme.primary,
+                                ),
                                 const SizedBox(width: 8),
-                                Text(l.favorite, style: theme.textTheme.bodyMedium),
+                                Text(
+                                  l.favorite,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
                               ],
                             ),
-                            Text('${stats.favoriteCount}', style: theme.textTheme.titleMedium),
+                            Text(
+                              '${stats.favoriteCount}',
+                              style: theme.textTheme.titleMedium,
+                            ),
                           ],
                         ),
                       ],
@@ -208,10 +239,17 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                     child: Column(
                       children: [
-                        for (final folder in _buildFolders(entries, revision).take(6)) ...[
+                        for (final folder in _buildFolders(
+                          entries,
+                          revision,
+                        ).take(6)) ...[
                           Row(
                             children: [
-                              Icon(Icons.folder_outlined, size: 18, color: theme.colorScheme.primary),
+                              Icon(
+                                Icons.folder_outlined,
+                                size: 18,
+                                color: theme.colorScheme.primary,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -241,11 +279,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       for (final entry in stats.largest)
                         ListTile(
                           leading: Icon(
-                            entry.kind == HistoryKind.audio ? Icons.music_note_outlined : Icons.movie_outlined,
+                            entry.kind == HistoryKind.audio
+                                ? Icons.music_note_outlined
+                                : Icons.movie_outlined,
                             color: theme.colorScheme.primary,
                           ),
-                          title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(formatBytes(entry.sizeBytes), style: theme.textTheme.bodySmall),
+                          title: Text(
+                            entry.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            formatBytes(entry.sizeBytes),
+                            style: theme.textTheme.bodySmall,
+                          ),
                         ),
                     ],
                   ),
@@ -253,11 +300,28 @@ class _InsightsScreenState extends State<InsightsScreen> {
                 const SizedBox(height: 20),
                 SectionLabel(l.cleanup),
                 Card(
-                  child: ListTile(
-                    leading: Icon(Icons.cleaning_services_outlined, color: theme.colorScheme.error),
-                    title: Text(l.cleanupOlderThan(30)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _confirmCleanup(context, entries, 30),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Icon(
+                          Icons.cleaning_services_outlined,
+                          color: theme.colorScheme.error,
+                        ),
+                        title: Text(l.cleanupOlderThan(30)),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _confirmCleanup(context, entries, 30),
+                      ),
+                      ListTile(
+                        leading: Icon(
+                          Icons.folder_off_outlined,
+                          color: theme.colorScheme.primary,
+                        ),
+                        title: Text(l.checkMissingFiles),
+                        subtitle: Text(l.checkMissingFilesHint),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _checkMissingFiles(context, entries),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -265,15 +329,90 @@ class _InsightsScreenState extends State<InsightsScreen> {
     );
   }
 
-  Future<void> _confirmCleanup(BuildContext context, List<HistoryEntry> entries, int days) async {
+  /// Integrity check: find history rows whose local file is gone from
+  /// disk, then offer to drop just those rows. Files are never touched;
+  /// they are already missing.
+  Future<void> _checkMissingFiles(
+    BuildContext context,
+    List<HistoryEntry> entries,
+  ) async {
+    final l = AppLocalizations.of(context)!;
+    final manager = TalosScope.of(context);
+    final missing = missingFileEntries(
+      entries,
+      (entry) => File(entry.filePath).existsSync(),
+    );
+    if (missing.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.noMissingFiles)));
+      }
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.missingFilesFound(missing.length)),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 280,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final entry in missing)
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.error_outline),
+                  title: Text(
+                    entry.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    entry.filePath,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.removeMissingRows),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    await manager.history.removeMany(missing.map((e) => e.id));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l.missingRowsRemoved(missing.length))),
+    );
+  }
+
+  Future<void> _confirmCleanup(
+    BuildContext context,
+    List<HistoryEntry> entries,
+    int days,
+  ) async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
     final now = DateTime.now().millisecondsSinceEpoch;
     final cutoff = now - Duration(days: days).inMilliseconds;
-    final old = entries.where((e) => e.dateMs > 0 && e.dateMs < cutoff).toList();
+    final old = entries
+        .where((e) => e.dateMs > 0 && e.dateMs < cutoff)
+        .toList();
     if (old.isEmpty) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.cleanupNone)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l.cleanupNone)));
       }
       return;
     }
@@ -283,8 +422,14 @@ class _InsightsScreenState extends State<InsightsScreen> {
         title: Text(l.cleanup),
         content: Text(l.cleanupConfirm(old.length)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: Text(l.cancel)),
-          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: Text(l.delete)),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.delete),
+          ),
         ],
       ),
     );
@@ -324,11 +469,23 @@ class _SummaryCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Row(
           children: [
-            Expanded(child: _Stat(value: '${stats.totalCount}', label: l.totalDownloads)),
+            Expanded(
+              child: _Stat(
+                value: '${stats.totalCount}',
+                label: l.totalDownloads,
+              ),
+            ),
             _Divider(theme: theme),
-            Expanded(child: _Stat(value: formatBytes(stats.totalBytes), label: l.totalSize)),
+            Expanded(
+              child: _Stat(
+                value: formatBytes(stats.totalBytes),
+                label: l.totalSize,
+              ),
+            ),
             _Divider(theme: theme),
-            Expanded(child: _Stat(value: '${stats.monthCount}', label: l.thisMonth)),
+            Expanded(
+              child: _Stat(value: '${stats.monthCount}', label: l.thisMonth),
+            ),
           ],
         ),
       ),
@@ -342,11 +499,8 @@ class _Divider extends StatelessWidget {
   final ThemeData theme;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 1,
-        height: 40,
-        color: theme.dividerColor,
-      );
+  Widget build(BuildContext context) =>
+      Container(width: 1, height: 40, color: theme.dividerColor);
 }
 
 class _Stat extends StatelessWidget {
@@ -361,9 +515,17 @@ class _Stat extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(value, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+        Text(
+          value,
+          style: theme.textTheme.titleMedium,
+          textAlign: TextAlign.center,
+        ),
         const SizedBox(height: 4),
-        Text(label, style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
+        Text(
+          label,
+          style: theme.textTheme.bodySmall,
+          textAlign: TextAlign.center,
+        ),
       ],
     );
   }
@@ -380,7 +542,10 @@ class _ActivityBars extends StatelessWidget {
     final max = days.isEmpty ? 1 : days.reduce((a, b) => a > b ? a : b);
     final now = DateTime.now();
     final locale = AppLocalizations.of(context)!.localeName;
-    final weekday = _weekdayFormats.putIfAbsent(locale, () => DateFormat.E(locale));
+    final weekday = _weekdayFormats.putIfAbsent(
+      locale,
+      () => DateFormat.E(locale),
+    );
     final labels = List<String>.generate(7, (i) {
       final date = now.subtract(Duration(days: 6 - i));
       return weekday.format(date);
@@ -406,10 +571,14 @@ class _ActivityBars extends StatelessWidget {
                       height: 80,
                       alignment: Alignment.bottomCenter,
                       child: AnimatedContainer(
-                        duration: motionEnabled(context) ? TalosMotion.standard : Duration.zero,
+                        duration: motionEnabled(context)
+                            ? TalosMotion.standard
+                            : Duration.zero,
                         curve: TalosMotion.standardCurve,
                         width: double.infinity,
-                        height: days[i] == 0 ? 4 : (24 + 56 * (days[i] / max)).toDouble(),
+                        height: days[i] == 0
+                            ? 4
+                            : (24 + 56 * (days[i] / max)).toDouble(),
                         decoration: BoxDecoration(
                           color: days[i] == 0
                               ? theme.colorScheme.surfaceContainerHighest
@@ -419,7 +588,11 @@ class _ActivityBars extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(labels[i], style: theme.textTheme.bodySmall, textAlign: TextAlign.center),
+                    Text(
+                      labels[i],
+                      style: theme.textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                 ),
               ),

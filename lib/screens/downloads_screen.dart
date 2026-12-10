@@ -13,6 +13,7 @@ import '../core/engine/models.dart';
 import '../core/file_actions.dart';
 import '../core/format.dart';
 import '../core/history_store.dart';
+import '../core/insights.dart';
 import '../core/motion.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
@@ -63,6 +64,8 @@ class _DownloadsScreenState extends State<DownloadsScreen>
   String? _finishedCacheKey;
   List<HistoryEntry>? _finishedCache;
   String _kindFilter = 'all';
+  int _periodDays = 0;
+  String _collectionFilter = '';
   final Set<String> _selectedIds = <String>{};
   final Set<String> _animatedTaskIds = <String>{};
   bool _selectionMode = false;
@@ -724,23 +727,20 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     List<HistoryEntry> history,
     String cacheKey,
   ) {
-    final favoritesOnly = _showFavorites
-        ? history.where((e) => e.favorite).toList()
-        : history.toList();
-    final sorted = sortedHistory(favoritesOnly, _finishedSort);
-    final typeFiltered = _kindFilter == 'all'
-        ? sorted
-        : sorted.where((e) => e.kind.name == _kindFilter).toList();
-    final result = _query.isEmpty
-        ? typeFiltered
-        : typeFiltered
-              .where(
-                (e) =>
-                    e.title.toLowerCase().contains(_query) ||
-                    e.url.toLowerCase().contains(_query) ||
-                    (e.uploader ?? '').toLowerCase().contains(_query),
-              )
-              .toList();
+    final filtered = filterHistoryEntries(
+      history,
+      query: _query,
+      kind: _kindFilter == 'all'
+          ? null
+          : HistoryKind.values.firstWhere(
+              (k) => k.name == _kindFilter,
+              orElse: () => HistoryKind.video,
+            ),
+      favoritesOnly: _showFavorites,
+      collection: _collectionFilter,
+      addedWithinDays: _periodDays == 0 ? null : _periodDays,
+    );
+    final result = sortedHistory(filtered, _finishedSort);
     _finishedCacheKey = cacheKey;
     _finishedCache = result;
     return result;
@@ -769,7 +769,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     // history rows each time is wasted work, so cache by store revision and
     // the active filter values.
     final cacheKey =
-        '${manager.history.revision}|$_query|$_finishedSort|$_kindFilter|$_showFavorites';
+        '${manager.history.revision}|$_query|$_finishedSort|$_kindFilter|$_showFavorites|$_periodDays|$_collectionFilter';
     final finished = _finishedCacheKey == cacheKey && _finishedCache != null
         ? _finishedCache!
         : _buildFinished(history, cacheKey);
@@ -1043,9 +1043,89 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                         ),
                       ],
                     ),
+                    PopupMenuButton<int>(
+                      tooltip: l.filterByPeriod,
+                      icon: Icon(
+                        Icons.calendar_month_outlined,
+                        color: _periodDays == 0
+                            ? null
+                            : Theme.of(context).colorScheme.primary,
+                      ),
+                      onSelected: (value) {
+                        setState(() {
+                          _periodDays = value;
+                          _selectionMode = false;
+                          _selectedIds.clear();
+                        });
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem(value: 0, child: Text(l.filterAll)),
+                        PopupMenuItem(value: 7, child: Text(l.filterLast7Days)),
+                        PopupMenuItem(
+                          value: 30,
+                          child: Text(l.filterLast30Days),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      tooltip: manager.settings.value.finishedGridView
+                          ? l.listView
+                          : l.gridView,
+                      icon: Icon(
+                        manager.settings.value.finishedGridView
+                            ? Icons.view_list_rounded
+                            : Icons.grid_view_rounded,
+                      ),
+                      onPressed: () => unawaited(
+                        manager.settings.mutate(
+                          (s) => s.copyWith(
+                            finishedGridView:
+                                !manager.settings.value.finishedGridView,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
+              if (collectionsOf(history).length > 1)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        FilterChip(
+                          label: Text(l.filterAll),
+                          selected: _collectionFilter.isEmpty,
+                          showCheckmark: false,
+                          onSelected: (_) {
+                            setState(() {
+                              _collectionFilter = '';
+                              _selectionMode = false;
+                              _selectedIds.clear();
+                            });
+                          },
+                        ),
+                        for (final name in collectionsOf(history)) ...[
+                          const SizedBox(width: 8),
+                          FilterChip(
+                            label: Text(name),
+                            selected: _collectionFilter == name,
+                            showCheckmark: false,
+                            onSelected: (_) {
+                              setState(() {
+                                _collectionFilter = name;
+                                _selectionMode = false;
+                                _selectedIds.clear();
+                              });
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
               const SizedBox(height: 4),
             ],
             Expanded(
@@ -1152,6 +1232,40 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                           ? l.noFavoritesYet
                           : l.searchFinishedHint,
                     )
+                  else if (manager.settings.value.finishedGridView)
+                    GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: MediaQuery.sizeOf(context).width >= 700
+                            ? 3
+                            : 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.78,
+                      ),
+                      itemCount: finished.length,
+                      itemBuilder: (context, index) {
+                        final entry = finished[index];
+                        return TalosStaggerItem(
+                          index: index,
+                          child: _HistoryGridCard(
+                            entry: entry,
+                            selectionMode: _selectionMode,
+                            selected: _selectedIds.contains(entry.id),
+                            onToggleSelection: () => _toggleSelection(entry.id),
+                            onLongPress: () => _enterSelection(entry.id),
+                            onOpen: () => _openEntry(context, entry, finished),
+                            onToggleFavorite: () => unawaited(
+                              manager.history.toggleFavorite(entry.id),
+                            ),
+                            onCollection: () =>
+                                unawaited(_editCollection(context, entry)),
+                            onRemove: () =>
+                                unawaited(_removeEntryWithUndo(context, entry)),
+                          ),
+                        );
+                      },
+                    )
                   else
                     ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
@@ -1216,6 +1330,8 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                               onRemove: () => unawaited(
                                 _removeEntryWithUndo(context, entry),
                               ),
+                              onCollection: () =>
+                                  unawaited(_editCollection(context, entry)),
                             ),
                           ),
                         );
@@ -1228,6 +1344,66 @@ class _DownloadsScreenState extends State<DownloadsScreen>
         ),
       ),
     );
+  }
+
+  /// Edits the collection of one finished entry. Existing collections are
+  /// offered as suggestion chips; clearing the field uncollects the entry.
+  Future<void> _editCollection(BuildContext context, HistoryEntry entry) async {
+    final l = AppLocalizations.of(context)!;
+    final manager = TalosScope.of(context);
+    final suggestions = collectionsOf(manager.history.entries);
+    final controller = TextEditingController(text: entry.collection);
+    var draft = entry.collection;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(l.editCollection),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: controller,
+                autofocus: true,
+                maxLength: 40,
+                decoration: InputDecoration(labelText: l.collectionName),
+                onChanged: (value) => draft = value,
+              ),
+              if (suggestions.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final name in suggestions)
+                      ActionChip(
+                        label: Text(name),
+                        onPressed: () {
+                          controller.text = name;
+                          setDialogState(() => draft = name);
+                        },
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l.save),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (saved != true || !mounted) return;
+    await manager.history.setCollection(entry.id, draft);
   }
 
   /// Probes the stored URL again and opens Configure with fresh media info,
@@ -1660,6 +1836,7 @@ class _HistoryCard extends StatelessWidget {
     required this.onSubtitles,
     required this.onDelete,
     required this.onRemove,
+    required this.onCollection,
   });
 
   final HistoryEntry entry;
@@ -1680,6 +1857,7 @@ class _HistoryCard extends StatelessWidget {
   final VoidCallback onSubtitles;
   final VoidCallback onDelete;
   final VoidCallback onRemove;
+  final VoidCallback onCollection;
 
   @override
   Widget build(BuildContext context) {
@@ -1713,6 +1891,7 @@ class _HistoryCard extends StatelessWidget {
                 [
                   formatDate(entry.dateMs),
                   formatBytes(entry.sizeBytes),
+                  entry.collection,
                 ].where((s) => s.isNotEmpty).join('  ·  '),
                 style: theme.textTheme.bodySmall,
               ),
@@ -1782,6 +1961,8 @@ class _HistoryCard extends StatelessWidget {
                             onDelete();
                           case 'remove':
                             onRemove();
+                          case 'collection':
+                            onCollection();
                         }
                       },
                       itemBuilder: (context) => [
@@ -1814,6 +1995,14 @@ class _HistoryCard extends StatelessWidget {
                         PopupMenuItem(
                           value: 'subtitles',
                           child: Text(l.subtitleFiles),
+                        ),
+                        PopupMenuItem(
+                          value: 'collection',
+                          child: Text(
+                            entry.collection.isEmpty
+                                ? l.setCollection
+                                : l.editCollection,
+                          ),
                         ),
                         const PopupMenuDivider(),
                         PopupMenuItem(value: 'remove', child: Text(l.remove)),
@@ -1856,6 +2045,177 @@ class _SelectionLeading extends StatelessWidget {
           child: selected
               ? Icon(Icons.check, size: 18, color: theme.colorScheme.onPrimary)
               : null,
+        ),
+      ),
+    );
+  }
+}
+
+/// Grid card for the Finished tab: large thumbnail on top (also the hero
+/// source for the player), then title, meta, and collection.
+class _HistoryGridCard extends StatelessWidget {
+  const _HistoryGridCard({
+    required this.entry,
+    required this.selectionMode,
+    required this.selected,
+    required this.onToggleSelection,
+    required this.onLongPress,
+    required this.onOpen,
+    required this.onToggleFavorite,
+    required this.onCollection,
+    required this.onRemove,
+  });
+
+  final HistoryEntry entry;
+  final bool selectionMode;
+  final bool selected;
+  final VoidCallback onToggleSelection;
+  final VoidCallback onLongPress;
+  final VoidCallback onOpen;
+  final VoidCallback onToggleFavorite;
+  final VoidCallback onCollection;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l = AppLocalizations.of(context)!;
+    final fallbackIcon = Icon(
+      entry.kind == HistoryKind.audio ? Icons.music_note : Icons.movie_outlined,
+      size: 40,
+      color: theme.colorScheme.primary,
+    );
+    final url = entry.thumbnailUrl;
+    Widget thumb;
+    if (url == null || url.isEmpty) {
+      thumb = Container(
+        color: theme.colorScheme.surfaceContainerHighest,
+        child: Center(child: fallbackIcon),
+      );
+    } else {
+      thumb = Image.network(
+        url,
+        fit: BoxFit.cover,
+        cacheWidth: 400,
+        filterQuality: FilterQuality.low,
+        // Decode grid thumbnails at display size, not source resolution.
+        errorBuilder: (_, _, _) => Container(
+          color: theme.colorScheme.surfaceContainerHighest,
+          child: Center(child: fallbackIcon),
+        ),
+      );
+    }
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: selectionMode ? onToggleSelection : onOpen,
+        onLongPress: onLongPress,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Hero(tag: historyHeroTag(entry.id), child: thumb),
+                  if (selectionMode)
+                    Positioned(
+                      top: 8,
+                      left: 8,
+                      child: _SelectionLeading(selected: selected),
+                    )
+                  else
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: IconButton(
+                        tooltip: entry.favorite
+                            ? l.favoriteRemove
+                            : l.favoriteAdd,
+                        icon: Icon(
+                          entry.favorite
+                              ? Icons.star_rounded
+                              : Icons.star_border_rounded,
+                          color: entry.favorite
+                              ? theme.colorScheme.primary
+                              : Colors.white,
+                        ),
+                        onPressed: onToggleFavorite,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      formatDate(entry.dateMs),
+                      formatBytes(entry.sizeBytes),
+                    ].where((s) => s.isNotEmpty).join('  ·  '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  if (entry.collection.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Chip(
+                      visualDensity: VisualDensity.compact,
+                      avatar: const Icon(Icons.folder_open_outlined, size: 16),
+                      label: Text(entry.collection),
+                    ),
+                  ],
+                  const SizedBox(height: 2),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      PopupMenuButton<String>(
+                        tooltip: l.moreActions,
+                        icon: const Icon(Icons.more_vert),
+                        onSelected: (value) {
+                          switch (value) {
+                            case 'favorite':
+                              onToggleFavorite();
+                            case 'collection':
+                              onCollection();
+                            case 'remove':
+                              onRemove();
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: 'favorite',
+                            child: Text(
+                              entry.favorite ? l.favoriteRemove : l.favoriteAdd,
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'collection',
+                            child: Text(
+                              entry.collection.isEmpty
+                                  ? l.setCollection
+                                  : l.editCollection,
+                            ),
+                          ),
+                          PopupMenuItem(value: 'remove', child: Text(l.remove)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
