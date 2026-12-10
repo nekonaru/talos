@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.74.0
+
+Final native engine polish: merges are tracked per download, probe output is fully isolated, and fragment progress can no longer race.
+
+### Improvements
+
+- **Per-task merge tracking.** Cancelling one download can no longer stop another task's FFmpeg merge, and the cancel targets the right session.
+- **Isolated probe output.** A probe no longer writes into a running download's log, even through yt-dlp's internal streams.
+- **Thread-safe log lines.** Fragment workers writing progress at the same time cannot lose or interleave lines.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.74.0-windows-x64.zip`. Linux: `Talos-v0.74.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.73.0
 
 A final cleanup pass: quick jump reaches every settings section, window placement survives a minimized close, and a newer queue file is never overwritten.

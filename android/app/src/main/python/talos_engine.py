@@ -81,31 +81,35 @@ class _LineWriter(io.TextIOBase):
         self._is_cancelled = is_cancelled
         self._on_destination = on_destination
         self._buf = ''
+        # yt-dlp fragment workers write from several threads.
+        self._lock = threading.Lock()
 
     def writable(self):
         return True
 
     def write(self, s):
-        self._buf += s
-        while True:
-            newline = self._buf.find('\n')
-            carriage = self._buf.find('\r')
-            if newline < 0 and carriage < 0:
-                break
-            if newline < 0 or (0 <= carriage < newline):
-                line, self._buf = self._buf.split('\r', 1)
-            else:
-                line, self._buf = self._buf.split('\n', 1)
-            self._emit(line)
-        if len(self._buf) > _MAX_LINE_BUFFER:
-            self._emit(self._buf)
-            self._buf = ''
+        with self._lock:
+            self._buf += s
+            while True:
+                newline = self._buf.find('\n')
+                carriage = self._buf.find('\r')
+                if newline < 0 and carriage < 0:
+                    break
+                if newline < 0 or (0 <= carriage < newline):
+                    line, self._buf = self._buf.split('\r', 1)
+                else:
+                    line, self._buf = self._buf.split('\n', 1)
+                self._emit(line)
+            if len(self._buf) > _MAX_LINE_BUFFER:
+                self._emit(self._buf)
+                self._buf = ''
         return len(s)
 
     def flush(self):
-        if self._buf:
-            self._emit(self._buf)
-            self._buf = ''
+        with self._lock:
+            if self._buf:
+                self._emit(self._buf)
+                self._buf = ''
 
     def _emit(self, line):
         line = line.rstrip('\r').rstrip('\n')
@@ -123,20 +127,32 @@ class _LineWriter(io.TextIOBase):
 _OUTPUT_LOCK = threading.Lock()
 
 # FFmpegKit runs synchronously on the Python thread, so a cancel flag cannot
-# interrupt it. Keep the active session id so the Kotlin bridge can cancel it,
-# and a flag for the window where executeWithArguments has not returned yet.
-_active_ffmpeg_session = None
-_merge_running = False
+# interrupt it. Keep per-task state so a cancel for one download can never kill
+# another task's merge, plus a running flag for the window where
+# executeWithArguments has not returned yet.
+_merge_lock = threading.Lock()
+_merge_states = {}  # task_id -> {'running': bool, 'session': object}
 
 
-def cancel_merge():
-    global _active_ffmpeg_session
-    session = _active_ffmpeg_session
+def cancel_merge(task_id=None):
+    with _merge_lock:
+        if task_id is None:
+            states = list(_merge_states.values())
+        else:
+            state = _merge_states.get(task_id)
+            states = [state] if state is not None else []
+        running = any(item.get('running') for item in states)
+        session = next(
+            (item.get('session') for item in states if item.get('session') is not None),
+            None,
+        )
+    if not running and session is None:
+        return
     try:
         from com.arthenica.ffmpegkit import FFmpegKit
         if session is not None:
             FFmpegKit.cancel(session.getSessionId())
-        elif _merge_running:
+        else:
             # The synchronous call has not returned, so there is no session
             # object to name: cancel every running FFmpeg session.
             FFmpegKit.cancel()
@@ -174,6 +190,19 @@ def version():
         return str(getattr(yt_dlp, '__version__', getattr(inner, '__version__', 'unknown')))
     except Exception:
         return 'unknown'
+
+
+class _SilentStream(io.TextIOBase):
+    """Discards writes: a probe must never emit to a shared stream."""
+
+    def write(self, s):
+        return len(s)
+
+    def flush(self):
+        pass
+
+    def isatty(self):
+        return False
 
 
 class _QuietLogger:
@@ -224,6 +253,19 @@ def probe(url, proxy):
     if proxy:
         params['proxy'] = proxy
     with yt_dlp.YoutubeDL(params) as ydl:
+        # YoutubeDL caches sys.stdout/stderr when it is constructed. If a
+        # download has swapped them, the probe would write into the download's
+        # line buffer. Point its streams at a silent sink instead.
+        try:
+            silent = _SilentStream()
+            for name in ('out', 'error', 'screen'):
+                if hasattr(ydl._out_files, name):
+                    setattr(ydl._out_files, name, silent)
+            ydl._out_files.console = None
+        except Exception:
+            # Private yt-dlp detail; the quiet logger already covers most
+            # writes if this ever changes.
+            pass
         info = ydl.extract_info(url, download=False)
         if info is None:
             raise RuntimeError('Could not read media information')
@@ -271,8 +313,7 @@ def _dedupe(path):
     return path
 
 
-def _safe_merge(parts, on_line, is_cancelled=None):
-    global _active_ffmpeg_session, _merge_running
+def _safe_merge(parts, on_line, is_cancelled=None, task_id=None):
     """Merge separate video and audio files with the bundled FFmpeg.
 
     Returns ``(output_path, error)``. Exactly one of the two is non-None.
@@ -314,10 +355,17 @@ def _safe_merge(parts, on_line, is_cancelled=None):
         # Close the window where a cancel arrives just before the flag is set.
         if is_cancelled and is_cancelled():
             raise DownloadCancelled()
-        _merge_running = True
+        state = None
+        if task_id is not None:
+            with _merge_lock:
+                state = _merge_states.setdefault(
+                    task_id, {'running': False, 'session': None})
+                state['running'] = True
         try:
             session = FFmpegKit.executeWithArguments(args)
-            _active_ffmpeg_session = session
+            if state is not None:
+                with _merge_lock:
+                    state['session'] = session
             if is_cancelled and is_cancelled():
                 # The cancel stopped FFmpeg; never keep its partial output.
                 try:
@@ -330,8 +378,11 @@ def _safe_merge(parts, on_line, is_cancelled=None):
                 on_line('[Merger] Merge failed (exit / logs below):\n%s' % message)
                 return None, 'Merge failed for %s: %s' % (base, message)
         finally:
-            _active_ffmpeg_session = None
-            _merge_running = False
+            if state is not None:
+                with _merge_lock:
+                    state['running'] = False
+                    state['session'] = None
+                    _merge_states.pop(task_id, None)
     except DownloadCancelled:
         raise
     except Exception:
@@ -428,7 +479,7 @@ def run(task_id, argv_json, merge=False):
                 drop_files(outputs)
                 drop_files(state.get('files'))
                 return json.dumps({'status': 'cancelled'})
-            merged, error = _safe_merge(group, on_line, is_cancelled)
+            merged, error = _safe_merge(group, on_line, is_cancelled, task_id)
             if error:
                 return json.dumps({'status': 'error', 'message': error})
             if merged is not None:

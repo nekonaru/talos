@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.74.0
+
+Polesan akhir engine native: merge dilacak per unduhan, output probe terisolasi penuh, dan progres fragment tidak bisa race lagi.
+
+### Peningkatan
+
+- **Pelacakan merge per task.** Membatalkan satu unduhan tidak lagi menghentikan merge FFmpeg task lain, dan cancel diarahkan ke sesi yang benar.
+- **Output probe terisolasi.** Probe tidak lagi menulis ke log unduhan yang berjalan, bahkan lewat stream internal yt-dlp.
+- **Baris log thread-safe.** Worker fragment yang menulis progres bersamaan tidak bisa kehilangan atau mencampur baris.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.74.0-windows-x64.zip`. Linux: `Talos-v0.74.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.73.0
 
 Pass pembersihan terakhir: lompat cepat menjangkau semua bagian pengaturan, posisi jendela tetap benar setelah ditutup saat minimized, dan file antrean dari versi lebih baru tidak pernah ditimpa.
