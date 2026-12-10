@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,7 +11,9 @@ import 'settings_screen.dart';
 import '../app_scope.dart';
 import '../core/app_events.dart';
 import '../core/design_tokens.dart';
+import '../core/download_manager.dart' show queueWidgetState;
 import '../core/motion.dart';
+import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
 
 class TalosShell extends StatefulWidget {
@@ -42,6 +47,46 @@ class _TalosShellState extends State<TalosShell>
       const SettingsScreen(),
     ];
     talosTabRequest.addListener(_applyTabRequest);
+    // Android home-screen widget: follow queue changes from here, where a
+    // localized context is available. Throttled inside _pushWidgetState
+    // because progress ticks arrive far more often than a widget redraw
+    // is worth. Desktop builds skip the bridge call entirely.
+    if (Platform.isAndroid) {
+      TalosScope.read(context).addListener(_pushWidgetState);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _pushWidgetState(force: true),
+      );
+    }
+  }
+
+  DateTime? _lastWidgetPush;
+
+  void _pushWidgetState({bool force = false}) {
+    if (!mounted || !Platform.isAndroid) return;
+    final now = DateTime.now();
+    final last = _lastWidgetPush;
+    if (!force && last != null && now.difference(last).inSeconds < 4) return;
+    _lastWidgetPush = now;
+    final manager = TalosScope.read(context);
+    final state = queueWidgetState(manager.tasks);
+    final l = AppLocalizations.of(context);
+    final String status;
+    if (state.hasRunning) {
+      status = '${state.title} · ${state.percent}%';
+    } else if (state.hasPaused || manager.settings.value.queuePaused) {
+      status = l?.widgetPaused ?? 'Paused';
+    } else if (state.queued > 0) {
+      status = l?.widgetQueued(state.queued) ?? '${state.queued} queued';
+    } else {
+      status = l?.widgetIdle ?? '';
+    }
+    unawaited(
+      TalosStorageBridge.updateQueueWidget(
+        status: status,
+        percent: state.percent,
+        active: state.hasRunning || state.queued > 0,
+      ),
+    );
   }
 
   void _applyTabRequest() {
@@ -58,6 +103,9 @@ class _TalosShellState extends State<TalosShell>
   @override
   void dispose() {
     talosTabRequest.removeListener(_applyTabRequest);
+    if (Platform.isAndroid) {
+      TalosScope.read(context).removeListener(_pushWidgetState);
+    }
     _tabTransition.dispose();
     super.dispose();
   }

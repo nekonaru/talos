@@ -109,6 +109,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _queue.insert(0, widget.entry);
       _index = 0;
     }
+    // Android PiP: while this screen is open, pressing Home shrinks the
+    // player instead of backgrounding it. No-op on other platforms.
+    unawaited(TalosStorageBridge.setPlayerPip(enabled: true));
     unawaited(_load(_entry));
   }
 
@@ -145,6 +148,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _ready = true;
         _error = null;
       });
+      final aspect = controller.value.aspectRatio;
+      if (aspect > 0) {
+        unawaited(
+          TalosStorageBridge.setPlayerPip(enabled: true, aspectRatio: aspect),
+        );
+      }
       _scheduleHide();
     } catch (error) {
       // A controller created before an initialize/play failure must be
@@ -350,6 +359,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   void dispose() {
+    unawaited(TalosStorageBridge.setPlayerPip(enabled: false));
     _hideTimer?.cancel();
     final controller = _controller;
     if (controller != null) {

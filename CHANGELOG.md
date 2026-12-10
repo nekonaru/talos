@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.86.0
+
+Advanced Android integration: a home-screen queue widget and picture-in-picture for the player.
+
+### New features
+
+- **Home-screen widget.** Place the Talos widget to see the running download with its progress, the queued count, or a paused state. Tapping it opens the app. Updates are throttled so they never fight the download engine.
+- **Picture-in-picture.** While a video is open in the built-in player, pressing Home shrinks it into a floating window that keeps playing. Uses the video aspect ratio, clamped to the system range.
+
+### Improvements
+
+- **171 tests passing**, analyzer clean and zero em/en dashes.
+- **Honest status.** The widget and PiP are compiled by CI but still need a real-device check before they are called fully verified. Media-session notification controls and the themed launcher icon are deliberately not in this release: the first needs a media plugin decision, the second needs a monochrome logo asset that does not exist yet.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.86.0-windows-x64.zip`. Linux: `Talos-v0.86.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.85.0
 
 System integration: in-app language, reduce motion, an AMOLED palette, Android deep links and open-with, a crash log viewer, and optional weekly auto-backup.

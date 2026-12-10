@@ -9,7 +9,9 @@ import 'package:flutter/services.dart';
 class TalosStorageBridge {
   const TalosStorageBridge._();
 
-  static const MethodChannel _channel = MethodChannel('id.nekonaru.talos/storage');
+  static const MethodChannel _channel = MethodChannel(
+    'id.nekonaru.talos/storage',
+  );
 
   /// Current grant state for notifications and storage. Empty off Android.
   ///
@@ -38,7 +40,9 @@ class TalosStorageBridge {
   static Future<int?> freeSpaceMb([String? path]) async {
     if (!Platform.isAndroid) return null;
     try {
-      final value = await _channel.invokeMethod<int>('freeSpaceMb', {'path': path});
+      final value = await _channel.invokeMethod<int>('freeSpaceMb', {
+        'path': path,
+      });
       return value != null && value >= 0 ? value : null;
     } on PlatformException {
       return null;
@@ -76,10 +80,9 @@ class TalosStorageBridge {
   static Future<bool?> isBatteryLow(int threshold) async {
     if (!Platform.isAndroid) return null;
     try {
-      return await _channel.invokeMethod<bool>(
-        'isBatteryLow',
-        {'threshold': threshold},
-      );
+      return await _channel.invokeMethod<bool>('isBatteryLow', {
+        'threshold': threshold,
+      });
     } on PlatformException {
       return null;
     } on MissingPluginException {
@@ -142,12 +145,15 @@ class TalosStorageBridge {
   /// MediaStore insert and needs no permission; API 24-28 writes the path
   /// directly and needs WRITE_EXTERNAL_STORAGE. Returns the content or file
   /// URI of the saved document, or null on any failure.
-  static Future<String?> saveToDownloads(String localPath, String displayName) async {
+  static Future<String?> saveToDownloads(
+    String localPath,
+    String displayName,
+  ) async {
     try {
-      final result = await _channel.invokeMethod<String>(
-        'saveToDownloads',
-        {'localPath': localPath, 'displayName': displayName},
-      );
+      final result = await _channel.invokeMethod<String>('saveToDownloads', {
+        'localPath': localPath,
+        'displayName': displayName,
+      });
       return (result != null && result.isNotEmpty) ? result : null;
     } on PlatformException {
       return null;
@@ -187,7 +193,8 @@ class TalosStorageBridge {
   /// true when an app took the intent.
   static Future<bool> openUri(String uri) async {
     try {
-      return await _channel.invokeMethod<bool>('openUri', {'uri': uri}) ?? false;
+      return await _channel.invokeMethod<bool>('openUri', {'uri': uri}) ??
+          false;
     } on PlatformException {
       return false;
     } on MissingPluginException {
@@ -199,7 +206,8 @@ class TalosStorageBridge {
   /// true when the share sheet was shown.
   static Future<bool> shareUri(String uri) async {
     try {
-      return await _channel.invokeMethod<bool>('shareUri', {'uri': uri}) ?? false;
+      return await _channel.invokeMethod<bool>('shareUri', {'uri': uri}) ??
+          false;
     } on PlatformException {
       return false;
     } on MissingPluginException {
@@ -209,12 +217,15 @@ class TalosStorageBridge {
 
   /// Copy a file into the persisted tree. Returns the new content URI or
   /// null on any failure.
-  static Future<String?> copyToTree(String localPath, String displayName) async {
+  static Future<String?> copyToTree(
+    String localPath,
+    String displayName,
+  ) async {
     try {
-      return await _channel.invokeMethod<String>(
-        'copyToTree',
-        {'localPath': localPath, 'displayName': displayName},
-      );
+      return await _channel.invokeMethod<String>('copyToTree', {
+        'localPath': localPath,
+        'displayName': displayName,
+      });
     } on PlatformException {
       return null;
     } on MissingPluginException {
@@ -225,10 +236,10 @@ class TalosStorageBridge {
   /// Delete a file by display name inside the persisted tree.
   static Future<bool> deleteInTree(String displayName) async {
     try {
-      return await _channel.invokeMethod<bool>(
-        'deleteInTree',
-        {'displayName': displayName},
-      ) ?? false;
+      return await _channel.invokeMethod<bool>('deleteInTree', {
+            'displayName': displayName,
+          }) ??
+          false;
     } on PlatformException {
       return false;
     } on MissingPluginException {
@@ -239,10 +250,52 @@ class TalosStorageBridge {
   /// Delete a document by its content URI (no tree walk required).
   static Future<bool> deleteUri(String uriString) async {
     try {
-      return await _channel.invokeMethod<bool>(
-        'deleteUri',
-        {'uri': uriString},
-      ) ?? false;
+      return await _channel.invokeMethod<bool>('deleteUri', {
+            'uri': uriString,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Pushes the queue state to the Android home-screen widget. A no-op on
+  /// other platforms and when no widget is placed. [status] is the fully
+  /// formatted line (localized by the caller); [percent] drives the bar.
+  static Future<bool> updateQueueWidget({
+    required String status,
+    required int percent,
+    required bool active,
+  }) async {
+    try {
+      return await _channel.invokeMethod<bool>('updateQueueWidget', {
+            'status': status,
+            'percent': percent,
+            'active': active,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Tells the Android activity whether the player is open, so pressing
+  /// Home can enter picture-in-picture. [aspectRatio] is the video aspect
+  /// (width / height); ignored when null or non-positive.
+  static Future<bool> setPlayerPip({
+    required bool enabled,
+    double? aspectRatio,
+  }) async {
+    try {
+      return await _channel.invokeMethod<bool>('setPlayerPip', {
+            'enabled': enabled,
+            'aspectRatio': aspectRatio,
+          }) ??
+          false;
     } on PlatformException {
       return false;
     } on MissingPluginException {

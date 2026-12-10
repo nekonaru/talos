@@ -4,4 +4,5 @@
     <string name="shortcut_downloads">Downloads</string>
     <string name="shortcut_pause">Pause queue</string>
     <string name="tile_label">Talos queue</string>
+    <string name="widget_description">Shows the active download and queue count</string>
 </resources>

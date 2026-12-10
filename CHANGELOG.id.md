@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.86.0
+
+Integrasi Android lanjutan: widget antrean home screen dan picture-in-picture untuk player.
+
+### Fitur baru
+
+- **Widget home screen.** Pasang widget Talos untuk melihat unduhan yang berjalan beserta progresnya, jumlah antrean, atau status jeda. Ketuk untuk membuka aplikasi. Update dibatasi frekuensinya agar tidak mengganggu engine unduhan.
+- **Picture-in-picture.** Saat video terbuka di player bawaan, menekan Home mengecilkan player ke jendela melayang yang tetap memutar. Memakai rasio aspek video, dibatasi ke rentang sistem.
+
+### Peningkatan
+
+- **171 test lulus**, analyzer bersih, dan nol em/en dash.
+- **Status jujur.** Widget dan PiP dikompilasi oleh CI tetapi masih perlu pemeriksaan perangkat nyata sebelum disebut terverifikasi penuh. Kontrol notifikasi media session dan ikon launcher bertema sengaja tidak ada di rilis ini: yang pertama butuh keputusan plugin media, yang kedua butuh aset logo monokrom yang belum ada.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.86.0-windows-x64.zip`. Linux: `Talos-v0.86.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.85.0
 
 Integrasi sistem: bahasa in-app, reduce motion, palet AMOLED, deep link dan open-with Android, viewer log crash, dan backup otomatis mingguan yang opsional.

@@ -212,6 +212,23 @@ class TalosStorageBridge(private val context: Context) {
                     val uri = call.argument<String>("uri") ?: ""
                     runInBackground(result) { deleteUri(Uri.parse(uri)) }
                 }
+                "updateQueueWidget" -> {
+                    val status = call.argument<String>("status") ?: ""
+                    val percent = call.argument<Int>("percent") ?: 0
+                    val active = call.argument<Boolean>("active") ?: false
+                    TalosQueueWidgetProvider.saveAndRefresh(
+                        context, status, percent, active,
+                    )
+                    result.success(true)
+                }
+                "setPlayerPip" -> {
+                    TalosPipState.enabled = call.argument<Boolean>("enabled") ?: false
+                    val aspect = call.argument<Double>("aspectRatio")
+                    if (aspect != null && aspect > 0) {
+                        TalosPipState.aspectRatio = aspect
+                    }
+                    result.success(true)
+                }
                 else -> result.notImplemented()
             }
         }
