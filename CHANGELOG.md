@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.80.0
+
+Project hygiene: fewer Android permissions, a faithful Linux window state, and packaging that keeps executables executable.
+
+### Improvements
+
+- **Fewer permissions.** Talos no longer asks for media read access it does not use; only notifications (Android 13+) and legacy write access (Android 7-9) remain.
+- **Linux window state.** Size and maximized state are remembered, and the normal size comes back when unmaximizing.
+- **Linux and macOS artifacts.** CI packages the Linux bundle as a tar and the macOS app as a zip, so executable bits and bundle structure survive.
+- **Windows CI.** The build step fails on any command, not only the last one.
+- **Signing guard.** A missing keystore secret fails early with a clear message.
+- **Font licenses.** The SIL OFL texts for Inter and Marcellus now appear on the license page.
+- **Resources.** Dead duplicate resources are removed, the round launcher icon is used, and keystores are ignored everywhere.
+- **149 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.80.0-windows-x64.zip`. Linux: `Talos-v0.80.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.79.0
 
 Engine and command robustness: cancels are honoured, long commands keep their output, and background state is cleaned up.

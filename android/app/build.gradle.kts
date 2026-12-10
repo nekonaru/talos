@@ -8,8 +8,9 @@ plugins {
 }
 
 dependencies {
-    // The artifact only ships arm64-v8a and x86_64; x86_64 is excluded by the
-    // abiFilters below in release builds. LGPL-3.0, dynamically linked.
+    // The artifact ships arm64-v8a and x86_64; Talos builds arm64-v8a only,
+    // as set by the abiFilters below (every variant, debug included).
+    // LGPL-3.0, dynamically linked.
     implementation("dev.ffmpegkit-maintained:ffmpeg-kit-min:8.1.9")
     implementation("androidx.documentfile:documentfile:1.0.1")
 }

@@ -57,3 +57,8 @@ hs_err_pid*.log
 # Gradle reports
 android/build/
 
+# Signing material must never be committed, wherever it is placed
+*.jks
+*.keystore
+key.properties
+
