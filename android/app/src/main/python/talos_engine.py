@@ -176,6 +176,9 @@ def _run(argv, on_line, is_cancelled, on_destination=None, stderr_sink=None, loc
         raise RuntimeError('The engine is busy with another command')
     old_cwd = None
     try:
+        # The user may have cancelled while we waited for the lock.
+        if is_cancelled and is_cancelled():
+            raise DownloadCancelled()
         # Safe to change the process cwd here: every other entry point that
         # relies on relative paths holds the same lock.
         if working_dir:
@@ -192,12 +195,15 @@ def _run(argv, on_line, is_cancelled, on_destination=None, stderr_sink=None, loc
             return 0
         finally:
             # yt-dlp always ends with SystemExit, so flushing after main()
-            # would never run and the last partial line would be lost.
+            # would never run and the last partial line would be lost. Nested
+            # finallys keep both flushes and the stream restore guaranteed.
             try:
                 writer.flush()
-                err_writer.flush()
             finally:
-                sys.stdout, sys.stderr = old_out, old_err
+                try:
+                    err_writer.flush()
+                finally:
+                    sys.stdout, sys.stderr = old_out, old_err
     finally:
         if old_cwd is not None:
             try:
@@ -280,40 +286,51 @@ def probe(url, proxy):
         # YoutubeDL caches sys.stdout/stderr when it is constructed. If a
         # download has swapped them, the probe would write into the download's
         # line buffer. Point its streams at a silent sink instead.
-        try:
-            silent = _SilentStream()
-            for name in ('out', 'error', 'screen'):
+        silent = _SilentStream()
+        for name in ('out', 'error', 'screen'):
+            try:
                 if hasattr(ydl._out_files, name):
                     setattr(ydl._out_files, name, silent)
+            except Exception:
+                # Private yt-dlp detail; the quiet logger covers most writes.
+                pass
+        try:
             ydl._out_files.console = None
         except Exception:
-            # Private yt-dlp detail; the quiet logger already covers most
-            # writes if this ever changes.
             pass
         info = ydl.extract_info(url, download=False)
         if info is None:
             raise RuntimeError('Could not read media information')
-        return json.dumps(_finite(ydl.sanitize_info(info)))
+        try:
+            return json.dumps(_finite(ydl.sanitize_info(info)))
+        except (TypeError, ValueError) as exc:
+            raise RuntimeError('Could not encode media information: %s' % exc)
 
 
-_custom_state = {'cancel': False}
 _custom_lock = threading.Lock()
+_custom_generation = 0
+# Cancelled generations, so a cancel for the old command cannot stop the next
+# one that started meanwhile.
+_custom_cancelled = set()
 
 
 def cancel_custom():
-    """Ask a running custom command to stop at its next output line."""
+    """Ask the running custom command to stop at its next output line."""
     with _custom_lock:
-        _custom_state['cancel'] = True
+        if _custom_generation > 0:
+            _custom_cancelled.add(_custom_generation)
     return 'ok'
 
 
 def custom(template, url, working_dir=None):
+    global _custom_generation
     with _custom_lock:
-        _custom_state['cancel'] = False
+        _custom_generation += 1
+        generation = _custom_generation
 
     def is_cancelled():
         with _custom_lock:
-            return _custom_state['cancel']
+            return generation in _custom_cancelled
 
     parts = []
     guarded = False
@@ -342,6 +359,9 @@ def custom(template, url, working_dir=None):
             buffer.write('yt-dlp exited with code %s\n' % exc.code)
     except RuntimeError as exc:
         buffer.write('%s\n' % exc)
+    finally:
+        with _custom_lock:
+            _custom_cancelled.discard(generation)
     return buffer.getvalue()
 
 
@@ -482,9 +502,9 @@ def run(task_id, argv_json, merge=False):
       {"status": "done"[, "outputs": [...]]} | {"status": "cancelled"} |
       {"status": "error", "message": "..."}
     """
-    state = _tasks.get(task_id)
-    if state is None:
-        with _tasks_lock:
+    with _tasks_lock:
+        state = _tasks.get(task_id)
+        if state is None:
             state = {'pending': [], 'cancel': False, 'files': []}
             _tasks[task_id] = state
 

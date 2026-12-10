@@ -23,11 +23,14 @@ class AndroidEngine implements TalosEngine {
   late final Stream<Map<String, dynamic>> _events;
 
   /// Invokes a native engine method with a hard timeout, so a wedged Python
-  /// call can never hang the UI or the queue.
-  static Future<T?> _invoke<T>(String method, [Map<String, dynamic>? arguments]) {
-    return _method
-        .invokeMethod<T>(method, arguments)
-        .timeout(const Duration(seconds: 120));
+  /// call can never hang the UI or the queue. Long-running commands pass a
+  /// longer timeout.
+  static Future<T?> _invoke<T>(
+    String method, [
+    Map<String, dynamic>? arguments,
+    Duration timeout = const Duration(seconds: 120),
+  ]) {
+    return _method.invokeMethod<T>(method, arguments).timeout(timeout);
   }
 
   @override
@@ -93,12 +96,18 @@ class AndroidEngine implements TalosEngine {
 
   @override
   Stream<String> runCustomCommand(String template, String url, {String? workingDir}) async* {
-    final output = await _invoke<String>('custom', {
-      'template': template,
-      'url': url,
-      'workingDir': workingDir,
-    });
-    yield output ?? '';
+    // A command can legitimately run for many minutes (playlist, archive), so
+    // it gets a much longer bound than a metadata call.
+    final output = await _invoke<String>(
+      'custom',
+      {'template': template, 'url': url, 'workingDir': workingDir},
+      const Duration(minutes: 30),
+    );
+    // Split the buffered output into real lines: the dialog caps and renders
+    // per line, and one huge string would defeat that.
+    for (final line in (output ?? '').split('\n')) {
+      yield line;
+    }
   }
 
   @override

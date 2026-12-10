@@ -325,6 +325,12 @@ class _RunOutputDialogState extends State<_RunOutputDialog> {
   @override
   void dispose() {
     _updateTimer?.cancel();
+    // The back gesture pops the dialog without going through _cancel, so the
+    // native command must be stopped here too.
+    if (_running) {
+      final onCancel = widget.onCancel;
+      if (onCancel != null) unawaited(onCancel());
+    }
     unawaited(_subscription?.cancel());
     super.dispose();
   }

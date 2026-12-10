@@ -490,6 +490,8 @@ class DownloadManager extends ChangeNotifier {
     _pumping = true;
     try {
       while (true) {
+        // A disposed manager must not start new engine work.
+        if (_disposed) break;
         final loopGeneration = _resetGeneration;
         DownloadTask? next;
         for (final task in _tasks) {
