@@ -359,6 +359,78 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     await manager.history.remove(entry.id);
   }
 
+  /// Bulk import: paste a list of URLs, probe each one, and queue it with
+  /// the global settings. One bad link never blocks the rest of the list.
+  Future<void> _importUrls(BuildContext context) async {
+    final l = AppLocalizations.of(context)!;
+    final manager = TalosScope.of(context);
+    var pasted = '';
+    var audio = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(l.importUrls),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l.importUrlsHint,
+                style: Theme.of(dialogContext).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                maxLines: 8,
+                autofocus: true,
+                onChanged: (value) => pasted = value,
+                decoration: InputDecoration(hintText: 'https://...'),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(value: false, label: Text(l.modeVideo)),
+                  ButtonSegment(value: true, label: Text(l.modeAudio)),
+                ],
+                selected: {audio},
+                onSelectionChanged: (selection) {
+                  setDialogState(() => audio = selection.first);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l.importUrls),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final urls = parseUrlList(pasted);
+    final messenger = ScaffoldMessenger.of(context);
+    if (urls.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(l.invalidUrl)));
+      return;
+    }
+    final result = await manager.enqueueDiscoveredUrls(urls, audio: audio);
+    if (!mounted) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(l.batchQueued(result.queued, urls.length))),
+    );
+    if (result.failed > 0) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l.importUrlsFailed(result.failed))),
+      );
+    }
+  }
+
   Future<void> _confirmClearQueued(BuildContext context) async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
@@ -759,6 +831,11 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                 ),
                 actions: [
                   IconButton(
+                    tooltip: l.importUrls,
+                    icon: const Icon(Icons.playlist_add),
+                    onPressed: () => unawaited(_importUrls(context)),
+                  ),
+                  IconButton(
                     tooltip: manager.settings.value.queuePaused
                         ? l.resumeQueue
                         : l.pauseQueue,
@@ -812,6 +889,27 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                         },
                         icon: const Icon(Icons.refresh_rounded),
                         label: Text(l.retryAll),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            if (_tabController.index == 0)
+              Builder(
+                builder: (context) {
+                  final remaining = queueRemainingSeconds(tasks);
+                  if (remaining == null) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Chip(
+                        avatar: const Icon(Icons.timer_outlined, size: 18),
+                        label: Text(
+                          l.queueEtaRemaining(
+                            formatEta(remaining.inSeconds.toDouble()),
+                          ),
+                        ),
                       ),
                     ),
                   );
@@ -999,6 +1097,11 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                               unawaited(manager.retry(task));
                             },
                             onRemove: () => manager.removeTask(task),
+                            onPause: () => unawaited(manager.pauseTask(task)),
+                            onResume: () => unawaited(manager.resumeTask(task)),
+                            onMoveUp: () => manager.moveTask(task, -1),
+                            onMoveDown: () => manager.moveTask(task, 1),
+                            onRunNext: () => manager.promoteTask(task),
                             onShowLog: () => _showLog(context, task),
                             onCopyUrl: () async {
                               await Clipboard.setData(
@@ -1195,6 +1298,11 @@ class _TaskCard extends StatelessWidget {
     required this.onRemove,
     required this.onShowLog,
     required this.onCopyUrl,
+    required this.onPause,
+    required this.onResume,
+    required this.onMoveUp,
+    required this.onMoveDown,
+    required this.onRunNext,
   });
 
   final DownloadTask task;
@@ -1205,6 +1313,11 @@ class _TaskCard extends StatelessWidget {
   final VoidCallback onRemove;
   final VoidCallback onShowLog;
   final VoidCallback onCopyUrl;
+  final VoidCallback onPause;
+  final VoidCallback onResume;
+  final VoidCallback onMoveUp;
+  final VoidCallback onMoveDown;
+  final VoidCallback onRunNext;
 
   @override
   Widget build(BuildContext context) {
@@ -1213,13 +1326,17 @@ class _TaskCard extends StatelessWidget {
 
     final running = task.status == TaskStatus.running;
     final queued = task.status == TaskStatus.queued;
+    final paused = task.status == TaskStatus.paused;
     final failed = task.status == TaskStatus.failed;
     final cancelled = task.status == TaskStatus.cancelled;
+    final waiting = queued || paused;
 
     final statusLabel = running
         ? l.running
         : queued
         ? l.queued
+        : paused
+        ? l.paused
         : failed
         ? l.failed
         : cancelled
@@ -1227,7 +1344,7 @@ class _TaskCard extends StatelessWidget {
         : l.completed;
     final statusColor = running
         ? theme.colorScheme.primary
-        : queued
+        : waiting
         ? TalosStatusColors.waiting
         : failed
         ? TalosStatusColors.error
@@ -1238,6 +1355,8 @@ class _TaskCard extends StatelessWidget {
         ? Icons.downloading_rounded
         : queued
         ? Icons.schedule_outlined
+        : paused
+        ? Icons.pause_circle_outline
         : failed
         ? Icons.error_outline
         : cancelled
@@ -1289,6 +1408,20 @@ class _TaskCard extends StatelessWidget {
                 ),
                 if (running || queued)
                   IconButton(
+                    tooltip: l.pauseTask,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.pause_rounded),
+                    onPressed: onPause,
+                  ),
+                if (paused)
+                  IconButton(
+                    tooltip: l.resumeTask,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    onPressed: onResume,
+                  ),
+                if (running || queued || paused)
+                  IconButton(
                     tooltip: l.cancel,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.close_rounded),
@@ -1327,6 +1460,16 @@ class _TaskCard extends StatelessWidget {
                         onRetry();
                       case 'remove':
                         onRemove();
+                      case 'pause':
+                        onPause();
+                      case 'resume':
+                        onResume();
+                      case 'up':
+                        onMoveUp();
+                      case 'down':
+                        onMoveDown();
+                      case 'next':
+                        onRunNext();
                     }
                   },
                   itemBuilder: (context) => [
@@ -1350,7 +1493,61 @@ class _TaskCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (failed || cancelled) ...[
+                    if (running || queued)
+                      PopupMenuItem(
+                        value: 'pause',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.pause_rounded),
+                            const SizedBox(width: 12),
+                            Text(l.pauseTask),
+                          ],
+                        ),
+                      ),
+                    if (paused)
+                      PopupMenuItem(
+                        value: 'resume',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.play_arrow_rounded),
+                            const SizedBox(width: 12),
+                            Text(l.resumeTask),
+                          ],
+                        ),
+                      ),
+                    if (waiting) ...[
+                      PopupMenuItem(
+                        value: 'up',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.arrow_upward),
+                            const SizedBox(width: 12),
+                            Text(l.moveUp),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'down',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.arrow_downward),
+                            const SizedBox(width: 12),
+                            Text(l.moveDown),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'next',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.skip_next_rounded),
+                            const SizedBox(width: 12),
+                            Text(l.runNext),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (failed || cancelled || paused) ...[
                       PopupMenuItem(
                         value: 'retry',
                         child: Row(

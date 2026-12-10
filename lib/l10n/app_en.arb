@@ -134,6 +134,18 @@
   "setRepeatB": "Set repeat end",
   "clearRepeat": "Clear repeat",
   "volume": "Volume",
+  "paused": "Paused",
+  "pauseTask": "Pause",
+  "resumeTask": "Resume",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "runNext": "Run next",
+  "importUrls": "Import URLs",
+  "importUrlsHint": "One URL per line. Blank lines and lines starting with # are skipped.",
+  "importUrlsFailed": "Could not queue {count} link(s)",
+  "@importUrlsFailed": { "placeholders": { "count": { "type": "int" } } },
+  "queueEtaRemaining": "{eta} remaining",
+  "@queueEtaRemaining": { "placeholders": { "eta": { "type": "String" } } },
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

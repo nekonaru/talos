@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.83.0
+
+Smart queue: per-task pause and resume, queue priorities, bulk URL import, a remaining-time estimate, and retry budgets by error type.
+
+### New features
+
+- **Pause and resume per task.** Pause a running or queued download without cancelling it. The partial file stays on disk, so resume continues the download instead of starting over. Paused tasks survive an app restart and stay paused until you resume them.
+- **Queue priorities.** Move a waiting task up or down, or send it next with **Run next**, from the task menu. The running download is never reshuffled.
+- **Import URLs.** Paste a list of links on the Downloads screen (one per line, comments allowed) and Talos probes and queues each one with your global settings. One bad link never blocks the rest.
+- **Remaining time.** The active tab shows the engine ETA estimate while a download runs.
+
+### Improvements
+
+- **Retry budgets by error type.** Stable failures (permission denied, disk full, unsupported URLs) no longer burn automatic retries that would fail the same way. Network and timeout failures keep the configured budget.
+- **Batch fetch fix.** Batch downloads now carry custom headers too, through the same settings request builder as bulk import.
+- **163 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.83.0-windows-x64.zip`. Linux: `Talos-v0.83.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.82.0
 
 Player pro: playback queue with auto-advance, touch gestures, auto-hiding controls, a sleep timer, and A-B repeat.

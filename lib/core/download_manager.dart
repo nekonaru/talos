@@ -64,6 +64,12 @@ class DownloadTask {
   /// tap on Cancel during the setup window is never silently ignored.
   bool cancelRequested = false;
 
+  /// Set when the user pauses while the task is running but before the
+  /// engine outcome arrives. [_run] turns the resulting cancelled outcome
+  /// into a paused task instead of a cancelled one, keeping partial files
+  /// so a later resume can continue. Unlike cancel, pause never deletes.
+  bool pauseRequested = false;
+
   /// Number of automatic retries already used by the queue. A manual Retry
   /// creates a fresh task, so this always starts at zero.
   int attempts = 0;
@@ -75,10 +81,163 @@ const String kErrSafNotWritable = 'talos.err.safNotWritable';
 const String kErrSaveToDownloads = 'talos.err.saveToDownloads';
 const String kErrNoOutput = 'talos.err.noOutput';
 
+/// How a failed download should be treated by automatic retry. Stable
+/// failures (storage, permissions, unsupported URLs) will fail the same way
+/// on every retry, so they get no automatic attempts. Transient failures
+/// (network, timeouts, rate limits) use the configured budget. Unknown
+/// failures also use the budget, matching the historical behavior.
+enum RetryCategory { transient, stable, unknown }
+
+RetryCategory retryCategoryForError(String? error) {
+  if (error == null || error.isEmpty) return RetryCategory.unknown;
+  final text = error.toLowerCase();
+  const stableMarks = [
+    'permission denied',
+    'no space left',
+    'read-only',
+    'read only file system',
+    'unsupported url',
+    'invalid url',
+    'not a valid url',
+    'is a directory',
+  ];
+  for (final mark in stableMarks) {
+    if (text.contains(mark)) return RetryCategory.stable;
+  }
+  const transientMarks = [
+    'timeout',
+    'timed out',
+    'connection',
+    'network',
+    'temporar',
+    '429',
+    '503',
+    'reset by peer',
+    'broken pipe',
+    'stalled',
+    'eof occurred',
+    'name or service not known',
+    'temporary failure',
+  ];
+  for (final mark in transientMarks) {
+    if (text.contains(mark)) return RetryCategory.transient;
+  }
+  return RetryCategory.unknown;
+}
+
+/// Automatic retry budget for [error]: zero for stable failures and for
+/// cancellations, otherwise the user configured [configuredAttempts].
+int retryBudgetForError(String? error, int configuredAttempts) {
+  if (error == null || error == 'cancelled') return 0;
+  if (error == kErrSafNotWritable || error == kErrSaveToDownloads) return 0;
+  if (retryCategoryForError(error) == RetryCategory.stable) return 0;
+  return configuredAttempts < 0 ? 0 : configuredAttempts;
+}
+
+/// Parses a pasted list of URLs: one per line, blank lines and `#` comment
+/// lines are skipped, only the first whitespace-separated token of each
+/// line is considered, and duplicates are removed keeping the first
+/// occurrence. Only http(s) URLs with a host survive.
+List<String> parseUrlList(String text) {
+  final seen = <String>{};
+  final urls = <String>[];
+  for (final rawLine in text.split('\n')) {
+    final line = rawLine.trim();
+    if (line.isEmpty || line.startsWith('#')) continue;
+    final token = line.split(RegExp(r'\s+')).first.trim();
+    final uri = Uri.tryParse(token);
+    if (uri == null) continue;
+    if (uri.scheme != 'http' && uri.scheme != 'https') continue;
+    if (uri.host.isEmpty) continue;
+    if (!seen.add(token)) continue;
+    urls.add(token);
+  }
+  return urls;
+}
+
+/// Total remaining time estimate for the active queue, from the engine ETA
+/// of tasks that reported one. Queued tasks usually have no ETA yet, so
+/// this covers the running item first; null when nothing reported an ETA.
+Duration? queueRemainingSeconds(Iterable<DownloadTask> tasks) {
+  var total = 0.0;
+  var known = false;
+  for (final task in tasks) {
+    if (task.status != TaskStatus.running && task.status != TaskStatus.queued) {
+      continue;
+    }
+    final eta = task.etaSeconds;
+    if (eta == null || eta < 0) continue;
+    total += eta;
+    known = true;
+  }
+  if (!known) return null;
+  return Duration(seconds: total.round());
+}
+
+/// Builds a download request from global settings for paths that queue
+/// without opening Configure (batch fetch, bulk import). Every transport
+/// setting is carried over, including custom headers: silently dropping
+/// one would make queued items fail where a single download succeeds.
+DownloadRequest requestFromSettings(
+  TalosSettings settings, {
+  required String url,
+  required bool audio,
+  required String outputDir,
+  String archivePath = '',
+  bool includePlaylist = true,
+}) {
+  return DownloadRequest(
+    url: url,
+    videoMode: !audio,
+    outputDir: outputDir,
+    maxHeight: audio
+        ? null
+        : (settings.defaultMaxHeight == 0 ? null : settings.defaultMaxHeight),
+    audioFormat: audio ? settings.defaultAudioFormat : 'mp3',
+    audioBitrate: audio ? settings.defaultAudioBitrate : '192',
+    embedSubtitles: settings.embedSubtitles,
+    embedMetadata: settings.embedMetadata,
+    includePlaylist: includePlaylist,
+    filenameTemplate: settings.filenameTemplate,
+    proxy: settings.proxy,
+    rateLimit: settings.rateLimit,
+    useAria2: settings.useAria2,
+    concurrentFragments: settings.concurrentFragments,
+    ffmpegPath: settings.ffmpegPath,
+    sponsorBlockCategories: settings.sponsorBlockEnabled
+        ? settings.sponsorBlockCategories
+        : '',
+    cookiesPath: settings.cookiesPath,
+    subtitleLanguage: settings.subtitleLanguage,
+    restrictFilenames: settings.restrictFilenames,
+    cropArtwork: settings.cropArtwork,
+    subtitleFormat: settings.subtitleFormat,
+    forceIpv4: settings.forceIpv4,
+    remuxContainer: settings.remuxContainer,
+    maxFilesize: settings.maxFilesize,
+    userAgent: settings.userAgent,
+    formatSort: settings.formatSort,
+    downloadSubtitles: settings.downloadSubtitles,
+    autoSubtitle: settings.autoSubtitle,
+    keepSubtitles: settings.keepSubtitles,
+    downloadArchive: archivePath,
+    clipStartSeconds: settings.clipStartSeconds,
+    clipEndSeconds: settings.clipEndSeconds,
+    customHeaders: settings.customHeaders,
+  );
+}
+
 /// Sequential download queue. One task runs at a time so engine output is
 /// unambiguous and sites are not hammered with parallel requests.
 class DownloadManager extends ChangeNotifier {
-  DownloadManager._(this._engine, this._history, this._settings, this._outputDir, this.savedLinks, this.presets);
+  DownloadManager._(
+    this._engine,
+    this._history,
+    this._settings,
+    this._outputDir,
+    this.savedLinks,
+    this.presets,
+  );
 
   final TalosEngine _engine;
   final HistoryStore _history;
@@ -89,7 +248,10 @@ class DownloadManager extends ChangeNotifier {
   final SavedLinkStore savedLinks;
   final PresetStore presets;
 
-  static Future<DownloadManager> create({TalosEngine? engine, bool restoreQueue = false}) async {
+  static Future<DownloadManager> create({
+    TalosEngine? engine,
+    bool restoreQueue = false,
+  }) async {
     // Start all independent loads at once. Each store reads a JSON file and
     // resolves the support directory; awaiting them sequentially delayed the
     // first frame by the sum of those round trips.
@@ -116,10 +278,9 @@ class DownloadManager extends ChangeNotifier {
     if (Platform.isAndroid) {
       try {
         final bridgeUri = await treeFuture;
-        if ((bridgeUri ?? '').isEmpty && settings.value.downloadFolderSAF.isNotEmpty) {
-          await settings.mutate(
-            (s) => s.copyWith(downloadFolderSAF: ''),
-          );
+        if ((bridgeUri ?? '').isEmpty &&
+            settings.value.downloadFolderSAF.isNotEmpty) {
+          await settings.mutate((s) => s.copyWith(downloadFolderSAF: ''));
         }
       } catch (_) {
         // A transient channel error must not discard the user's folder choice.
@@ -136,14 +297,19 @@ class DownloadManager extends ChangeNotifier {
     );
     if (restoreQueue) {
       for (final saved in await QueueStore.load()) {
-        manager._tasks.add(DownloadTask(
-          id: saved.id,
-          title: saved.title,
-          url: saved.url,
-          kind: saved.kind,
-          request: saved.request,
-          thumbnailUrl: saved.thumbnailUrl,
-        )..attempts = saved.attempts);
+        manager._tasks.add(
+          DownloadTask(
+              id: saved.id,
+              title: saved.title,
+              url: saved.url,
+              kind: saved.kind,
+              request: saved.request,
+              thumbnailUrl: saved.thumbnailUrl,
+            )
+            ..attempts = saved.attempts
+            ..status = saved.paused ? TaskStatus.paused : TaskStatus.queued
+            ..stage = saved.paused ? 'paused' : 'queued',
+        );
       }
       if (manager._tasks.isNotEmpty) unawaited(manager._pump());
     }
@@ -176,7 +342,8 @@ class DownloadManager extends ChangeNotifier {
   SettingsStore get settings => _settings;
   HistoryStore get history => _history;
   TalosEngine get engine => _engine;
-  String get outputDirectory => _settings.value.downloadFolder?.trim().isNotEmpty == true
+  String get outputDirectory =>
+      _settings.value.downloadFolder?.trim().isNotEmpty == true
       ? _settings.value.downloadFolder!.trim()
       : _outputDir;
 
@@ -198,12 +365,29 @@ class DownloadManager extends ChangeNotifier {
   Completer<void>? _resetSignal;
 
   List<DownloadTask> get tasks => List.unmodifiable(_tasks);
-  List<DownloadTask> get activeTasks =>
-      _tasks.where((t) => t.status == TaskStatus.running || t.status == TaskStatus.queued).toList();
-  List<DownloadTask> get finishedTasks =>
-      _tasks.where((t) => t.status != TaskStatus.running && t.status != TaskStatus.queued).toList();
+  List<DownloadTask> get activeTasks => _tasks
+      .where(
+        (t) =>
+            t.status == TaskStatus.running ||
+            t.status == TaskStatus.queued ||
+            t.status == TaskStatus.paused,
+      )
+      .toList();
+  List<DownloadTask> get finishedTasks => _tasks
+      .where(
+        (t) =>
+            t.status != TaskStatus.running &&
+            t.status != TaskStatus.queued &&
+            t.status != TaskStatus.paused,
+      )
+      .toList();
 
-  Future<void> enqueue(DownloadRequest request, {required String title, required HistoryKind kind, String? thumbnailUrl}) async {
+  Future<void> enqueue(
+    DownloadRequest request, {
+    required String title,
+    required HistoryKind kind,
+    String? thumbnailUrl,
+  }) async {
     final task = DownloadTask(
       id: newLocalId(),
       title: title,
@@ -216,6 +400,63 @@ class DownloadManager extends ChangeNotifier {
     notifyListeners();
     unawaited(_persistQueue());
     unawaited(_pump());
+  }
+
+  /// Probes [urls] one by one and enqueues each discovered item with the
+  /// global settings. Used by bulk import so the queue screen does not need
+  /// its own copy of the request-building logic. Failures are counted, not
+  /// thrown: one bad link must not block the rest of the list.
+  Future<({int queued, int failed})> enqueueDiscoveredUrls(
+    List<String> urls, {
+    required bool audio,
+  }) async {
+    final settings = _settings.value;
+    try {
+      await _engine.ensureReady(channel: settings.engineChannel);
+    } catch (_) {
+      // Probing below reports the real failure per URL.
+    }
+    final outputDir = audio
+        ? (settings.audioFolder?.isNotEmpty == true
+              ? settings.audioFolder!
+              : outputDirectory)
+        : (settings.videoFolder?.isNotEmpty == true
+              ? settings.videoFolder!
+              : outputDirectory);
+    var archivePath = '';
+    if (settings.downloadArchive) {
+      try {
+        final support = await getApplicationSupportDirectory();
+        archivePath =
+            '${support.path}${Platform.pathSeparator}download_archive.txt';
+      } catch (_) {
+        archivePath = '';
+      }
+    }
+    var queued = 0;
+    var failed = 0;
+    for (final url in urls) {
+      try {
+        final probe = await _engine.probe(url, proxy: settings.proxy);
+        await enqueue(
+          requestFromSettings(
+            settings,
+            url: probe.webpageUrl,
+            audio: audio,
+            outputDir: outputDir,
+            archivePath: archivePath,
+            includePlaylist: probe.isPlaylist,
+          ),
+          title: probe.title,
+          kind: audio ? HistoryKind.audio : HistoryKind.video,
+          thumbnailUrl: probe.thumbnail,
+        );
+        queued++;
+      } catch (_) {
+        failed++;
+      }
+    }
+    return (queued: queued, failed: failed);
   }
 
   /// Stops one engine session without ever blocking the queue on a broken
@@ -255,6 +496,96 @@ class DownloadManager extends ChangeNotifier {
     if (active != null) await _cancelSession(active);
   }
 
+  /// Pauses one task without cancelling it. A queued task simply stops
+  /// being eligible to start. A running task gets its session stopped, but
+  /// the partial file stays on disk so resume can continue from it (yt-dlp
+  /// resumes `.part` files by default). Pausing is per task: the rest of
+  /// the queue keeps moving.
+  Future<void> pauseTask(DownloadTask task) async {
+    if (task.status == TaskStatus.queued) {
+      task.status = TaskStatus.paused;
+      task.stage = 'paused';
+      notifyListeners();
+      await _persistQueue();
+      await _maybeStopForeground();
+      return;
+    }
+    if (task.status != TaskStatus.running) return;
+    task.pauseRequested = true;
+    if (_activeSession == null) {
+      // No live process to stop (setup window): settle as paused now and
+      // let [_run] checkpoints see the flag instead of starting anything.
+      task.status = TaskStatus.paused;
+      task.stage = 'paused';
+      notifyListeners();
+      await _persistQueue();
+      return;
+    }
+    final active = _activeSession;
+    if (active != null) await _cancelSession(active);
+    // The engine outcome drives the final status in [_run]: a cancelled
+    // outcome with pauseRequested becomes paused, never cancelled.
+  }
+
+  /// Resumes a paused task by re-queueing it in place. The pump restarts it
+  /// with its original request, so the engine can continue the partial file.
+  Future<void> resumeTask(DownloadTask task) async {
+    if (task.status != TaskStatus.paused) return;
+    task.pauseRequested = false;
+    task.status = TaskStatus.queued;
+    task.stage = 'queued';
+    notifyListeners();
+    await _persistQueue();
+    if (!_settings.value.queuePaused) kickQueue();
+  }
+
+  /// Moves a waiting task [delta] positions in the queue order. The running
+  /// task and finished rows never move, and a move never swaps across them,
+  /// so priority only reshuffles work that has not started yet.
+  void moveTask(DownloadTask task, int delta) {
+    if (delta == 0) return;
+    if (task.status != TaskStatus.queued && task.status != TaskStatus.paused) {
+      return;
+    }
+    final from = _tasks.indexOf(task);
+    if (from < 0) return;
+    var to = from + delta;
+    if (to < 0) to = 0;
+    if (to >= _tasks.length) to = _tasks.length - 1;
+    for (var i = from; i != to; i += delta > 0 ? 1 : -1) {
+      final neighbor = _tasks[i + (delta > 0 ? 1 : -1)];
+      if (neighbor.status != TaskStatus.queued &&
+          neighbor.status != TaskStatus.paused) {
+        return;
+      }
+    }
+    _tasks.removeAt(from);
+    _tasks.insert(to, task);
+    notifyListeners();
+    unawaited(_persistQueue());
+  }
+
+  /// Moves a waiting task to the front of the waiting segment, so it is the
+  /// next download to start once the running one finishes.
+  void promoteTask(DownloadTask task) {
+    if (task.status != TaskStatus.queued && task.status != TaskStatus.paused) {
+      return;
+    }
+    final from = _tasks.indexOf(task);
+    if (from < 0) return;
+    var to = 0;
+    while (to < _tasks.length &&
+        _tasks[to].status != TaskStatus.queued &&
+        _tasks[to].status != TaskStatus.paused) {
+      to++;
+    }
+    if (to >= from) return;
+    _tasks.removeAt(from);
+    _tasks.insert(to, task);
+    notifyListeners();
+    unawaited(_persistQueue());
+  }
+
   Future<void> retry(DownloadTask task) async {
     // A stale menu can retry a task that already runs again: that would drop
     // the running task from the list and download the same media twice.
@@ -264,23 +595,39 @@ class DownloadManager extends ChangeNotifier {
     final configured = task.request.videoMode
         ? _settings.value.videoFolder
         : _settings.value.audioFolder;
-    final outputDir = configured?.trim().isNotEmpty == true ? configured!.trim() : outputDirectory;
+    final outputDir = configured?.trim().isNotEmpty == true
+        ? configured!.trim()
+        : outputDirectory;
     // Copying from the stored request keeps every field, so future options
     // are never accidentally dropped when a task is retried.
     final rebuilt = task.request.copyWith(outputDir: outputDir);
     _tasks.remove(task);
-    await enqueue(rebuilt, title: task.title, kind: task.kind, thumbnailUrl: task.thumbnailUrl);
+    await enqueue(
+      rebuilt,
+      title: task.title,
+      kind: task.kind,
+      thumbnailUrl: task.thumbnailUrl,
+    );
   }
 
   void removeTask(DownloadTask task) {
-    if (task.status == TaskStatus.running || task.status == TaskStatus.queued) return;
+    if (task.status == TaskStatus.running || task.status == TaskStatus.queued) {
+      return;
+    }
     _tasks.remove(task);
     notifyListeners();
     unawaited(_persistQueue());
   }
 
   void clearFinished() {
-    _tasks.removeWhere((t) => t.status != TaskStatus.running && t.status != TaskStatus.queued);
+    // Paused tasks are still active work the user intends to resume, so
+    // clearing finished rows must never sweep them away.
+    _tasks.removeWhere(
+      (t) =>
+          t.status != TaskStatus.running &&
+          t.status != TaskStatus.queued &&
+          t.status != TaskStatus.paused,
+    );
     notifyListeners();
     unawaited(_persistQueue());
   }
@@ -327,6 +674,17 @@ class DownloadManager extends ChangeNotifier {
     await stopForegroundService();
   }
 
+  /// Marks a task paused when a pause was requested before the engine
+  /// session ever started. Unlike cancel, nothing is deleted and the task
+  /// stays in the queue for resume.
+  Future<void> _finishPausedBeforeStart(DownloadTask task) async {
+    task.status = TaskStatus.paused;
+    task.stage = 'paused';
+    notifyListeners();
+    await _persistQueue();
+    await _maybeStopForeground();
+  }
+
   /// Marks a task cancelled when a stop was requested before the engine
   /// session ever started. No file or history row exists at this point.
   Future<void> _finishCancelledBeforeStart(DownloadTask task) async {
@@ -353,7 +711,9 @@ class DownloadManager extends ChangeNotifier {
   /// (the same semantics Flutter's onReorderItem uses), so it already
   /// accounts for the removed item.
   void reorder(int oldIndex, int newIndex) {
-    final visible = _tasks.where((t) => t.status != TaskStatus.completed).toList();
+    final visible = _tasks
+        .where((t) => t.status != TaskStatus.completed)
+        .toList();
     if (oldIndex < 0 || oldIndex >= visible.length) return;
     final moved = visible.removeAt(oldIndex);
     if (newIndex < 0) newIndex = 0;
@@ -361,7 +721,9 @@ class DownloadManager extends ChangeNotifier {
     visible.insert(newIndex, moved);
     // Rebuild internal order: keep visibility-ordered tasks ahead of
     // completed ones (finished tasks are not shown in Active anyway).
-    final completed = _tasks.where((t) => t.status == TaskStatus.completed).toList();
+    final completed = _tasks
+        .where((t) => t.status == TaskStatus.completed)
+        .toList();
     _tasks
       ..clear()
       ..addAll(visible)
@@ -581,7 +943,7 @@ class DownloadManager extends ChangeNotifier {
           // can redirect it to another disk.
           final targetDir =
               folderForUrl(_settings.value.folderRules, next.request.url) ??
-                  next.request.outputDir;
+              next.request.outputDir;
           final freeMb = freeSpaceOverride != null
               ? await freeSpaceOverride!()
               : await TalosStorageBridge.freeSpaceMb(targetDir);
@@ -643,7 +1005,12 @@ class DownloadManager extends ChangeNotifier {
         // errors and explicit cancellation are never retried.
         if (next.status == TaskStatus.failed &&
             !next.cancelRequested &&
-            next.attempts < _settings.value.autoRetryAttempts &&
+            !next.pauseRequested &&
+            next.attempts <
+                retryBudgetForError(
+                  next.error,
+                  _settings.value.autoRetryAttempts,
+                ) &&
             _retryable(next.error)) {
           final generation = _resetGeneration;
           next.attempts++;
@@ -692,6 +1059,10 @@ class DownloadManager extends ChangeNotifier {
         // The notification is optional; the download must still run.
       }
     }
+    if (task.pauseRequested && !task.cancelRequested) {
+      await _finishPausedBeforeStart(task);
+      return;
+    }
     if (task.cancelRequested || generation != _resetGeneration) {
       await _finishCancelledBeforeStart(task);
       return;
@@ -702,7 +1073,10 @@ class DownloadManager extends ChangeNotifier {
     // writes "name(1).ext", "name(2).ext" and so on. The user asked for
     // unlimited repeats of the same video without any hidden deduplication.
     DownloadRequest effectiveRequest = task.request;
-    final ruleFolder = folderForUrl(_settings.value.folderRules, task.request.url);
+    final ruleFolder = folderForUrl(
+      _settings.value.folderRules,
+      task.request.url,
+    );
     if (ruleFolder != null) {
       effectiveRequest = effectiveRequest.copyWith(outputDir: ruleFolder);
     }
@@ -719,8 +1093,13 @@ class DownloadManager extends ChangeNotifier {
       } else if (!task.request.includePlaylist) {
         // Listing runs asynchronously so a large Downloads folder does not
         // freeze the UI while a download is being enqueued.
-        final base = await _uniqueOutputTemplate(dir, _sanitizeFilenameComponent(task.title));
-        effectiveRequest = effectiveRequest.copyWith(outputFilename: '$base.%(ext)s');
+        final base = await _uniqueOutputTemplate(
+          dir,
+          _sanitizeFilenameComponent(task.title),
+        );
+        effectiveRequest = effectiveRequest.copyWith(
+          outputFilename: '$base.%(ext)s',
+        );
       }
     } catch (_) {
       // Directory access can fail on unusual paths (for example SAF content
@@ -736,6 +1115,10 @@ class DownloadManager extends ChangeNotifier {
 
     final configuredFfmpeg = _settings.value.ffmpegPath.trim();
     final ffmpegAvailable = await _ffmpegAvailable(configuredFfmpeg);
+    if (task.pauseRequested && !task.cancelRequested) {
+      await _finishPausedBeforeStart(task);
+      return;
+    }
     if (task.cancelRequested || generation != _resetGeneration) {
       await _finishCancelledBeforeStart(task);
       return;
@@ -746,6 +1129,11 @@ class DownloadManager extends ChangeNotifier {
       ffmpegAvailable: ffmpegAvailable,
     );
     // A cancel may have arrived while download() was starting the process.
+    if (task.pauseRequested && !task.cancelRequested) {
+      await _cancelSession(session);
+      await _finishPausedBeforeStart(task);
+      return;
+    }
     if (task.cancelRequested || generation != _resetGeneration) {
       await _cancelSession(session);
       await _finishCancelledBeforeStart(task);
@@ -771,53 +1159,66 @@ class DownloadManager extends ChangeNotifier {
     }, onError: (Object _) {});
     // A dead event stream must not leave the queue waiting forever.
     final streamFailure = Completer<SessionOutcome>();
-    final subscription = session.events.listen((event) {
-      _lastProgressAt = DateTime.now();
-      if (event.error != null) {
-        task.error = event.error;
-        notifyListeners();
-        return;
-      }
-      if (event.fraction != null) task.progress = event.fraction!.clamp(0, 1);
-      if (event.stage != null) task.stage = event.stage!;
-      if (event.downloadedBytes != null) task.downloadedBytes = event.downloadedBytes;
-      if (event.totalBytes != null) task.totalBytes = event.totalBytes;
-      if (event.speedBytesPerSecond != null) {
-        task.speedBytesPerSecond = event.speedBytesPerSecond;
-        task.speedSamples.add(event.speedBytesPerSecond!);
-        if (task.speedSamples.length > 40) {
-          task.speedSamples.removeAt(0);
+    final subscription = session.events.listen(
+      (event) {
+        _lastProgressAt = DateTime.now();
+        if (event.error != null) {
+          task.error = event.error;
+          notifyListeners();
+          return;
         }
-      }
-      if (event.etaSeconds != null) task.etaSeconds = event.etaSeconds;
-      if (event.playlistIndex != null) task.playlistIndex = event.playlistIndex;
-      if (event.playlistCount != null) task.playlistCount = event.playlistCount;
-      if (event.outputPath != null) {
-        task.outputPath = event.outputPath;
-        if (!task.outputPaths.contains(event.outputPath)) {
-          task.outputPaths.add(event.outputPath!);
+        if (event.fraction != null) task.progress = event.fraction!.clamp(0, 1);
+        if (event.stage != null) task.stage = event.stage!;
+        if (event.downloadedBytes != null) {
+          task.downloadedBytes = event.downloadedBytes;
         }
-      }
-      final percent = (task.progress * 100).round();
-      final speed = task.speedBytesPerSecond == null
-          ? ''
-          : ' · ${task.speedBytesPerSecond!.round()} B/s';
-      _notifyProgress(notificationText: '${task.title} · $percent%$speed');
-    }, onError: (Object error) {
-      if (!streamFailure.isCompleted) {
-        streamFailure.complete(
-          SessionOutcome(error: 'Engine event stream failed: $error'),
-        );
-      }
-    });
+        if (event.totalBytes != null) task.totalBytes = event.totalBytes;
+        if (event.speedBytesPerSecond != null) {
+          task.speedBytesPerSecond = event.speedBytesPerSecond;
+          task.speedSamples.add(event.speedBytesPerSecond!);
+          if (task.speedSamples.length > 40) {
+            task.speedSamples.removeAt(0);
+          }
+        }
+        if (event.etaSeconds != null) task.etaSeconds = event.etaSeconds;
+        if (event.playlistIndex != null) {
+          task.playlistIndex = event.playlistIndex;
+        }
+        if (event.playlistCount != null) {
+          task.playlistCount = event.playlistCount;
+        }
+        if (event.outputPath != null) {
+          task.outputPath = event.outputPath;
+          if (!task.outputPaths.contains(event.outputPath)) {
+            task.outputPaths.add(event.outputPath!);
+          }
+        }
+        final percent = (task.progress * 100).round();
+        final speed = task.speedBytesPerSecond == null
+            ? ''
+            : ' · ${task.speedBytesPerSecond!.round()} B/s';
+        _notifyProgress(notificationText: '${task.title} · $percent%$speed');
+      },
+      onError: (Object error) {
+        if (!streamFailure.isCompleted) {
+          streamFailure.complete(
+            SessionOutcome(error: 'Engine event stream failed: $error'),
+          );
+        }
+      },
+    );
 
     // Never wait forever on an engine that lost its outcome: a reset or a
     // broken event stream releases the pump as well.
     var engineFinished = false;
-    final outcomeFuture = session.outcome.then((value) {
-      engineFinished = true;
-      return value;
-    }).catchError((Object error) => SessionOutcome(error: 'Engine failed: $error'));
+    final outcomeFuture = session.outcome
+        .then((value) {
+          engineFinished = true;
+          return value;
+        })
+        .catchError(
+          (Object error) => SessionOutcome(error: 'Engine failed: $error'),
+        );
     final resetSignal = Completer<void>();
     _resetSignal = resetSignal;
     final outcome = await Future.any<SessionOutcome>([
@@ -836,6 +1237,19 @@ class DownloadManager extends ChangeNotifier {
     // session's reference.
     if (identical(_activeSession, session)) _activeSession = null;
 
+    // A pause that arrived while the engine was finishing stops before any
+    // post-processing copies run. Resume re-downloads with the original
+    // request; the engine output is left untouched on disk.
+    if (task.pauseRequested &&
+        !task.cancelRequested &&
+        generation == _resetGeneration) {
+      task.status = TaskStatus.paused;
+      task.stage = 'paused';
+      notifyListeners();
+      await _persistQueue();
+      await _maybeStopForeground();
+      return;
+    }
     // A reset or a cancel that arrived while the engine was finishing (there
     // are several awaits below) invalidates all post-processing.
     if (generation != _resetGeneration || task.cancelRequested) {
@@ -851,7 +1265,8 @@ class DownloadManager extends ChangeNotifier {
       // A transient ERROR line from a recovered playlist item must not leave
       // a stale error on a successful task.
       task.error = null;
-      if (outcome.outputPath != null && !task.outputPaths.contains(outcome.outputPath)) {
+      if (outcome.outputPath != null &&
+          !task.outputPaths.contains(outcome.outputPath)) {
         task.outputPaths.add(outcome.outputPath!);
       }
       if (task.outputPaths.isEmpty && task.outputPath != null) {
@@ -862,7 +1277,8 @@ class DownloadManager extends ChangeNotifier {
       // A plain per-type folder the user chose is authoritative: the file is
       // already there and must not be relocated into Downloads/Talos.
       final requestedDir = effectiveRequest.outputDir.trim();
-      final plainSet = requestedDir.isNotEmpty &&
+      final plainSet =
+          requestedDir.isNotEmpty &&
           !requestedDir.startsWith('content://') &&
           requestedDir != _outputDir;
       final directWrite = _outputDir == '/storage/emulated/0/Download/Talos';
@@ -912,7 +1328,10 @@ class DownloadManager extends ChangeNotifier {
           return;
         }
         var workingPath = localPath;
-        if (Platform.isAndroid && localPath.isNotEmpty && !localPath.startsWith('content://') && !plainSet) {
+        if (Platform.isAndroid &&
+            localPath.isNotEmpty &&
+            !localPath.startsWith('content://') &&
+            !plainSet) {
           final displayName = localPath.split(Platform.pathSeparator).last;
           final localSize = await _fileSize(localPath);
           if (task.cancelRequested || generation != _resetGeneration) {
@@ -927,7 +1346,10 @@ class DownloadManager extends ChangeNotifier {
           if (saf.isNotEmpty) {
             saved = await TalosStorageBridge.copyToTree(localPath, displayName);
           } else if (!directWrite) {
-            saved = await TalosStorageBridge.saveToDownloads(localPath, displayName);
+            saved = await TalosStorageBridge.saveToDownloads(
+              localPath,
+              displayName,
+            );
           } else {
             saved = localPath; // API 24-28 direct write.
           }
@@ -949,7 +1371,9 @@ class DownloadManager extends ChangeNotifier {
               await TalosStorageBridge.deleteDownloadedFile(copied);
             }
             task.status = TaskStatus.failed;
-            task.error = saf.isNotEmpty ? kErrSafNotWritable : kErrSaveToDownloads;
+            task.error = saf.isNotEmpty
+                ? kErrSafNotWritable
+                : kErrSaveToDownloads;
             notifyListeners();
             await _persistQueue();
             await _maybeStopForeground();
@@ -996,16 +1420,18 @@ class DownloadManager extends ChangeNotifier {
           // adding rows so "Reset all data" cannot be repopulated and a
           // cancelled task writes nothing more.
           if (generation != _resetGeneration || task.cancelRequested) return;
-          await _history.add(HistoryEntry(
-            id: savedPaths.length == 1 ? task.id : '${task.id}-$i',
-            title: task.title,
-            url: task.url,
-            filePath: savedPaths[i],
-            kind: task.kind,
-            dateMs: DateTime.now().millisecondsSinceEpoch,
-            sizeBytes: i < sizes.length ? sizes[i] : null,
-            thumbnailUrl: task.thumbnailUrl,
-          ));
+          await _history.add(
+            HistoryEntry(
+              id: savedPaths.length == 1 ? task.id : '${task.id}-$i',
+              title: task.title,
+              url: task.url,
+              filePath: savedPaths[i],
+              kind: task.kind,
+              dateMs: DateTime.now().millisecondsSinceEpoch,
+              sizeBytes: i < sizes.length ? sizes[i] : null,
+              thumbnailUrl: task.thumbnailUrl,
+            ),
+          );
         }
       }
       if (generation != _resetGeneration || task.cancelRequested) return;
@@ -1034,7 +1460,12 @@ class DownloadManager extends ChangeNotifier {
       task.stage = 'completed';
       _tasks.remove(task);
     } else if (outcome.error == 'cancelled') {
-      if (task.stallDetected) {
+      if (task.pauseRequested && !task.cancelRequested && !task.stallDetected) {
+        // User pause: keep the partial file and the queue slot. Resume
+        // restarts the engine, which continues the `.part` file.
+        task.status = TaskStatus.paused;
+        task.stage = 'paused';
+      } else if (task.stallDetected) {
         // A watchdog stop is a retryable failure, not a user cancellation.
         task.status = TaskStatus.failed;
         task.error = 'stalled';
@@ -1045,32 +1476,41 @@ class DownloadManager extends ChangeNotifier {
       task.status = TaskStatus.failed;
       task.error = outcome.error;
     }
+    // A pause flag must not leak into a later failed/completed state: only
+    // a task that actually paused keeps it, so resume can clear it.
+    if (task.status != TaskStatus.paused) task.pauseRequested = false;
     notifyListeners();
     await _persistQueue();
     await _maybeStopForeground();
   }
 
   QueuedDownload _toQueued(DownloadTask task) => QueuedDownload(
-        id: task.id,
-        title: task.title,
-        url: task.url,
-        kind: task.kind,
-        request: task.request,
-        thumbnailUrl: task.thumbnailUrl,
-        attempts: task.attempts,
-      );
+    id: task.id,
+    title: task.title,
+    url: task.url,
+    kind: task.kind,
+    request: task.request,
+    thumbnailUrl: task.thumbnailUrl,
+    attempts: task.attempts,
+    paused: task.status == TaskStatus.paused,
+  );
 
   /// Snapshot of the work that survives a restart, for export.
   List<QueuedDownload> exportQueue() => [
-        for (final task in _tasks)
-          if (task.status == TaskStatus.queued || task.status == TaskStatus.running)
-            _toQueued(task),
-      ];
+    for (final task in _tasks)
+      if (task.status == TaskStatus.queued ||
+          task.status == TaskStatus.running ||
+          task.status == TaskStatus.paused)
+        _toQueued(task),
+  ];
 
   /// Adds persisted queue items to the live queue and starts them. Without
   /// this, an imported queue would only exist on disk and be overwritten by
   /// the next persist of the running manager.
-  Future<int> importQueue(Iterable<QueuedDownload> items, {bool replace = false}) async {
+  Future<int> importQueue(
+    Iterable<QueuedDownload> items, {
+    bool replace = false,
+  }) async {
     var changed = false;
     if (replace) {
       // The import dialog promises to replace the pending queue. A running
@@ -1082,16 +1522,19 @@ class DownloadManager extends ChangeNotifier {
     var added = 0;
     for (final item in items) {
       if (_tasks.any((task) => task.id == item.id)) continue;
-      _tasks.add(DownloadTask(
-        id: item.id,
-        title: item.title,
-        url: item.url,
-        kind: item.kind,
-        request: item.request,
-        thumbnailUrl: item.thumbnailUrl,
-      )
-        ..attempts = item.attempts
-        ..status = TaskStatus.queued);
+      _tasks.add(
+        DownloadTask(
+            id: item.id,
+            title: item.title,
+            url: item.url,
+            kind: item.kind,
+            request: item.request,
+            thumbnailUrl: item.thumbnailUrl,
+          )
+          ..attempts = item.attempts
+          ..status = item.paused ? TaskStatus.paused : TaskStatus.queued
+          ..stage = item.paused ? 'paused' : 'queued',
+      );
       added++;
     }
     // A replace that removed items must still be persisted even when the
@@ -1117,13 +1560,16 @@ class DownloadManager extends ChangeNotifier {
 
   static bool _retryable(String? error) {
     if (error == null || error == 'cancelled') return false;
-    if (error == kErrSafNotWritable || error == kErrSaveToDownloads) return false;
-    return true;
+    if (error == kErrSafNotWritable || error == kErrSaveToDownloads) {
+      return false;
+    }
+    return retryCategoryForError(error) != RetryCategory.stable;
   }
 
   Future<void> _maybeStopForeground() async {
-    final busy = _tasks.any((t) =>
-        t.status == TaskStatus.running || t.status == TaskStatus.queued);
+    final busy = _tasks.any(
+      (t) => t.status == TaskStatus.running || t.status == TaskStatus.queued,
+    );
     if (!busy) await stopForegroundService();
   }
 
@@ -1164,7 +1610,9 @@ class DownloadManager extends ChangeNotifier {
   static Duration storageRetryDelay = const Duration(minutes: 1);
 
   static Future<String> _uniqueFilename(Directory dir, String name) async {
-    final sep = dir.path.endsWith(Platform.pathSeparator) ? '' : Platform.pathSeparator;
+    final sep = dir.path.endsWith(Platform.pathSeparator)
+        ? ''
+        : Platform.pathSeparator;
     if (!await File('${dir.path}$sep$name').exists()) return name;
     final dot = name.lastIndexOf('.');
     final base = dot >= 0 ? name.substring(0, dot) : name;
@@ -1200,7 +1648,10 @@ class DownloadManager extends ChangeNotifier {
   /// "Title(3)" and so on. Any file with a matching prefix counts, whatever
   /// the extension, except partial files: a leftover `.part` belongs to the
   /// download we are resuming, and renaming it would restart from zero.
-  static Future<String> _uniqueOutputTemplate(Directory dir, String base) async {
+  static Future<String> _uniqueOutputTemplate(
+    Directory dir,
+    String base,
+  ) async {
     if (!await dir.exists()) return base;
     const partialSuffixes = ['.part', '.ytdl', '.download', '.temp'];
     final taken = <String>{};
@@ -1212,7 +1663,8 @@ class DownloadManager extends ChangeNotifier {
       if (partialSuffixes.any(name.endsWith)) continue;
       taken.add(name);
     }
-    bool used(String candidate) => taken.any((name) => name.startsWith('$candidate.'));
+    bool used(String candidate) =>
+        taken.any((name) => name.startsWith('$candidate.'));
     if (!used(base)) return base;
     for (var i = 1; i < 1000; i++) {
       final candidate = '$base($i)';

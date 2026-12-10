@@ -140,6 +140,18 @@
   "setRepeatB": "Atur akhir ulang",
   "clearRepeat": "Hapus ulang",
   "volume": "Volume",
+  "paused": "Dijeda",
+  "pauseTask": "Jeda",
+  "resumeTask": "Lanjutkan",
+  "moveUp": "Pindah ke atas",
+  "moveDown": "Pindah ke bawah",
+  "runNext": "Jalankan berikutnya",
+  "importUrls": "Impor URL",
+  "importUrlsHint": "Satu URL per baris. Baris kosong dan baris yang diawali # dilewati.",
+  "importUrlsFailed": "{count} tautan gagal diantrekan",
+  "@importUrlsFailed": { "placeholders": { "count": { "type": "int" } } },
+  "queueEtaRemaining": "{eta} tersisa",
+  "@queueEtaRemaining": { "placeholders": { "eta": { "type": "String" } } },
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {
