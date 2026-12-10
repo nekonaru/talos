@@ -5,6 +5,27 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.85.0
+
+Integrasi sistem: bahasa in-app, reduce motion, palet AMOLED, deep link dan open-with Android, viewer log crash, dan backup otomatis mingguan yang opsional.
+
+### Fitur baru
+
+- **Bahasa in-app.** Pilih English atau Bahasa Indonesia di dalam aplikasi, terpisah dari bahasa sistem.
+- **Reduce motion.** Sakelar yang mematikan animasi Talos walau sistem mengizinkannya, di atas pengaturan sistem yang sudah ada.
+- **Tema AMOLED.** Latar hitam pekat di mode gelap untuk layar OLED.
+- **Deep link di Android.** Tautan yang dibuka dengan Talos masuk ke kolom fetch, termasuk tautan `talos://download?url=...`. Talos muncul di pemilih open-with sistem dan tidak pernah menggantikan browser defaultmu.
+- **Viewer log crash.** Diagnostics kini menampilkan log crash yang tercatat dengan aksi salin dan bersihkan.
+- **Backup otomatis mingguan.** Secara opsional simpan backup JSON lengkap ke folder downloadmu sekali seminggu.
+
+### Peningkatan
+
+- **170 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.85.0-windows-x64.zip`. Linux: `Talos-v0.85.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.84.0
 
 Library dan insights: koleksi untuk item selesai, filter periode, tampilan grid, pemeriksaan file hilang, streak unduhan, dan hapus otomatis file lama yang opsional.

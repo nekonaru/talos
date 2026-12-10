@@ -28,6 +28,7 @@ import 'package:talos/core/queue_store.dart';
 import 'package:talos/core/resume_store.dart';
 import 'package:talos/core/saved_link_store.dart';
 import 'package:talos/core/settings_store.dart';
+import 'package:talos/screens/home_screen.dart' show deepLinkTargetUrl;
 import 'package:talos/screens/player_screen.dart';
 import 'package:talos/core/storage_bridge.dart';
 import 'package:talos/core/storage_cleanup.dart';
@@ -905,6 +906,58 @@ not-a-url
     expect(manager.tasks.first.request.videoMode, isFalse);
     expect(manager.tasks.first.request.customHeaders, 'X-Test: 1');
     await manager.resetAll();
+  });
+
+  test('deep link target resolves talos schemes and passes http through', () {
+    expect(
+      deepLinkTargetUrl('https://example.com/watch?v=1'),
+      'https://example.com/watch?v=1',
+    );
+    expect(
+      deepLinkTargetUrl(
+        'talos://download?url=https%3A%2F%2Fexample.com%2Fwatch%3Fv%3D1',
+      ),
+      'https://example.com/watch?v=1',
+    );
+    expect(
+      deepLinkTargetUrl('talos://download?u=https://example.com/x'),
+      'https://example.com/x',
+    );
+    expect(deepLinkTargetUrl('talos://download'), isNull);
+    expect(deepLinkTargetUrl('talos://download?url='), isNull);
+    expect(deepLinkTargetUrl('   '), isNull);
+    expect(
+      deepLinkTargetUrl('  https://example.com/a  '),
+      'https://example.com/a',
+    );
+  });
+
+  test('system integration settings parse defensively', () {
+    final parsed = TalosSettings.fromJson({
+      'localeOverride': 'id',
+      'reduceMotion': true,
+      'amoledTheme': true,
+      'autoBackup': true,
+    });
+    expect(parsed.locale, const Locale('id'));
+    expect(parsed.reduceMotion, isTrue);
+    expect(parsed.amoledTheme, isTrue);
+    expect(parsed.autoBackup, isTrue);
+
+    final bad = TalosSettings.fromJson({
+      'localeOverride': 'klingon',
+      'reduceMotion': 'yes',
+      'amoledTheme': 1,
+      'autoBackup': null,
+    });
+    expect(bad.locale, isNull);
+    expect(bad.reduceMotion, isFalse);
+    expect(bad.amoledTheme, isFalse);
+    expect(bad.autoBackup, isFalse);
+
+    final english = parsed.copyWith(localeOverride: 'en');
+    expect(english.locale, const Locale('en'));
+    expect(TalosSettings.fromJson(english.toJson()).locale, const Locale('en'));
   });
 
   test('saved link restore keeps id tag and date for undo', () async {

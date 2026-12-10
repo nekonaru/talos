@@ -24,7 +24,14 @@ abstract final class TalosMotion {
   static const double sharedAxisTravel = 0.04;
 }
 
+/// In-app reduce-motion override, set by the app root from settings.
+/// Null follows the system setting; false forces animations off even when
+/// the OS allows them. Kept as a plain field because helpers here receive
+/// only a BuildContext, not the settings store.
+bool? motionOverride;
+
 bool motionEnabled(BuildContext context) {
+  if (motionOverride != null) return motionOverride!;
   final media = MediaQuery.maybeOf(context);
   return media == null || !media.disableAnimations;
 }

@@ -90,6 +90,18 @@ class IntentBridge {
     }
 
     private fun extractShareUrl(intent: Intent?): String? {
+        if (intent?.action == Intent.ACTION_VIEW) {
+            // Deep links: talos://download?url=... is forwarded raw for
+            // Dart to resolve, http(s) links the user opened with Talos
+            // are forwarded as-is. The scheme check keeps unrelated VIEW
+            // intents (files, geo, ...) out of the URL field.
+            val data = intent.data ?: return null
+            return when (data.scheme) {
+                "talos" -> data.toString()
+                "http", "https" -> data.toString()
+                else -> null
+            }
+        }
         if (intent?.action != Intent.ACTION_SEND) return null
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim() ?: return null
         // Share sheets can deliver a whole list. Forward every URL so Home can

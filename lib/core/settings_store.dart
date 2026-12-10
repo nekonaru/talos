@@ -78,6 +78,10 @@ class TalosSettings {
     this.textScalePercent = 100,
     this.autoDeleteFilesAfterDays = 0,
     this.finishedGridView = false,
+    this.localeOverride = 'system',
+    this.reduceMotion = false,
+    this.amoledTheme = false,
+    this.autoBackup = false,
   });
 
   factory TalosSettings.fromJson(Map<String, dynamic> json) {
@@ -257,6 +261,14 @@ class TalosSettings {
         0,
       ),
       finishedGridView: boolean('finishedGridView', false),
+      localeOverride: choice(str('localeOverride'), const [
+        'system',
+        'en',
+        'id',
+      ], 'system'),
+      reduceMotion: boolean('reduceMotion', false),
+      amoledTheme: boolean('amoledTheme', false),
+      autoBackup: boolean('autoBackup', false),
     );
   }
 
@@ -330,6 +342,21 @@ class TalosSettings {
   int autoDeleteFilesAfterDays;
   bool finishedGridView;
 
+  /// In-app language: 'system', 'en', or 'id'. Null locale follows the OS.
+  String localeOverride;
+
+  /// In-app reduce-motion switch. When true, Talos animations are disabled
+  /// even if the OS allows them.
+  bool reduceMotion;
+
+  /// True-black palette for dark mode (AMOLED screens). Ignored in light
+  /// mode.
+  bool amoledTheme;
+
+  /// Weekly automatic backup of the full JSON backup into the downloads
+  /// folder. Off by default.
+  bool autoBackup;
+
   Map<String, dynamic> toJson() => {
     'themeMode': themeMode,
     'accent': accent,
@@ -397,12 +424,23 @@ class TalosSettings {
     'textScalePercent': textScalePercent,
     'autoDeleteFilesAfterDays': autoDeleteFilesAfterDays,
     'finishedGridView': finishedGridView,
+    'localeOverride': localeOverride,
+    'reduceMotion': reduceMotion,
+    'amoledTheme': amoledTheme,
+    'autoBackup': autoBackup,
   };
 
   ThemeMode get theme => switch (themeMode) {
     'light' => ThemeMode.light,
     'dark' => ThemeMode.dark,
     _ => ThemeMode.system,
+  };
+
+  /// Explicit in-app locale, or null to follow the system language.
+  Locale? get locale => switch (localeOverride) {
+    'en' => const Locale('en'),
+    'id' => const Locale('id'),
+    _ => null,
   };
 
   TalosAccent get accentValue => TalosAccent.values.firstWhere(
@@ -484,6 +522,10 @@ class TalosSettings {
     int? textScalePercent,
     int? autoDeleteFilesAfterDays,
     bool? finishedGridView,
+    String? localeOverride,
+    bool? reduceMotion,
+    bool? amoledTheme,
+    bool? autoBackup,
   }) {
     return TalosSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -562,6 +604,10 @@ class TalosSettings {
       autoDeleteFilesAfterDays:
           autoDeleteFilesAfterDays ?? this.autoDeleteFilesAfterDays,
       finishedGridView: finishedGridView ?? this.finishedGridView,
+      localeOverride: localeOverride ?? this.localeOverride,
+      reduceMotion: reduceMotion ?? this.reduceMotion,
+      amoledTheme: amoledTheme ?? this.amoledTheme,
+      autoBackup: autoBackup ?? this.autoBackup,
     );
   }
 }
