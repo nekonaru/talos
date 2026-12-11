@@ -197,6 +197,8 @@
   "minimizeToTrayHint": "Menutup jendela menyembunyikan Talos ke ikon tray alih-alih keluar. Unduhan tetap berjalan.",
   "trayOpen": "Buka Talos",
   "trayQuit": "Keluar",
+  "itemSelected": "Terpilih",
+  "itemNotSelected": "Tidak terpilih",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

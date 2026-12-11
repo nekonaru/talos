@@ -1521,12 +1521,12 @@ class _TaskCard extends StatelessWidget {
     final statusColor = running
         ? theme.colorScheme.primary
         : waiting
-        ? TalosStatusColors.waiting
+        ? TalosStatusColors.waitingFor(theme.brightness)
         : failed
-        ? TalosStatusColors.error
+        ? TalosStatusColors.errorFor(theme.brightness)
         : cancelled
-        ? TalosStatusColors.waiting
-        : TalosStatusColors.success;
+        ? TalosStatusColors.waitingFor(theme.brightness)
+        : TalosStatusColors.successFor(theme.brightness);
     final statusIcon = running
         ? Icons.downloading_rounded
         : queued
@@ -1612,8 +1612,8 @@ class _TaskCard extends StatelessWidget {
                       child: Semantics(
                         label: l.dragToReorder,
                         child: const SizedBox(
-                          width: 40,
-                          height: 40,
+                          width: TalosSpacing.touchTarget,
+                          height: TalosSpacing.touchTarget,
                           child: Center(
                             child: Icon(Icons.drag_handle, size: 24),
                           ),
@@ -2028,23 +2028,35 @@ class _SelectionLeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return SizedBox(
-      width: 48,
-      height: 48,
-      child: Center(
-        child: Container(
-          width: 26,
-          height: 26,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: selected ? theme.colorScheme.primary : null,
-            border: selected
-                ? null
-                : Border.all(color: theme.colorScheme.outline),
+    final l = AppLocalizations.of(context)!;
+    // The whole 48dp box is the selection indicator: announce it as a
+    // toggle button so screen readers name its state, not just a circle.
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: selected ? l.itemSelected : l.itemNotSelected,
+      child: SizedBox(
+        width: TalosSpacing.touchTarget,
+        height: TalosSpacing.touchTarget,
+        child: Center(
+          child: Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected ? theme.colorScheme.primary : null,
+              border: selected
+                  ? null
+                  : Border.all(color: theme.colorScheme.outline),
+            ),
+            child: selected
+                ? Icon(
+                    Icons.check,
+                    size: 18,
+                    color: theme.colorScheme.onPrimary,
+                  )
+                : null,
           ),
-          child: selected
-              ? Icon(Icons.check, size: 18, color: theme.colorScheme.onPrimary)
-              : null,
         ),
       ),
     );
@@ -2132,6 +2144,12 @@ class _HistoryGridCard extends StatelessWidget {
                         tooltip: entry.favorite
                             ? l.favoriteRemove
                             : l.favoriteAdd,
+                        // Dark disc behind the icon: thumbnails vary from
+                        // near-white to near-black, so a bare icon cannot
+                        // guarantee contrast everywhere it sits.
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black45,
+                        ),
                         icon: Icon(
                           entry.favorite
                               ? Icons.star_rounded

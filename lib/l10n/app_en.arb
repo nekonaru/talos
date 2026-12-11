@@ -191,6 +191,8 @@
   "minimizeToTrayHint": "Closing the window hides Talos to the tray icon instead of quitting. Downloads keep running.",
   "trayOpen": "Open Talos",
   "trayQuit": "Quit",
+  "itemSelected": "Selected",
+  "itemNotSelected": "Not selected",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {
