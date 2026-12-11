@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.92.0
+
+Motion and player polish: tabular numbers, an up-next countdown card, a play-queue sheet, a badge pop, and remembered playback speed.
+
+### New features
+
+- **Up-next countdown.** When a track finishes and the queue has a next item, a card offers it with a 5-second countdown. Skip now, dismiss to stay, or let it expire into the switch. A-B repeat still wins over completion.
+- **Play queue sheet.** The queue-music button in the player opens the full queue with the current item marked; tapping any row jumps there.
+
+### Improvements
+
+- **Tabular numbers.** Small text styles and player time labels now use tabular figures, so percentages, speeds, ETAs, and timestamps stop jittering sideways every tick.
+- **Badge pop.** The Downloads badge briefly scales whenever the active count changes (skipped under reduced motion).
+- **Speed remembered.** Playback speed is reapplied automatically when the track changes.
+- **184 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.92.0-windows-x64.zip`. Linux: `Talos-v0.92.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.91.0
 
 App flow: a live batch progress sheet, quick download by long-press, a queue badge, smart clipboard suggestions, and real thumbnails in recent items.

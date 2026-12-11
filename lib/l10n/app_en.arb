@@ -203,6 +203,9 @@
   "quickDownloadHint": "Long-press Fetch to download instantly with default settings.",
   "clipboardSuggestion": "{count} link(s) in your clipboard - tap to use",
   "@clipboardSuggestion": { "placeholders": { "count": { "type": "int" } } },
+  "upNext": "Up next",
+  "playQueue": "Play queue",
+  "nowPlaying": "Now playing",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

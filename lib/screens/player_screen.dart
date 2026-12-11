@@ -43,6 +43,16 @@ double volumeForVerticalDrag(double startVolume, double dy) {
 bool shouldAutoAdvance({required bool isCompleted, required bool hasNext}) =>
     isCompleted && hasNext;
 
+/// Whether the up-next countdown should be offered for a finished track.
+/// Replaces the instant auto-advance: completion first offers a card the
+/// user can accept (now), cancel, or let expire into the switch.
+bool shouldOfferUpNext({
+  required bool isCompleted,
+  required bool hasNext,
+  required bool alreadyShowing,
+  required bool switching,
+}) => isCompleted && hasNext && !alreadyShowing && !switching;
+
 /// Whether the current position has passed the end of an A-B repeat range.
 bool shouldLoopRepeat({
   required Duration? repeatStart,
@@ -105,6 +115,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   Duration? _repeatStart;
   Duration? _repeatEnd;
+
+  HistoryEntry? _upNext;
+  Timer? _upNextTimer;
+  int _upNextLeft = 5;
 
   HistoryEntry get _entry => _queue[_index];
 
@@ -204,12 +218,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
       return;
     }
     final next = nextQueueIndex(_index, _queue.length);
-    if (!_switching &&
-        shouldAutoAdvance(
-          isCompleted: value.isCompleted,
-          hasNext: next != null,
-        )) {
-      unawaited(_switchTo(next!));
+    if (shouldOfferUpNext(
+      isCompleted: value.isCompleted,
+      hasNext: next != null,
+      alreadyShowing: _upNext != null,
+      switching: _switching,
+    )) {
+      _offerUpNext(next!);
       return;
     }
     if (value.isPlaying) {
@@ -218,6 +233,30 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _hideTimer?.cancel();
       if (!_controlsVisible) setState(() => _controlsVisible = true);
     }
+  }
+
+  void _offerUpNext(int index) {
+    _upNextTimer?.cancel();
+    setState(() {
+      _upNext = _queue[index];
+      _upNextLeft = 5;
+    });
+    _upNextTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (_upNextLeft <= 1) {
+        final target = index;
+        _dismissUpNext();
+        unawaited(_switchTo(target));
+      } else {
+        setState(() => _upNextLeft--);
+      }
+    });
+  }
+
+  void _dismissUpNext() {
+    _upNextTimer?.cancel();
+    _upNextTimer = null;
+    if (mounted && _upNext != null) setState(() => _upNext = null);
   }
 
   Future<void> _switchTo(int index) async {
@@ -232,6 +271,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     if (!mounted) return;
     _hideTimer?.cancel();
+    _upNextTimer?.cancel();
+    _upNextTimer = null;
     setState(() {
       _index = index;
       _controller = null;
@@ -239,6 +280,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _error = null;
       _repeatStart = null;
       _repeatEnd = null;
+      _upNext = null;
       _controlsVisible = true;
       _gestureLabel = null;
     });
@@ -375,6 +417,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   @override
   void dispose() {
     unawaited(TalosStorageBridge.setPlayerPip(enabled: false));
+    _upNextTimer?.cancel();
     _hideTimer?.cancel();
     final controller = _controller;
     if (controller != null) {
@@ -411,6 +454,57 @@ class _PlayerScreenState extends State<PlayerScreen> {
         SnackBar(content: Text(AppLocalizations.of(context)!.unknownError)),
       );
     }
+  }
+
+  void _showQueueSheet() {
+    final l = AppLocalizations.of(context)!;
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        builder: (sheetContext) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                title: Text(
+                  l.playQueue,
+                  style: Theme.of(sheetContext).textTheme.titleMedium,
+                ),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (var i = 0; i < _queue.length; i++)
+                      ListTile(
+                        leading: Icon(
+                          i == _index
+                              ? Icons.play_arrow_rounded
+                              : (_queue[i].kind == HistoryKind.audio
+                                    ? Icons.music_note_outlined
+                                    : Icons.movie_outlined),
+                        ),
+                        title: Text(
+                          _queue[i].title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: i == _index ? Text(l.nowPlaying) : null,
+                        selected: i == _index,
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          if (i != _index) unawaited(_switchTo(i));
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _setRepeatStart() {
@@ -534,6 +628,48 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       ),
                     ),
             ),
+            if (_upNext != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Material(
+                  color: Colors.white10,
+                  borderRadius: BorderRadius.circular(16),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.skip_next_rounded,
+                      color: Colors.white,
+                    ),
+                    title: Text(
+                      AppLocalizations.of(context)!.upNext,
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                    subtitle: Text(
+                      '${_upNext!.title} · ${_upNextLeft}s',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: AppLocalizations.of(context)!.close,
+                          icon: const Icon(Icons.close, color: Colors.white70),
+                          onPressed: _dismissUpNext,
+                        ),
+                        IconButton(
+                          tooltip: AppLocalizations.of(context)!.nextTrack,
+                          icon: const Icon(
+                            Icons.skip_next_rounded,
+                            color: Colors.white,
+                          ),
+                          onPressed: _next,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             AnimatedOpacity(
               opacity: _controlsVisible ? 1 : 0,
               duration: const Duration(milliseconds: 150),
@@ -571,6 +707,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
         foregroundColor: _error == null ? Colors.white : null,
         title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          if (_queue.length > 1)
+            IconButton(
+              tooltip: AppLocalizations.of(context)!.playQueue,
+              icon: const Icon(Icons.queue_music),
+              onPressed: _showQueueSheet,
+            ),
           // Escape hatch for files the built-in player cannot seek in.
           if (_ready)
             IconButton(
@@ -794,6 +936,7 @@ class _PlayerControlsState extends State<_PlayerControls> {
   double _dragValue = 0;
   Timer? _sleepTimer;
   int? _sleepMinutes;
+  double _speed = 1;
 
   @override
   void initState() {
@@ -814,6 +957,11 @@ class _PlayerControlsState extends State<_PlayerControls> {
       // track deliberately, so pausing mid-way through it would surprise.
       _sleepTimer?.cancel();
       _sleepMinutes = null;
+      // Playback speed is a viewing preference, not a per-track setting:
+      // reapply it to the new controller.
+      if (_speed != 1) {
+        unawaited(_controller.setPlaybackSpeed(_speed));
+      }
     }
   }
 
@@ -949,11 +1097,19 @@ class _PlayerControlsState extends State<_PlayerControls> {
                           ? Duration(milliseconds: (_dragValue * total).round())
                           : value.position,
                     ),
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
                   ),
                   Text(
                     _label(value.duration),
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ],
               ),
@@ -1112,8 +1268,10 @@ class _PlayerControlsState extends State<_PlayerControls> {
                       PopupMenuButton<double>(
                         tooltip: l.playbackSpeed,
                         icon: const Icon(Icons.speed, color: Colors.white),
-                        onSelected: (speed) =>
-                            _controller.setPlaybackSpeed(speed),
+                        onSelected: (speed) {
+                          _speed = speed;
+                          _controller.setPlaybackSpeed(speed);
+                        },
                         itemBuilder: (context) => [
                           for (final speed in const [
                             0.5,

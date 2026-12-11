@@ -209,7 +209,19 @@ class _TalosShellState extends State<TalosShell>
         return Badge(
           isLabelVisible: active > 0,
           label: Text(active > 99 ? '99+' : '$active'),
-          child: Icon(selected ? Icons.download : Icons.download_outlined),
+          // Small pop whenever the count changes; keyed by the count so
+          // each change restarts the tween. Skipped under reduced motion.
+          child: TweenAnimationBuilder<double>(
+            key: ValueKey(active),
+            tween: Tween(begin: 1.25, end: 1),
+            duration: motionEnabled(context)
+                ? TalosMotion.feedback
+                : Duration.zero,
+            curve: TalosMotion.emphasizedCurve,
+            builder: (context, scale, child) =>
+                Transform.scale(scale: scale, child: child),
+            child: Icon(selected ? Icons.download : Icons.download_outlined),
+          ),
         );
       },
     );
