@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -27,7 +28,10 @@ import 'package:talos/core/quiet_hours.dart';
 import 'package:talos/core/queue_store.dart';
 import 'package:talos/core/resume_store.dart';
 import 'package:talos/core/saved_link_store.dart';
+import 'package:talos/core/design_tokens.dart';
 import 'package:talos/core/settings_store.dart';
+import 'package:talos/core/theme.dart';
+import 'package:talos/screens/shell.dart' show TalosShell;
 import 'package:talos/screens/home_screen.dart' show deepLinkTargetUrl;
 import 'package:talos/screens/player_screen.dart';
 import 'package:talos/core/storage_bridge.dart';
@@ -242,6 +246,110 @@ void main() {
     await tester.tap(find.text('Downloads'));
     await tester.pumpAndSettle();
     expect(find.text('Nothing here yet'), findsOneWidget);
+  });
+
+  double luminanceOf(Color color) {
+    double channel(int value) {
+      final s = value / 255;
+      return s <= 0.03928
+          ? s / 12.92
+          : math.pow((s + 0.055) / 1.055, 2.4).toDouble();
+    }
+
+    return 0.2126 * channel((color.r * 255).round()) +
+        0.7152 * channel((color.g * 255).round()) +
+        0.0722 * channel((color.b * 255).round());
+  }
+
+  double contrastOf(Color a, Color b) {
+    final la = luminanceOf(a);
+    final lb = luminanceOf(b);
+    final hi = math.max(la, lb);
+    final lo = math.min(la, lb);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  test('palette accent and status colors meet WCAG AA', () {
+    for (final palette in [
+      TalosPalette.dark,
+      TalosPalette.light,
+      TalosPalette.amoled,
+    ]) {
+      for (final bg in [
+        palette.background,
+        palette.surface,
+        palette.surfaceRaised,
+      ]) {
+        expect(contrastOf(palette.ink, bg), greaterThanOrEqualTo(4.5));
+        expect(contrastOf(palette.inkMuted, bg), greaterThanOrEqualTo(4.5));
+      }
+    }
+    for (final accent in TalosAccent.values) {
+      // Dark-mode accent on dark surfaces, light-mode deep on light ones.
+      expect(
+        contrastOf(accent.dark, TalosPalette.dark.surface),
+        greaterThanOrEqualTo(4.5),
+        reason: '${accent.name} dark on dark surface',
+      );
+      expect(
+        contrastOf(accent.deep, TalosPalette.light.surface),
+        greaterThanOrEqualTo(4.5),
+        reason: '${accent.name} deep on light surface',
+      );
+      expect(
+        contrastOf(accent.deep, TalosPalette.light.surfaceRaised),
+        greaterThanOrEqualTo(4.5),
+        reason: '${accent.name} deep on light raised',
+      );
+    }
+    for (final brightness in Brightness.values) {
+      final palette = brightness == Brightness.dark
+          ? TalosPalette.dark
+          : TalosPalette.light;
+      for (final color in [
+        TalosStatusColors.successFor(brightness),
+        TalosStatusColors.warningFor(brightness),
+        TalosStatusColors.errorFor(brightness),
+        TalosStatusColors.infoFor(brightness),
+        TalosStatusColors.waitingFor(brightness),
+      ]) {
+        expect(
+          contrastOf(color, palette.surface),
+          greaterThanOrEqualTo(4.5),
+          reason: 'status on ${brightness.name} surface',
+        );
+      }
+    }
+  });
+
+  testWidgets('shell survives 2.0 text scale on every tab', (tester) async {
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(
+      () => tester.binding.platformDispatcher.clearTextScaleFactorTestValue(),
+    );
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+    });
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+    for (final label in ['Downloads', 'Insights', 'Settings', 'Home']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reduce motion setting disables animations', (tester) async {
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+      await manager.settings.mutate((s) => s.copyWith(reduceMotion: true));
+    });
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+    final shell = tester.element(find.byType(TalosShell));
+    expect(MediaQuery.of(shell).disableAnimations, isTrue);
   });
 
   testWidgets('private mode skips history', (tester) async {

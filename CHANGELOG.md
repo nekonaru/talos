@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.88.0
+
+Accessibility and UX audit: status colors that pass WCAG AA in dark mode, a 48dp drag target, labeled selection toggles, and regression tests for contrast, 2.0 text scale, and reduce motion.
+
+### Improvements
+
+- **Dark-mode status contrast fixed.** Status colors measured only 3.0 to 4.1 to 1 on dark surfaces. They now have lighter dark-mode variants, and the warning color was darkened slightly for light surfaces. Every palette, accent, and status pairing is recomputed in the test suite so it cannot silently regress.
+- **Selection toggles announce their state.** The selection circle is now a labeled toggle button for screen readers, with a full 48dp target.
+- **Drag handle grows to 48dp** to match the platform touch-target guidance.
+- **Grid favorite stays readable** on any thumbnail thanks to a dark disc behind the icon.
+- **Audit tests added.** The shell is pumped through every tab at 2.0 text scale with zero overflow exceptions, and the reduce-motion setting is verified to reach the widget tree.
+- **174 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.88.0-windows-x64.zip`. Linux: `Talos-v0.88.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.87.0
 
 Desktop integration: an opt-in tray with minimize-to-tray, drag-and-drop URL import, and a Linux desktop entry.

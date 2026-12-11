@@ -77,10 +77,32 @@ abstract final class TalosFocus {
   static const double radius = 4;
 }
 
+/// Status colors. The base values pass WCAG AA on light surfaces; the
+/// `OnDark` variants are lighter so status text also passes AA on the dark
+/// surface (the base values measured only 3.0-4.1:1 there). Always pick
+/// through the `*For` helpers with the current brightness. The contrast
+/// test in the suite recomputes every pairing from these constants.
 abstract final class TalosStatusColors {
   static const Color success = Color(0xFF2E7D32);
-  static const Color warning = Color(0xFFB26A00);
+  static const Color warning = Color(0xFF995B00);
   static const Color error = Color(0xFFC62828);
   static const Color info = Color(0xFF3F6FA8);
   static const Color waiting = Color(0xFF7A6A55);
+
+  static const Color successOnDark = Color(0xFF81C784);
+  static const Color warningOnDark = Color(0xFFFFCA28);
+  static const Color errorOnDark = Color(0xFFEF9A9A);
+  static const Color infoOnDark = Color(0xFF90CAF9);
+  static const Color waitingOnDark = Color(0xFFB8A88F);
+
+  static Color successFor(Brightness brightness) =>
+      brightness == Brightness.dark ? successOnDark : success;
+  static Color warningFor(Brightness brightness) =>
+      brightness == Brightness.dark ? warningOnDark : warning;
+  static Color errorFor(Brightness brightness) =>
+      brightness == Brightness.dark ? errorOnDark : error;
+  static Color infoFor(Brightness brightness) =>
+      brightness == Brightness.dark ? infoOnDark : info;
+  static Color waitingFor(Brightness brightness) =>
+      brightness == Brightness.dark ? waitingOnDark : waiting;
 }

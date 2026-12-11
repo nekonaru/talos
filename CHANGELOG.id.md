@@ -5,6 +5,23 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.88.0
+
+Audit aksesibilitas dan UX: warna status yang lolos WCAG AA di mode gelap, target seret 48dp, toggle pilihan berlabel, dan test regresi untuk kontras, skala teks 2.0, dan reduce motion.
+
+### Peningkatan
+
+- **Kontras status mode gelap diperbaiki.** Warna status hanya terukur 3,0 sampai 4,1 di permukaan gelap. Kini ada varian mode gelap yang lebih terang, dan warna warning sedikit digelapkan untuk permukaan terang. Setiap pasangan palet, aksen, dan status dihitung ulang dalam suite test agar tidak regresi diam-diam.
+- **Toggle pilihan mengumumkan statusnya.** Lingkaran pilihan kini menjadi tombol toggle berlabel untuk screen reader, dengan target penuh 48dp.
+- **Pegangan seret menjadi 48dp** sesuai panduan target sentuh platform.
+- **Favorit grid tetap terbaca** di thumbnail apa pun berkat cakram gelap di belakang ikon.
+- **Test audit ditambahkan.** Shell dipompa melalui setiap tab pada skala teks 2.0 tanpa exception overflow, dan pengaturan reduce motion diverifikasi mencapai pohon widget.
+- **174 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.88.0-windows-x64.zip`. Linux: `Talos-v0.88.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.87.0
 
 Integrasi desktop: tray opt-in dengan minimalkan ke tray, impor URL drag-and-drop, dan entri desktop Linux.
