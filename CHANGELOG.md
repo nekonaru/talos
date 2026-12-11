@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.89.0
+
+Link stack on Home: paste links one by one into a visible stack, then download them all through the queue.
+
+### New features
+
+- **Stack links one by one.** Type or paste a link, tap the add-link button, and it becomes a numbered chip above the field. The field clears for the next link. Pasting several lines stacks every link at once, URLs are extracted from surrounding text, and duplicates are reported instead of stacked twice.
+- **Remove or clear.** Delete a single chip, or clear the whole list. The count line always shows how many links are ready.
+- **Download all from the stack.** Fetch queues the stacked links (plus anything still in the field) through the normal batch flow: probe each link, then download one by one in queue order. Cancelling the mode dialog keeps the stack intact.
+- **Save the stack.** The bookmark button saves every stacked link into Saved links when the stack is not empty.
+
+### Improvements
+
+- **177 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.89.0-windows-x64.zip`. Linux: `Talos-v0.89.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.88.0
 
 Accessibility and UX audit: status colors that pass WCAG AA in dark mode, a 48dp drag target, labeled selection toggles, and regression tests for contrast, 2.0 text scale, and reduce motion.

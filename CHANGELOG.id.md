@@ -5,6 +5,25 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.89.0
+
+Tumpukan tautan di Home: tempel tautan satu per satu ke tumpukan yang terlihat, lalu unduh semuanya lewat antrean.
+
+### Fitur baru
+
+- **Tumpuk tautan satu per satu.** Ketik atau tempel tautan, ketuk tombol tambah-tautan, dan tautan menjadi chip bernomor di atas kolom. Kolom bersih untuk tautan berikutnya. Menempel beberapa baris menumpuk semua tautan sekaligus, URL diekstrak dari teks sekitarnya, dan duplikat dilaporkan alih-alih ditumpuk dua kali.
+- **Hapus atau bersihkan.** Hapus satu chip, atau bersihkan seluruh daftar. Baris jumlah selalu menunjukkan berapa tautan yang siap.
+- **Unduh semua dari tumpukan.** Fetch mengantrekan tautan yang ditumpuk (plus yang masih ada di kolom) lewat alur batch normal: probe tiap tautan, lalu unduh satu per satu sesuai urutan antrean. Membatalkan dialog mode menjaga tumpukan tetap utuh.
+- **Simpan tumpukan.** Tombol bookmark menyimpan semua tautan yang ditumpuk ke Saved links bila tumpukan tidak kosong.
+
+### Peningkatan
+
+- **177 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.89.0-windows-x64.zip`. Linux: `Talos-v0.89.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.88.0
 
 Audit aksesibilitas dan UX: warna status yang lolos WCAG AA di mode gelap, target seret 48dp, toggle pilihan berlabel, dan test regresi untuk kontras, skala teks 2.0, dan reduce motion.

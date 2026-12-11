@@ -32,7 +32,12 @@ import 'package:talos/core/design_tokens.dart';
 import 'package:talos/core/settings_store.dart';
 import 'package:talos/core/theme.dart';
 import 'package:talos/screens/shell.dart' show TalosShell;
-import 'package:talos/screens/home_screen.dart' show deepLinkTargetUrl;
+import 'package:talos/screens/home_screen.dart'
+    show
+        deepLinkTargetUrl,
+        extractLinkCandidates,
+        linkStackLabel,
+        mergeLinkStack;
 import 'package:talos/screens/player_screen.dart';
 import 'package:talos/core/storage_bridge.dart';
 import 'package:talos/core/storage_cleanup.dart';
@@ -1049,6 +1054,79 @@ not-a-url
     expect(manager.tasks.first.request.videoMode, isFalse);
     expect(manager.tasks.first.request.customHeaders, 'X-Test: 1');
     await manager.resetAll();
+  });
+
+  test('link stack extracts candidates and dedupes in order', () {
+    expect(
+      extractLinkCandidates(
+        'check https://example.com/watch?v=1. and https://a.b/c, plus text',
+      ),
+      ['https://example.com/watch?v=1', 'https://a.b/c'],
+    );
+    expect(extractLinkCandidates('no links here'), isEmpty);
+
+    final stacked = mergeLinkStack(
+      ['https://example.com/one'],
+      'https://example.com/one https://example.com/two\nhttps://example.com/two',
+    );
+    expect(stacked, ['https://example.com/one', 'https://example.com/two']);
+    // The existing list is never mutated by a merge.
+    final base = ['https://example.com/one'];
+    mergeLinkStack(base, 'https://example.com/two');
+    expect(base, ['https://example.com/one']);
+  });
+
+  test('link stack label shows host and last segment, truncated', () {
+    expect(
+      linkStackLabel('https://www.youtube.com/watch?v=abc'),
+      'www.youtube.com / watch',
+    );
+    final long = linkStackLabel(
+      'https://example.com/some/really/long/path/segment-that-keeps-going',
+    );
+    expect(long.length, lessThanOrEqualTo(34));
+    expect(long.endsWith('…'), isTrue);
+    expect(linkStackLabel('not a url'), 'not a url');
+  });
+
+  testWidgets('link stack adds chips, dedupes, and removes one by one', (
+    tester,
+  ) async {
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+    });
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+
+    final field = find.byType(TextField).first;
+    await tester.enterText(field, 'https://example.com/first');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add_link));
+    await tester.pumpAndSettle();
+    expect(find.text('example.com / first'), findsOneWidget);
+    expect(find.text('1 link(s) ready to download'), findsOneWidget);
+
+    // Stacking the same link again must not duplicate the chip.
+    await tester.enterText(field, 'https://example.com/first');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add_link));
+    await tester.pumpAndSettle();
+    expect(find.text('example.com / first'), findsOneWidget);
+    expect(find.text('1 link(s) ready to download'), findsOneWidget);
+
+    await tester.enterText(field, 'https://example.com/second');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add_link));
+    await tester.pumpAndSettle();
+    expect(find.text('2 link(s) ready to download'), findsOneWidget);
+
+    // Deleting a chip removes only that link. Material 3 only reveals
+    // the delete glyph on hover, so tap the chip's trailing edge.
+    final chipRect = tester.getRect(find.byType(InputChip).first);
+    await tester.tapAt(Offset(chipRect.right - 10, chipRect.center.dy));
+    await tester.pumpAndSettle();
+    expect(find.text('1 link(s) ready to download'), findsOneWidget);
   });
 
   test('deep link target resolves talos schemes and passes http through', () {

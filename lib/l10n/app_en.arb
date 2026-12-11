@@ -193,6 +193,11 @@
   "trayQuit": "Quit",
   "itemSelected": "Selected",
   "itemNotSelected": "Not selected",
+  "addLinksToStack": "Add link(s) to list",
+  "linksReady": "{count} link(s) ready to download",
+  "@linksReady": { "placeholders": { "count": { "type": "int" } } },
+  "clearLinkStack": "Clear list",
+  "linkAlreadyInStack": "That link is already in the list",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {
