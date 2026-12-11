@@ -323,11 +323,15 @@ class TalosTheme {
         color: ink,
         height: 1.45,
       ),
+      // Tabular figures in the small text styles: progress percentages,
+      // speeds, ETAs, and timestamps keep a fixed digit width instead of
+      // jittering sideways on every tick.
       bodySmall: TextStyle(
         fontFamily: 'Inter',
         fontSize: TalosTypeScale.bodySmall,
         color: muted,
         height: 1.4,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
       labelLarge: TextStyle(
         fontFamily: 'Inter',
@@ -343,6 +347,7 @@ class TalosTheme {
         color: ink,
         height: 1.3,
         letterSpacing: 0.2,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
       labelSmall: TextStyle(
         fontFamily: 'Inter',
@@ -351,6 +356,7 @@ class TalosTheme {
         color: muted,
         height: 1.3,
         letterSpacing: 0.3,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
   }

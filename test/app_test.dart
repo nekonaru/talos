@@ -900,6 +900,59 @@ void main() {
     expect(volumeForVerticalDrag(0.8, 0), closeTo(0.8, 0.001));
   });
 
+  test('up next offers only once per completion', () {
+    expect(
+      shouldOfferUpNext(
+        isCompleted: true,
+        hasNext: true,
+        alreadyShowing: false,
+        switching: false,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldOfferUpNext(
+        isCompleted: true,
+        hasNext: true,
+        alreadyShowing: true,
+        switching: false,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldOfferUpNext(
+        isCompleted: true,
+        hasNext: false,
+        alreadyShowing: false,
+        switching: false,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldOfferUpNext(
+        isCompleted: false,
+        hasNext: true,
+        alreadyShowing: false,
+        switching: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('small text styles use tabular figures for numeric labels', () {
+    final theme = TalosTheme.build(
+      brightness: Brightness.dark,
+      accent: TalosAccent.bronze,
+    );
+    for (final style in [
+      theme.textTheme.bodySmall,
+      theme.textTheme.labelMedium,
+      theme.textTheme.labelSmall,
+    ]) {
+      expect(style?.fontFeatures, contains(FontFeature.tabularFigures()));
+    }
+  });
+
   test('auto advance only on completion with a next item', () {
     expect(shouldAutoAdvance(isCompleted: true, hasNext: true), isTrue);
     expect(shouldAutoAdvance(isCompleted: true, hasNext: false), isFalse);

@@ -5,6 +5,26 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.92.0
+
+Polish motion dan player: angka tabular, kartu hitung mundur up-next, sheet antrean putar, pop badge, dan kecepatan putar yang diingat.
+
+### Fitur baru
+
+- **Hitung mundur up-next.** Saat track selesai dan antrean punya item berikutnya, kartu menawarkannya dengan hitung mundur 5 detik. Lompat sekarang, tutup untuk tetap di sini, atau biarkan kedaluwarsa berpindah. Ulangi A-B tetap menang atas penyelesaian.
+- **Sheet antrean putar.** Tombol queue-music di player membuka seluruh antrean dengan item sekarang ditandai; ketuk baris mana pun untuk melompat ke sana.
+
+### Peningkatan
+
+- **Angka tabular.** Gaya teks kecil dan label waktu player kini memakai angka tabular, jadi persen, kecepatan, ETA, dan timestamp berhenti bergeser setiap tick.
+- **Pop badge.** Badge Downloads membesar singkat setiap hitungan aktif berubah (dilewati saat reduce motion).
+- **Kecepatan diingat.** Kecepatan putar diterapkan ulang otomatis saat track berganti.
+- **184 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.92.0-windows-x64.zip`. Linux: `Talos-v0.92.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.91.0
 
 Alur app: sheet progres batch langsung, unduh cepat dengan tekan lama, badge antrean, saran clipboard pintar, dan thumbnail asli di item terbaru.
