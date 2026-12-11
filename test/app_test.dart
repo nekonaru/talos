@@ -1240,6 +1240,59 @@ not-a-url
     expect(find.text('1 link(s) ready to download'), findsOneWidget);
   });
 
+  testWidgets('batch fetch from the stack shows per-link progress', (
+    tester,
+  ) async {
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+    });
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+
+    final field = find.byType(TextField).first;
+    // Stack two links one by one with the add button.
+    await tester.enterText(field, 'https://example.com/one');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add_link));
+    await tester.pumpAndSettle();
+    await tester.enterText(field, 'https://example.com/two');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add_link));
+    await tester.pumpAndSettle();
+    expect(find.text('2 link(s) ready to download'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Fetch all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fetch all'));
+    // The busy spinner never settles, so step until the dialog appears.
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.text('All as Video').evaluate().isNotEmpty) break;
+    }
+    expect(find.text('All as Video'), findsOneWidget);
+    await tester.tap(find.text('All as Video'));
+    // Probing and enqueueing run on real async work; wait for both tasks
+    // to land, then repaint the sheet rows.
+    await tester.runAsync(() async {
+      for (var i = 0; i < 200 && manager.tasks.length < 2; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Sheet rows reached Queued and the Close button is enabled.
+    expect(find.text('Queued'), findsWidgets);
+    expect(manager.tasks, hasLength(2));
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    // Stack cleared after a completed batch.
+    expect(find.text('2 link(s) ready to download'), findsNothing);
+    await tester.runAsync(() async => manager.resetAll());
+  });
+
   test('deep link target resolves talos schemes and passes http through', () {
     expect(
       deepLinkTargetUrl('https://example.com/watch?v=1'),

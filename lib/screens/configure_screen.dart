@@ -16,6 +16,7 @@ import '../core/playlist_filter.dart';
 import '../core/folder_rules.dart';
 import '../core/playlist_export.dart';
 import '../core/format.dart';
+import '../core/app_events.dart';
 import '../core/history_store.dart';
 import '../core/preset_store.dart';
 import '../gen/app_localizations.dart';
@@ -351,7 +352,15 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     navigator.maybePop();
     // Show on the previous route's messenger after the pop completes, so the
     // confirmation is not lost with this screen's disappearing Scaffold.
-    messenger.showSnackBar(SnackBar(content: Text(l.queued)));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l.queued),
+        action: SnackBarAction(
+          label: l.viewDownloads,
+          onPressed: () => talosTabRequest.value = 1,
+        ),
+      ),
+    );
   }
 
   @override

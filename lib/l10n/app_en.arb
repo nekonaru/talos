@@ -198,6 +198,11 @@
   "@linksReady": { "placeholders": { "count": { "type": "int" } } },
   "clearLinkStack": "Clear list",
   "linkAlreadyInStack": "That link is already in the list",
+  "batchWaiting": "Waiting",
+  "viewDownloads": "View",
+  "quickDownloadHint": "Long-press Fetch to download instantly with default settings.",
+  "clipboardSuggestion": "{count} link(s) in your clipboard - tap to use",
+  "@clipboardSuggestion": { "placeholders": { "count": { "type": "int" } } },
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

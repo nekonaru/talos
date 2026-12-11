@@ -10,6 +10,7 @@ import '../app_scope.dart';
 import '../core/app_events.dart';
 import '../core/app_info.dart';
 import '../core/format.dart';
+import '../core/design_tokens.dart';
 import '../core/download_manager.dart' show requestFromSettings;
 import '../core/history_store.dart';
 import '../core/storage_bridge.dart';
@@ -17,6 +18,7 @@ import '../gen/app_localizations.dart';
 import 'configure_screen.dart';
 import 'error_message.dart';
 import 'player_screen.dart';
+import '../widgets/history_thumbnail.dart';
 import '../widgets/motion_widgets.dart';
 import '../widgets/section_label.dart';
 import '../widgets/undo_snackbar.dart';
@@ -78,6 +80,46 @@ String linkStackLabel(String url) {
   return '${full.substring(0, 33)}…';
 }
 
+enum _BatchStatus { pending, probing, queued, failed }
+
+/// One row of the batch progress sheet.
+class _BatchItem {
+  _BatchItem(this.url);
+
+  final String url;
+  String? title;
+  _BatchStatus status = _BatchStatus.pending;
+}
+
+Widget _batchStatusIcon(BuildContext context, _BatchStatus status) {
+  final theme = Theme.of(context);
+  return switch (status) {
+    _BatchStatus.pending => const Icon(Icons.hourglass_empty),
+    _BatchStatus.probing => const SizedBox(
+      width: 20,
+      height: 20,
+      child: CircularProgressIndicator(strokeWidth: 2),
+    ),
+    _BatchStatus.queued => Icon(
+      Icons.check_circle_outline,
+      color: TalosStatusColors.successFor(theme.brightness),
+    ),
+    _BatchStatus.failed => Icon(
+      Icons.error_outline,
+      color: TalosStatusColors.errorFor(theme.brightness),
+    ),
+  };
+}
+
+String _batchStatusLabel(AppLocalizations l, _BatchStatus status) {
+  return switch (status) {
+    _BatchStatus.pending => l.batchWaiting,
+    _BatchStatus.probing => l.fetching,
+    _BatchStatus.queued => l.queued,
+    _BatchStatus.failed => l.failed,
+  };
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -106,6 +148,9 @@ class _HomeScreenState extends State<HomeScreen> {
   // Links the user stacked one by one. Session-only on purpose: the stack
   // is a staging area before Fetch, not another saved-links library.
   final List<String> _linkStack = [];
+  // URLs found in the clipboard at launch, offered as a suggestion chip
+  // instead of silently filling the field.
+  List<String> _clipboardSuggestion = const [];
   bool _showAllSaved = false;
   String _savedTagFilter = '';
   String _homeQuery = '';
@@ -160,12 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
           .where((u) => u.length > 10)
           .toList();
       if (matches.isEmpty || !mounted) return;
-      setState(() {
-        _urlController.text = matches.join('\n');
-        _urlController.selection = TextSelection.collapsed(
-          offset: _urlController.text.length,
-        );
-      });
+      setState(() => _clipboardSuggestion = matches);
     } catch (_) {
       // Clipboard is optional; silent fallback.
     }
@@ -325,6 +365,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _applyClipboardSuggestion() {
+    final text = _clipboardSuggestion.join('\n');
+    setState(() => _clipboardSuggestion = const []);
+    _urlController.text = text;
+    _urlController.selection = TextSelection.collapsed(offset: text.length);
+  }
+
   Future<void> _paste() async {
     ClipboardData? data;
     try {
@@ -395,6 +442,57 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     setState(() => _linkStack.clear());
     messenger.showSnackBar(SnackBar(content: Text(l.linksSaved(added))));
+  }
+
+  /// Long-press Fetch: probe and queue right away with the global video
+  /// defaults, skipping Configure entirely. Configure stays the path for
+  /// per-download choices; this is the fast lane for "just download it".
+  Future<void> _quickDownload() async {
+    if (_busy) return;
+    final combined = mergeLinkStack(_linkStack, _urlController.text);
+    final l = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    if (combined.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(l.invalidUrl)));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final manager = TalosScope.of(context);
+      final result = await manager.enqueueDiscoveredUrls(
+        combined,
+        audio: false,
+      );
+      if (!mounted) return;
+      if (result.queued > 0) {
+        setState(() {
+          _linkStack.clear();
+          _urlController.clear();
+        });
+      }
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            combined.length == 1
+                ? l.queued
+                : l.batchQueued(result.queued, combined.length),
+          ),
+          action: result.queued > 0
+              ? SnackBarAction(
+                  label: l.viewDownloads,
+                  onPressed: () => talosTabRequest.value = 1,
+                )
+              : null,
+        ),
+      );
+      if (result.failed > 0) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l.importUrlsFailed(result.failed))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   void _handleFetch() {
@@ -481,29 +579,134 @@ class _HomeScreenState extends State<HomeScreen> {
       final archivePath = settings.downloadArchive
           ? '${support.path}${Platform.pathSeparator}download_archive.txt'
           : '';
+      // Live progress sheet: one row per URL so a long batch is visible
+      // instead of a silent spinner ending in a bare count.
+      final items = [for (final url in urls) _BatchItem(url)];
       var queued = 0;
-      for (final url in urls) {
+      var sheetDone = false;
+      StateSetter? setSheetState;
+      void notifySheet() {
         try {
-          final probe = await manager.engine.probe(url, proxy: settings.proxy);
-          if (!mounted) return;
-          await manager.enqueue(
-            requestFromSettings(
-              settings,
-              url: probe.webpageUrl,
-              audio: isAudio,
-              outputDir: outputDir,
-              archivePath: archivePath,
-              includePlaylist: probe.isPlaylist,
-            ),
-            title: probe.title,
-            kind: isAudio ? HistoryKind.audio : HistoryKind.video,
-            thumbnailUrl: probe.thumbnail,
-          );
-          queued++;
+          setSheetState?.call(() {});
         } catch (_) {
-          // Continue with the rest even if one URL fails.
+          // The sheet is gone (app teardown); the loop keeps its count.
         }
       }
+
+      final loopDone = Completer<void>();
+      unawaited(() async {
+        try {
+          for (final item in items) {
+            item.status = _BatchStatus.probing;
+            notifySheet();
+            try {
+              final probe = await manager.engine.probe(
+                item.url,
+                proxy: settings.proxy,
+              );
+              item.title = probe.title;
+              await manager.enqueue(
+                requestFromSettings(
+                  settings,
+                  url: probe.webpageUrl,
+                  audio: isAudio,
+                  outputDir: outputDir,
+                  archivePath: archivePath,
+                  includePlaylist: probe.isPlaylist,
+                ),
+                title: probe.title,
+                kind: isAudio ? HistoryKind.audio : HistoryKind.video,
+                thumbnailUrl: probe.thumbnail,
+              );
+              item.status = _BatchStatus.queued;
+              queued++;
+            } catch (_) {
+              // One bad link never blocks the rest of the batch.
+              item.status = _BatchStatus.failed;
+            }
+            notifySheet();
+          }
+        } finally {
+          sheetDone = true;
+          notifySheet();
+          if (!loopDone.isCompleted) loopDone.complete();
+        }
+      }());
+
+      if (!mounted) {
+        await loopDone.future;
+        return;
+      }
+      await showModalBottomSheet<void>(
+        context: context,
+        isDismissible: false,
+        enableDrag: false,
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (context, setState) {
+            setSheetState = setState;
+            final sheetL = AppLocalizations.of(context)!;
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        sheetL.batchFetchTitle,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      trailing: sheetDone
+                          ? null
+                          : const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                    ),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 320),
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final item in items)
+                            ListTile(
+                              dense: true,
+                              leading: _batchStatusIcon(context, item.status),
+                              title: Text(
+                                item.title ?? linkStackLabel(item.url),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(
+                                linkStackLabel(item.url),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: Text(
+                                _batchStatusLabel(sheetL, item.status),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton(
+                      onPressed: sheetDone
+                          ? () => Navigator.of(sheetContext).pop()
+                          : null,
+                      child: Text(sheetL.close),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+      await loopDone.future;
       if (mounted && sourceUrls == null) setState(_urlController.clear);
       // A completed stack download empties the staging area; cancelling
       // the mode dialog above returns earlier and keeps the stack intact.
@@ -739,6 +942,36 @@ class _HomeScreenState extends State<HomeScreen> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (_clipboardSuggestion.isNotEmpty && url.isEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: ActionChip(
+                                    avatar: const Icon(
+                                      Icons.content_paste_rounded,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      l.clipboardSuggestion(
+                                        _clipboardSuggestion.length,
+                                      ),
+                                    ),
+                                    onPressed: _applyClipboardSuggestion,
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: l.close,
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () => setState(
+                                    () => _clipboardSuggestion = const [],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         TextField(
                           controller: _urlController,
                           focusNode: _urlFocus,
@@ -850,6 +1083,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 (_busy || (url.isEmpty && _linkStack.isEmpty))
                                 ? null
                                 : _handleFetch,
+                            onLongPress:
+                                (_busy || (url.isEmpty && _linkStack.isEmpty))
+                                ? null
+                                : () => unawaited(_quickDownload()),
                             icon: _busy
                                 ? const SizedBox(
                                     width: 20,
@@ -868,6 +1105,15 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                         ),
+                        if (!_busy && (url.isNotEmpty || _linkStack.isNotEmpty))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              l.quickDownloadHint,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
                         // Skeleton preview while the probe runs, so the wait
                         // shows the shape of the result instead of a bare button.
                         if (_busy) ...[
@@ -908,12 +1154,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: ListTile(
                         leading: Hero(
                           tag: historyHeroTag(entry.id, source: 'home'),
-                          child: Icon(
-                            entry.kind == HistoryKind.audio
-                                ? Icons.music_note
-                                : Icons.movie_outlined,
-                            color: theme.colorScheme.primary,
-                          ),
+                          child: HistoryThumbnail(entry: entry),
                         ),
                         title: Text(
                           entry.title,
