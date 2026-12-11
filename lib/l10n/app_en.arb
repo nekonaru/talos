@@ -206,6 +206,19 @@
   "upNext": "Up next",
   "playQueue": "Play queue",
   "nowPlaying": "Now playing",
+  "collections": "Collections",
+  "storageGaugeLabel": "Library storage",
+  "storageGauge": "{used} used · {free} free",
+  "@storageGauge": {
+    "placeholders": {
+      "used": { "type": "String" },
+      "free": { "type": "String" }
+    }
+  },
+  "addToCollection": "Add to collection",
+  "collectionApplied": "Collection applied to {count} item(s)",
+  "@collectionApplied": { "placeholders": { "count": { "type": "int" } } },
+  "last30Days": "Last 30 days",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

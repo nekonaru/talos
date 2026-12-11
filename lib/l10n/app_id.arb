@@ -212,6 +212,19 @@
   "upNext": "Berikutnya",
   "playQueue": "Antrean putar",
   "nowPlaying": "Sedang diputar",
+  "collections": "Koleksi",
+  "storageGaugeLabel": "Penyimpanan pustaka",
+  "storageGauge": "{used} terpakai · {free} bebas",
+  "@storageGauge": {
+    "placeholders": {
+      "used": { "type": "String" },
+      "free": { "type": "String" }
+    }
+  },
+  "addToCollection": "Tambahkan ke koleksi",
+  "collectionApplied": "Koleksi diterapkan ke {count} item",
+  "@collectionApplied": { "placeholders": { "count": { "type": "int" } } },
+  "last30Days": "30 hari terakhir",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

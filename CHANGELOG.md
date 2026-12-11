@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.93.0
+
+Library and insights: a 30-day activity heatmap, a storage gauge, per-collection sizes, and bulk collection assignment.
+
+### New features
+
+- **30-day heatmap.** Insights activity now includes a month grid where each square is a day, shaded by how busy it was, with its date and count on long-press.
+- **Storage gauge.** When the platform reports free space (Android), Insights shows how much of the device your library occupies beside the free amount.
+- **Collections breakdown.** Insights lists each collection with its item count and total size, largest first.
+- **Bulk collection.** Finished selection mode gains an Add to collection action that assigns one collection to every selected item in a single write, reusing the same picker dialog as single edits.
+
+### Improvements
+
+- **187 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.93.0-windows-x64.zip`. Linux: `Talos-v0.93.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.92.0
 
 Motion and player polish: tabular numbers, an up-next countdown card, a play-queue sheet, a badge pop, and remembered playback speed.

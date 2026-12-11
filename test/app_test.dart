@@ -786,6 +786,62 @@ void main() {
     expect(staleEntries(entries, 100), isEmpty);
   });
 
+  test('last30Days buckets count the last thirty days oldest first', () {
+    final now = DateTime(2026, 12, 11, 15);
+    int dayMs(int daysAgo) =>
+        now.subtract(Duration(days: daysAgo)).millisecondsSinceEpoch;
+    final stats = buildInsights([
+      entry('a', dateMs: dayMs(0)),
+      entry('b', dateMs: dayMs(0)),
+      entry('c', dateMs: dayMs(29)),
+      entry('d', dateMs: dayMs(30)),
+      entry('e', dateMs: dayMs(45)),
+    ], now: now);
+    expect(stats.last30Days, hasLength(30));
+    expect(stats.last30Days.last, 2);
+    expect(stats.last30Days.first, 1);
+    expect(stats.last30Days.fold<int>(0, (a, b) => a + b), 3);
+  });
+
+  test('collection breakdown counts bytes and skips uncollected', () {
+    final entries = [
+      entry('a', dateMs: 1, sizeBytes: 100)..collection = 'Music',
+      entry('b', dateMs: 2, sizeBytes: 300)..collection = 'Music',
+      entry('c', dateMs: 3, sizeBytes: 50)..collection = 'Clips',
+      entry('d', dateMs: 4, sizeBytes: 999),
+    ];
+    final rows = collectionBreakdown(entries);
+    expect(rows, hasLength(2));
+    expect(rows.first.name, 'Music');
+    expect(rows.first.count, 2);
+    expect(rows.first.bytes, 400);
+    expect(rows.last.name, 'Clips');
+  });
+
+  test('setCollectionMany applies once and persists', () async {
+    final store = await HistoryStore.load();
+    await store.add(entry('m1', dateMs: 100));
+    await store.add(entry('m2', dateMs: 200));
+    await store.add(entry('m3', dateMs: 300));
+    final changed = await store.setCollectionMany([
+      'm1',
+      'm3',
+      'missing',
+    ], '  Bulk   Picks ');
+    expect(changed, 2);
+    final reloaded = await HistoryStore.load();
+    expect(
+      reloaded.entries.firstWhere((e) => e.id == 'm1').collection,
+      'Bulk Picks',
+    );
+    expect(
+      reloaded.entries.firstWhere((e) => e.id == 'm3').collection,
+      'Bulk Picks',
+    );
+    expect(reloaded.entries.firstWhere((e) => e.id == 'm2').collection, '');
+    expect(await store.setCollectionMany([], 'x'), 0);
+  });
+
   test('collection persists and normalizes on set', () async {
     final store = await HistoryStore.load();
     final item = entry('col1', dateMs: 100)..collection = 'Workshops';

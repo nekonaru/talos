@@ -9,6 +9,15 @@ import 'secure_file.dart';
 
 enum HistoryKind { video, audio }
 
+/// Normalizes a collection name: trimmed, internal whitespace collapsed,
+/// capped at 40 characters so filter chips stay readable.
+String normalizeCollectionName(String collection) {
+  final normalized = collection.trim().replaceAll(RegExp(r'\s+'), ' ');
+  return normalized.length > 40
+      ? normalized.substring(0, 40).trim()
+      : normalized;
+}
+
 /// Shared hero tag linking a history card thumbnail to the player artwork,
 /// so opening a finished download animates the thumbnail into place.
 ///
@@ -396,13 +405,8 @@ class HistoryStore extends ChangeNotifier {
   }
 
   /// Assigns (or clears, with empty text) the collection of one entry.
-  /// Names are trimmed, internal whitespace is collapsed, and length is
-  /// capped so filter chips stay readable.
   Future<void> setCollection(String id, String collection) async {
-    final normalized = collection.trim().replaceAll(RegExp(r'\s+'), ' ');
-    final capped = normalized.length > 40
-        ? normalized.substring(0, 40).trim()
-        : normalized;
+    final capped = normalizeCollectionName(collection);
     for (final entry in _entries) {
       if (entry.id == id) {
         entry.collection = capped;
@@ -412,6 +416,25 @@ class HistoryStore extends ChangeNotifier {
     revision++;
     notifyListeners();
     await _persist();
+  }
+
+  /// Assigns a collection to many entries in a single persisted write.
+  /// Returns how many entries actually matched.
+  Future<int> setCollectionMany(Iterable<String> ids, String collection) async {
+    final capped = normalizeCollectionName(collection);
+    final idSet = ids.toSet();
+    var changed = 0;
+    for (final entry in _entries) {
+      if (idSet.contains(entry.id)) {
+        entry.collection = capped;
+        changed++;
+      }
+    }
+    if (changed == 0) return 0;
+    revision++;
+    notifyListeners();
+    await _persist();
+    return changed;
   }
 
   Future<void> addMany(Iterable<HistoryEntry> entries) async {
