@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.91.0
+
+App flow: a live batch progress sheet, quick download by long-press, a queue badge, smart clipboard suggestions, and real thumbnails in recent items.
+
+### New features
+
+- **Batch progress sheet.** Fetch All now shows one row per link with a live status (waiting, probing, queued, failed) instead of a silent spinner and a final count. The sheet cannot be dismissed mid-run and closes when the batch finishes.
+- **Quick download.** Long-press the Fetch button to probe and queue instantly with your default video settings, skipping Configure. A hint line under the button advertises it when links are present.
+- **View action.** The queued confirmation snackbar (including from Configure) offers View, which jumps straight to the Downloads tab.
+- **Queue badge.** The Downloads tab icon carries a live count of active work (running, queued, paused), capped at 99+, on both the navigation bar and the wide-layout rail.
+- **Smart clipboard suggestion.** Links found in the clipboard at launch now appear as a dismissible suggestion chip ("N link(s) in your clipboard - tap to use") instead of silently filling the field.
+- **Real thumbnails in recent items.** Home recent downloads show their artwork via the shared HistoryThumbnail widget, keeping the hero flight into the player.
+
+### Improvements
+
+- **182 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.91.0-windows-x64.zip`. Linux: `Talos-v0.91.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.90.0
 
 Bugfix wave from a full audit: twelve confirmed defects fixed, each with a regression test.

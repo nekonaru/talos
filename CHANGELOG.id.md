@@ -5,6 +5,27 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.91.0
+
+Alur app: sheet progres batch langsung, unduh cepat dengan tekan lama, badge antrean, saran clipboard pintar, dan thumbnail asli di item terbaru.
+
+### Fitur baru
+
+- **Sheet progres batch.** Fetch All kini menampilkan satu baris per tautan dengan status langsung (menunggu, probing, antre, gagal) alih-alih spinner senyap dan hitungan akhir. Sheet tidak dapat ditutup di tengah jalan dan tertutup saat batch selesai.
+- **Unduh cepat.** Tekan lama tombol Fetch untuk langsung probe dan antre dengan pengaturan video bawaanmu, melewati Configure. Baris petunjuk di bawah tombol mengiklankannya saat ada tautan.
+- **Aksi Lihat.** Snackbar konfirmasi antre (termasuk dari Configure) menawarkan Lihat, yang langsung berpindah ke tab Downloads.
+- **Badge antrean.** Ikon tab Downloads membawa hitungan langsung pekerjaan aktif (berjalan, mengantre, dijeda), maksimal 99+, di navigation bar dan rail layout lebar.
+- **Saran clipboard pintar.** Tautan yang ditemukan di clipboard saat aplikasi dibuka kini muncul sebagai chip saran yang dapat ditutup ("N tautan di clipboard - ketuk untuk memakai") alih-alih mengisi kolom diam-diam.
+- **Thumbnail asli di item terbaru.** Unduhan terbaru di Home menampilkan artworknya lewat widget HistoryThumbnail bersama, tetap dengan hero ke player.
+
+### Peningkatan
+
+- **182 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.91.0-windows-x64.zip`. Linux: `Talos-v0.91.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.90.0
 
 Wave perbaikan bug dari audit penuh: dua belas cacat terkonfirmasi diperbaiki, masing-masing dengan test regresi.

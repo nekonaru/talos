@@ -204,6 +204,11 @@
   "@linksReady": { "placeholders": { "count": { "type": "int" } } },
   "clearLinkStack": "Bersihkan daftar",
   "linkAlreadyInStack": "Tautan itu sudah ada di daftar",
+  "batchWaiting": "Menunggu",
+  "viewDownloads": "Lihat",
+  "quickDownloadHint": "Tekan lama Fetch untuk langsung mengunduh dengan pengaturan bawaan.",
+  "clipboardSuggestion": "{count} tautan di clipboard - ketuk untuk memakai",
+  "@clipboardSuggestion": { "placeholders": { "count": { "type": "int" } } },
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

@@ -14,6 +14,7 @@ import '../core/app_events.dart';
 import '../core/design_tokens.dart';
 import '../core/desktop_tray.dart';
 import '../core/download_manager.dart' show parseUrlList, queueWidgetState;
+import '../core/engine/models.dart' show TaskStatus;
 import '../core/motion.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
@@ -189,6 +190,31 @@ class _TalosShellState extends State<TalosShell>
     );
   }
 
+  /// Downloads tab icon with a live count badge for active work
+  /// (running, queued, or paused). Listens to the manager only around
+  /// this icon, so progress ticks do not rebuild the whole shell.
+  Widget _downloadsIcon(bool selected) {
+    final manager = TalosScope.read(context);
+    return ListenableBuilder(
+      listenable: manager,
+      builder: (context, _) {
+        final active = manager.tasks
+            .where(
+              (t) =>
+                  t.status == TaskStatus.running ||
+                  t.status == TaskStatus.queued ||
+                  t.status == TaskStatus.paused,
+            )
+            .length;
+        return Badge(
+          isLabelVisible: active > 0,
+          label: Text(active > 99 ? '99+' : '$active'),
+          child: Icon(selected ? Icons.download : Icons.download_outlined),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
@@ -202,8 +228,8 @@ class _TalosShellState extends State<TalosShell>
         label: l.home,
       ),
       NavigationDestination(
-        icon: const Icon(Icons.download_outlined),
-        selectedIcon: const Icon(Icons.download),
+        icon: _downloadsIcon(false),
+        selectedIcon: _downloadsIcon(true),
         label: l.downloads,
       ),
       NavigationDestination(
@@ -233,8 +259,8 @@ class _TalosShellState extends State<TalosShell>
                       label: Text(l.home),
                     ),
                     NavigationRailDestination(
-                      icon: const Icon(Icons.download_outlined),
-                      selectedIcon: const Icon(Icons.download),
+                      icon: _downloadsIcon(false),
+                      selectedIcon: _downloadsIcon(true),
                       label: Text(l.downloads),
                     ),
                     NavigationRailDestination(
