@@ -38,6 +38,46 @@ String? deepLinkTargetUrl(String raw) {
   return target.trim();
 }
 
+/// Extracts every plausible http(s) URL from free text: surrounding prose
+/// and trailing punctuation are dropped, anything without a host is
+/// skipped. Used by the link stack so pasting a paragraph stacks only the
+/// real links inside it.
+List<String> extractLinkCandidates(String text) {
+  final out = <String>[];
+  for (final match in RegExp(r'https?://\S+').allMatches(text)) {
+    final url = trimUrlPunctuation(match.group(0)!);
+    if (url.length <= 10) continue;
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.host.isEmpty) continue;
+    out.add(url);
+  }
+  return out;
+}
+
+/// Appends every new URL found in [incomingText] to [existing], keeping
+/// order and skipping exact duplicates. Returns a new list; the input is
+/// never mutated.
+List<String> mergeLinkStack(List<String> existing, String incomingText) {
+  final out = [...existing];
+  final seen = out.toSet();
+  for (final url in extractLinkCandidates(incomingText)) {
+    if (seen.add(url)) out.add(url);
+  }
+  return out;
+}
+
+/// Short human label for one stacked link chip: host plus the last path
+/// segment, truncated so a long watch URL cannot stretch the row.
+String linkStackLabel(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.host.isEmpty) return url;
+  final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+  final tail = segments.isEmpty ? '' : ' / ${segments.last}';
+  final full = '${uri.host}$tail';
+  if (full.length <= 34) return full;
+  return '${full.substring(0, 33)}…';
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -63,6 +103,9 @@ class _HomeScreenState extends State<HomeScreen> {
   bool? _batteryLow;
   AppLifecycleListener? _lifecycleListener;
   bool _sharedUrlApplied = false;
+  // Links the user stacked one by one. Session-only on purpose: the stack
+  // is a staging area before Fetch, not another saved-links library.
+  final List<String> _linkStack = [];
   bool _showAllSaved = false;
   String _savedTagFilter = '';
   String _homeQuery = '';
@@ -310,7 +353,67 @@ class _HomeScreenState extends State<HomeScreen> {
     messenger.showSnackBar(SnackBar(content: Text(l.linksSaved(added))));
   }
 
+  /// Moves every URL currently in the field into the stack. Duplicates are
+  /// reported instead of stacked twice. The field clears so the next paste
+  /// can be stacked right away.
+  void _mergeFieldToStack() {
+    final l = AppLocalizations.of(context)!;
+    final merged = mergeLinkStack(_linkStack, _urlController.text);
+    final messenger = ScaffoldMessenger.of(context);
+    if (merged.length == _linkStack.length) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            extractLinkCandidates(_urlController.text).isEmpty
+                ? l.invalidUrl
+                : l.linkAlreadyInStack,
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _linkStack
+        ..clear()
+        ..addAll(merged);
+      _urlController.clear();
+    });
+    _urlFocus.requestFocus();
+  }
+
+  void _clearLinkStack() {
+    setState(() => _linkStack.clear());
+  }
+
+  /// Saves every stacked link into Saved links, then empties the stack.
+  Future<void> _saveStackLinks() async {
+    final l = AppLocalizations.of(context)!;
+    if (_linkStack.isEmpty) return;
+    final manager = TalosScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final added = await manager.savedLinks.addMany(_linkStack);
+    if (!mounted) return;
+    setState(() => _linkStack.clear());
+    messenger.showSnackBar(SnackBar(content: Text(l.linksSaved(added))));
+  }
+
   void _handleFetch() {
+    // A non-empty stack wins: Fetch queues the whole stack (plus anything
+    // still typed in the field) through the batch path, one by one.
+    if (_linkStack.isNotEmpty) {
+      final combined = mergeLinkStack(_linkStack, _urlController.text);
+      if (combined.length == 1) {
+        final only = combined.single;
+        setState(() {
+          _linkStack.clear();
+          _urlController.clear();
+        });
+        unawaited(_fetch(only));
+      } else {
+        unawaited(_batchFetch(sourceUrls: combined, fromStack: true));
+      }
+      return;
+    }
     final urls = _detectUrls(_urlController.text);
     if (urls.length > 1) {
       unawaited(_batchFetch());
@@ -328,7 +431,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _batchFetch({List<String>? sourceUrls}) async {
+  Future<void> _batchFetch({
+    List<String>? sourceUrls,
+    bool fromStack = false,
+  }) async {
     // Saved links can be downloaded in bulk by passing their URLs explicitly;
     // otherwise use the URLs detected in the input field.
     final urls = sourceUrls ?? _detectUrls(_urlController.text);
@@ -399,6 +505,14 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       }
       if (mounted && sourceUrls == null) setState(_urlController.clear);
+      // A completed stack download empties the staging area; cancelling
+      // the mode dialog above returns earlier and keeps the stack intact.
+      if (mounted && fromStack) {
+        setState(() {
+          _linkStack.clear();
+          _urlController.clear();
+        });
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l.batchQueued(queued, urls.length))),
@@ -626,6 +740,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           focusNode: _urlFocus,
                           keyboardType: TextInputType.url,
                           textInputAction: TextInputAction.go,
+                          // Pasting several lines stacks every link at
+                          // once instead of leaving a wall of text to
+                          // parse at Fetch time.
+                          onChanged: (value) {
+                            if (value.contains('\n')) {
+                              _mergeFieldToStack();
+                            }
+                          },
                           onSubmitted: (_) => _handleFetch(),
                           style: theme.textTheme.bodyLarge,
                           decoration: InputDecoration(
@@ -641,20 +763,31 @@ class _HomeScreenState extends State<HomeScreen> {
                                     onPressed: _urlController.clear,
                                   ),
                                 IconButton(
+                                  tooltip: l.addLinksToStack,
+                                  icon: const Icon(Icons.add_link),
+                                  onPressed: detected.isEmpty
+                                      ? null
+                                      : _mergeFieldToStack,
+                                ),
+                                IconButton(
                                   tooltip: l.paste,
                                   icon: const Icon(Icons.content_paste_rounded),
                                   onPressed: _paste,
                                 ),
                                 IconButton(
-                                  tooltip: l.saveLink,
+                                  tooltip: _linkStack.isNotEmpty
+                                      ? l.saveAllLinks
+                                      : l.saveLink,
                                   icon: Icon(
                                     manager.savedLinks.contains(url)
                                         ? Icons.bookmark_added_rounded
                                         : Icons.bookmark_add_outlined,
                                   ),
-                                  onPressed: detected.isEmpty
-                                      ? null
-                                      : _saveCurrentLink,
+                                  onPressed: _linkStack.isNotEmpty
+                                      ? _saveStackLinks
+                                      : (detected.isEmpty
+                                            ? null
+                                            : _saveCurrentLink),
                                 ),
                                 if (isBatch)
                                   IconButton(
@@ -668,11 +801,45 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                         ),
+                        if (_linkStack.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (var i = 0; i < _linkStack.length; i++)
+                                InputChip(
+                                  avatar: Text('${i + 1}'),
+                                  label: Text(linkStackLabel(_linkStack[i])),
+                                  onDeleted: _busy
+                                      ? null
+                                      : () => setState(
+                                          () => _linkStack.removeAt(i),
+                                        ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Text(
+                                l.linksReady(_linkStack.length),
+                                style: theme.textTheme.bodySmall,
+                              ),
+                              const Spacer(),
+                              TextButton(
+                                onPressed: _busy ? null : _clearLinkStack,
+                                child: Text(l.clearLinkStack),
+                              ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         SizedBox(
                           height: 52,
                           child: FilledButton.icon(
-                            onPressed: (_busy || url.isEmpty)
+                            onPressed:
+                                (_busy || (url.isEmpty && _linkStack.isEmpty))
                                 ? null
                                 : _handleFetch,
                             icon: _busy
@@ -687,7 +854,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             label: Text(
                               _busy
                                   ? l.fetching
-                                  : (isBatch ? l.fetchAll : l.fetch),
+                                  : (_linkStack.isNotEmpty || isBatch
+                                        ? l.fetchAll
+                                        : l.fetch),
                             ),
                           ),
                         ),

@@ -199,6 +199,11 @@
   "trayQuit": "Keluar",
   "itemSelected": "Terpilih",
   "itemNotSelected": "Tidak terpilih",
+  "addLinksToStack": "Tambahkan tautan ke daftar",
+  "linksReady": "{count} tautan siap diunduh",
+  "@linksReady": { "placeholders": { "count": { "type": "int" } } },
+  "clearLinkStack": "Bersihkan daftar",
+  "linkAlreadyInStack": "Tautan itu sudah ada di daftar",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {
