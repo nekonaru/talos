@@ -19,6 +19,8 @@ import 'package:talos/core/engine/command_builder.dart';
 import 'package:talos/core/engine/engine.dart';
 import 'package:talos/core/engine/models.dart';
 import 'package:talos/core/engine/progress_parser.dart';
+import 'package:talos/core/format.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:talos/core/history_store.dart';
 import 'package:talos/core/insights.dart';
 import 'package:talos/core/playlist_export.dart';
@@ -38,6 +40,7 @@ import 'package:talos/screens/home_screen.dart'
         extractLinkCandidates,
         linkStackLabel,
         mergeLinkStack;
+import 'package:talos/gen/app_localizations.dart';
 import 'package:talos/screens/player_screen.dart';
 import 'package:talos/core/storage_bridge.dart';
 import 'package:talos/core/storage_cleanup.dart';
@@ -343,6 +346,75 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('finished grid survives 2.0 text scale with entries', (
+    tester,
+  ) async {
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(
+      () => tester.binding.platformDispatcher.clearTextScaleFactorTestValue(),
+    );
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+      await manager.settings.mutate((s) => s.copyWith(finishedGridView: true));
+      for (var i = 0; i < 4; i++) {
+        await manager.history.add(
+          HistoryEntry(
+            id: 'grid-$i',
+            title: 'A very long finished download title that wraps lines',
+            url: 'https://example.com/$i',
+            filePath: '/tmp/grid-$i.mp4',
+            kind: i.isEven ? HistoryKind.video : HistoryKind.audio,
+            dateMs: 1700000000000 - i * 1000,
+            sizeBytes: 1234567,
+            collection: 'ACollectionWithALongName',
+          ),
+        );
+      }
+    });
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Downloads'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finished'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('player error screen can skip to the next queued item', (
+    tester,
+  ) async {
+    // Empty paths fail the load immediately into the error state, without
+    // touching the platform player (which fake-async tests cannot drive).
+    HistoryEntry broken(String id, String title) => HistoryEntry(
+      id: id,
+      title: title,
+      url: 'https://example.com/$id',
+      filePath: '',
+      kind: HistoryKind.video,
+      dateMs: 1700000000000,
+    );
+    final first = broken('err-1', 'First broken');
+    final second = broken('err-2', 'Second broken');
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('en')],
+        home: PlayerScreen(entry: first, queue: [first, second]),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.skip_next_rounded), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.skip_next_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Second broken'), findsOneWidget);
   });
 
   testWidgets('reduce motion setting disables animations', (tester) async {
@@ -780,6 +852,36 @@ void main() {
   test('history hero tag is stable per entry', () {
     expect(historyHeroTag('x'), historyHeroTag('x'));
     expect(historyHeroTag('x'), isNot(historyHeroTag('y')));
+    // Same entry on two visible tabs must not collide (shell bug fix).
+    expect(
+      historyHeroTag('x', source: 'home'),
+      isNot(historyHeroTag('x', source: 'downloads')),
+    );
+    expect(historyHeroTag('x'), 'history-player-x');
+  });
+
+  test('formatDate is empty for undated entries', () {
+    expect(formatDate(0), '');
+    expect(formatDate(-5), '');
+    expect(formatDate(1700000000000), isNotEmpty);
+  });
+
+  test('csv export round trips the collection column', () async {
+    final store = await HistoryStore.load();
+    final item = entry('csv1', dateMs: 100)..collection = 'Workshops';
+    await store.add(item);
+    final csv = store.exportCsv();
+    expect(csv.split('\n').first, contains('collection'));
+    final restored = historyFromCsv(csv);
+    expect(
+      restored.firstWhere((e) => e.title == item.title).collection,
+      'Workshops',
+    );
+    // An old header without the column still parses (collection empty).
+    const oldCsv =
+        'title,url,kind,filePath,sizeBytes,dateMs,favorite\n'
+        'Old,https://example.com/o,video,/tmp/o.mp4,10,100,0\n';
+    expect(historyFromCsv(oldCsv).single.collection, '');
   });
 
   test('player queue indexes stop at both ends', () {
@@ -922,6 +1024,8 @@ not-a-url
         ..etaSeconds = eta;
     }
 
+    // Only the running task has a live ETA; queued/paused ETAs are stale
+    // leftovers from earlier runs and must not be summed.
     final remaining = queueRemainingSeconds([
       task('a', TaskStatus.running, 30),
       task('b', TaskStatus.queued, 15),
@@ -929,7 +1033,7 @@ not-a-url
       task('d', TaskStatus.paused, 99),
       task('e', TaskStatus.failed, 99),
     ]);
-    expect(remaining, const Duration(seconds: 45));
+    expect(remaining, const Duration(seconds: 30));
     expect(queueRemainingSeconds([task('x', TaskStatus.queued, null)]), isNull);
   });
 
@@ -1035,7 +1139,14 @@ not-a-url
 
     await manager.resumeTask(c);
     expect(c.status, TaskStatus.queued);
+    expect(c.etaSeconds, isNull);
     expect(titles(), ['c', 'a', 'b']);
+
+    // The UI shows Cancel for paused tasks, so cancel must work there.
+    await manager.pauseTask(c);
+    expect(c.status, TaskStatus.paused);
+    await manager.cancel(c);
+    expect(c.status, TaskStatus.cancelled);
     await manager.resetAll();
   });
 

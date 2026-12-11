@@ -67,9 +67,19 @@ const List<int> sleepTimerMinutes = [5, 10, 15, 30, 45, 60];
 /// when a track finishes. The queue is the finished list the user picked
 /// the entry from, in display order.
 class PlayerScreen extends StatefulWidget {
-  const PlayerScreen({super.key, required this.entry, this.queue = const []});
+  const PlayerScreen({
+    super.key,
+    required this.entry,
+    this.queue = const [],
+    this.heroTag,
+  });
 
   final HistoryEntry entry;
+
+  /// Hero tag to fly from the calling screen. Must match the source
+  /// widget's `historyHeroTag(entry.id, source: ...)` so a same-tag hero
+  /// on another visible tab cannot collide. Null derives the default tag.
+  final String? heroTag;
 
   /// Entries forming the playback queue, including [entry]. Empty means
   /// play only [entry].
@@ -97,6 +107,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Duration? _repeatEnd;
 
   HistoryEntry get _entry => _queue[_index];
+
+  String get _heroTag => widget.heroTag ?? historyHeroTag(_entry.id);
 
   @override
   void initState() {
@@ -241,16 +253,19 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   void _previous() {
     final controller = _controller;
-    if (controller == null) return;
     // Well into a track, Previous restarts it (common player behavior).
-    if (controller.value.position > const Duration(seconds: 3)) {
+    // Without a controller (a failed item on the error screen) there is
+    // no position to restart from, so Previous just moves in the queue.
+    if (controller != null &&
+        controller.value.isInitialized &&
+        controller.value.position > const Duration(seconds: 3)) {
       unawaited(controller.seekTo(Duration.zero));
       return;
     }
     final prev = previousQueueIndex(_index, _queue.length);
     if (prev != null) {
       unawaited(_switchTo(prev));
-    } else {
+    } else if (controller != null) {
       unawaited(controller.seekTo(Duration.zero));
     }
   }
@@ -428,12 +443,20 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
     Widget body;
     if (_error != null) {
-      body = _PlayerError(onOpenExternally: _openExternally);
+      // A broken item must not wedge the whole queue: offer queue moves
+      // right on the error screen.
+      final next = nextQueueIndex(_index, _queue.length);
+      final prev = previousQueueIndex(_index, _queue.length);
+      body = _PlayerError(
+        onOpenExternally: _openExternally,
+        onPrevious: prev != null ? _previous : null,
+        onNext: next != null ? _next : null,
+      );
     } else if (!_ready) {
       // Hero destination while the file opens: the incoming thumbnail
       // lands here, then the same tag moves to the video or artwork.
       body = Hero(
-        tag: historyHeroTag(entry.id),
+        tag: _heroTag,
         child: Container(
           color: Colors.black,
           constraints: const BoxConstraints.expand(),
@@ -455,6 +478,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ? _AudioView(
                       entry: entry,
                       controller: controller,
+                      heroTag: _heroTag,
                       onTap: _onStageTap,
                       onDoubleTap: _togglePlay,
                     )
@@ -472,11 +496,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         ),
                         onVerticalDragUpdate: _onVolumeDragUpdate,
                         onVerticalDragEnd: (_) => _onVolumeDragEnd(),
+                        onVerticalDragCancel: _onVolumeDragEnd,
                         child: Stack(
                           children: [
                             Center(
                               child: Hero(
-                                tag: historyHeroTag(entry.id),
+                                tag: _heroTag,
                                 child: AspectRatio(
                                   aspectRatio: controller.value.aspectRatio == 0
                                       ? 16 / 9
@@ -564,12 +589,14 @@ class _AudioView extends StatelessWidget {
   const _AudioView({
     required this.entry,
     required this.controller,
+    required this.heroTag,
     required this.onTap,
     required this.onDoubleTap,
   });
 
   final HistoryEntry entry;
   final VideoPlayerController controller;
+  final String heroTag;
   final VoidCallback onTap;
   final VoidCallback onDoubleTap;
 
@@ -589,7 +616,7 @@ class _AudioView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Hero(
-                tag: historyHeroTag(entry.id),
+                tag: heroTag,
                 child: _Artwork(
                   url: entry.thumbnailUrl,
                   icon: Icons.music_note,
@@ -666,9 +693,15 @@ class _Artwork extends StatelessWidget {
 }
 
 class _PlayerError extends StatelessWidget {
-  const _PlayerError({required this.onOpenExternally});
+  const _PlayerError({
+    required this.onOpenExternally,
+    this.onPrevious,
+    this.onNext,
+  });
 
   final VoidCallback onOpenExternally;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
 
   @override
   Widget build(BuildContext context) {
@@ -697,6 +730,25 @@ class _PlayerError extends StatelessWidget {
               icon: const Icon(Icons.open_in_new),
               label: Text(l.openWithSystemPlayer),
             ),
+            if (onPrevious != null || onNext != null) ...[
+              const SizedBox(height: 16),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: l.previousTrack,
+                    icon: const Icon(Icons.skip_previous_rounded, size: 28),
+                    onPressed: onPrevious,
+                  ),
+                  const SizedBox(width: 16),
+                  IconButton(
+                    tooltip: l.nextTrack,
+                    icon: const Icon(Icons.skip_next_rounded, size: 28),
+                    onPressed: onNext,
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

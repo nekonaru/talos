@@ -11,7 +11,14 @@ enum HistoryKind { video, audio }
 
 /// Shared hero tag linking a history card thumbnail to the player artwork,
 /// so opening a finished download animates the thumbnail into place.
-String historyHeroTag(String entryId) => 'history-player-$entryId';
+///
+/// The optional [source] keeps tags unique when several screens show the
+/// same entry at once (Home recent list and Downloads Finished both live
+/// in the shell's IndexedStack; identical tags there make Flutter throw
+/// "multiple heroes share the same tag" and can fly the wrong widget).
+String historyHeroTag(String entryId, {String? source}) => source == null
+    ? 'history-player-$entryId'
+    : 'history-player-$source-$entryId';
 
 class HistoryEntry {
   HistoryEntry({
@@ -210,6 +217,7 @@ List<HistoryEntry> historyFromCsv(String csv) {
   final sizeAt = column('sizebytes', 4);
   final dateAt = column('datems', 5);
   final favoriteAt = column('favorite', 6);
+  final collectionAt = column('collection', 7);
 
   final base = DateTime.now().microsecondsSinceEpoch.toRadixString(16);
   final rows = hasHeader ? records.skip(1) : records;
@@ -231,6 +239,7 @@ List<HistoryEntry> historyFromCsv(String csv) {
           sizeBytes: int.tryParse(cell(sizeAt)),
           dateMs: int.tryParse(cell(dateAt)) ?? 0,
           favorite: cell(favoriteAt) == '1',
+          collection: cell(collectionAt),
         ),
       );
     } catch (_) {
@@ -477,7 +486,7 @@ class HistoryStore extends ChangeNotifier {
     }
 
     final buffer = StringBuffer(
-      'title,url,kind,filePath,sizeBytes,dateMs,favorite\n',
+      'title,url,kind,filePath,sizeBytes,dateMs,favorite,collection\n',
     );
     for (final entry in _entries) {
       buffer
@@ -494,6 +503,8 @@ class HistoryStore extends ChangeNotifier {
         ..write(entry.dateMs)
         ..write(',')
         ..write(entry.favorite ? '1' : '0')
+        ..write(',')
+        ..write(cell(entry.collection))
         ..write('\n');
     }
     return buffer.toString();

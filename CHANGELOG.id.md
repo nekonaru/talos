@@ -5,6 +5,30 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.90.0
+
+Wave perbaikan bug dari audit penuh: dua belas cacat terkonfirmasi diperbaiki, masing-masing dengan test regresi.
+
+### Perbaikan bug
+
+- **Tabrakan tag hero.** Home dan Downloads menampilkan entri yang sama dengan tag hero yang sama di dalam satu IndexedStack, yang dapat melempar "multiple heroes share the same tag" saat membuka player. Tag kini sadar sumber.
+- **Cancel tidak berfungsi untuk task yang di-pause.** Tombol Cancel tampil tetapi manager mengabaikan task paused. Cancel kini berfungsi, dan task paused tidak lagi ditawari Retry (yang diam-diam memulai ulang).
+- **Item player rusak mengganjal antrean.** File yang gagal dibuka kini menampilkan tombol Sebelumnya dan Berikutnya di layar galat alih-alih menghentikan seluruh antrean.
+- **Pause terlambat dapat menduplikasi file selesai.** Jeda setelah engine selesai tetapi sebelum penyimpanan tidak lagi membuang unduhan yang sudah selesai; lanjut tidak lagi mengunduh ulang sebagai Title(1).
+- **Label volume macet.** Seretan vertikal yang dibatalkan kini membersihkan overlay volume.
+- **Tanggal 1970.** Baris riwayat tanpa tanggal tidak lagi tampil sebagai 01.01.1970.
+- **Estimasi ETA basi.** Estimasi sisa waktu kini hanya menghitung task yang berjalan, dan lanjut/retry membersihkan ETA lama.
+- **Chip salah terhapus.** Chip tumpukan terhapus berdasarkan nilai, bukan indeks yang ditangkap.
+- **CSV kehilangan koleksi.** Ekspor dan impor CSV riwayat kini membawa kolom koleksi, toleran terhadap file lama tanpanya.
+- **Timeout yang tidak benar-benar timeout.** Panggilan probe/versi desktop meningkat dari terminate ke kill paksa setelah masa tenggang.
+- **Tumpukan backup otomatis.** Backup otomatis desktop hanya menyimpan empat file bertanggal terbaru.
+- **Import replace menyisakan task paused.** Ganti antrean kini mengganti task paused bersama yang mengantre.
+- **181 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.90.0-windows-x64.zip`. Linux: `Talos-v0.90.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.89.0
 
 Tumpukan tautan di Home: tempel tautan satu per satu ke tumpukan yang terlihat, lalu unduh semuanya lewat antrean.

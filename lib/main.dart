@@ -90,6 +90,33 @@ Future<void> _maybeAutoBackup(DownloadManager manager) async {
         await dir.create(recursive: true);
         await temp.copy('${dir.path}${Platform.pathSeparator}$name');
         saved = true;
+        // Keep only the four newest dated backups so the weekly file
+        // cannot grow without bound in the downloads folder.
+        try {
+          final backups = <File>[];
+          await for (final entity in dir.list(followLinks: false)) {
+            if (entity is File &&
+                entity.path.endsWith('.json') &&
+                entity.path.contains('talos-backup-')) {
+              backups.add(entity);
+            }
+          }
+          if (backups.length > 4) {
+            final stats = <File, int>{};
+            for (final file in backups) {
+              stats[file] = (await file.stat()).modified.millisecondsSinceEpoch;
+            }
+            final sorted = stats.entries.toList()
+              ..sort((a, b) => b.value.compareTo(a.value));
+            for (final entry in sorted.skip(4)) {
+              try {
+                await entry.key.delete();
+              } catch (_) {}
+            }
+          }
+        } catch (_) {
+          // Pruning is housekeeping; the backup itself already succeeded.
+        }
       }
     }
     if (saved) {

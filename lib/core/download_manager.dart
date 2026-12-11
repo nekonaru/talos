@@ -157,13 +157,14 @@ List<String> parseUrlList(String text) {
 }
 
 /// Total remaining time estimate for the active queue, from the engine ETA
-/// of tasks that reported one. Queued tasks usually have no ETA yet, so
-/// this covers the running item first; null when nothing reported an ETA.
+/// of the running task. Queued tasks have no live ETA, and a stale ETA
+/// kept from a previous run (pause, retry) would mislead, so only the
+/// running task counts. Null when it has not reported an ETA yet.
 Duration? queueRemainingSeconds(Iterable<DownloadTask> tasks) {
   var total = 0.0;
   var known = false;
   for (final task in tasks) {
-    if (task.status != TaskStatus.running && task.status != TaskStatus.queued) {
+    if (task.status != TaskStatus.running) {
       continue;
     }
     final eta = task.etaSeconds;
@@ -547,6 +548,17 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> cancel(DownloadTask task) async {
+    if (task.status == TaskStatus.paused) {
+      // The UI shows a Cancel button for paused tasks, so cancelling must
+      // work there too instead of silently doing nothing.
+      task.pauseRequested = false;
+      task.status = TaskStatus.cancelled;
+      task.stage = 'cancelled';
+      notifyListeners();
+      await _persistQueue();
+      await _maybeStopForeground();
+      return;
+    }
     if (task.status == TaskStatus.queued) {
       task.status = TaskStatus.cancelled;
       notifyListeners();
@@ -609,6 +621,7 @@ class DownloadManager extends ChangeNotifier {
   Future<void> resumeTask(DownloadTask task) async {
     if (task.status != TaskStatus.paused) return;
     task.pauseRequested = false;
+    task.etaSeconds = null;
     task.status = TaskStatus.queued;
     task.stage = 'queued';
     notifyListeners();
@@ -1093,6 +1106,7 @@ class DownloadManager extends ChangeNotifier {
           next.attempts++;
           next.stage = 'retrying';
           next.error = null;
+          next.etaSeconds = null;
           next.status = TaskStatus.queued;
           _tasks.remove(next);
           _tasks.insert(0, next);
@@ -1314,18 +1328,13 @@ class DownloadManager extends ChangeNotifier {
     // session's reference.
     if (identical(_activeSession, session)) _activeSession = null;
 
-    // A pause that arrived while the engine was finishing stops before any
-    // post-processing copies run. Resume re-downloads with the original
-    // request; the engine output is left untouched on disk.
-    if (task.pauseRequested &&
-        !task.cancelRequested &&
-        generation == _resetGeneration) {
-      task.status = TaskStatus.paused;
-      task.stage = 'paused';
-      notifyListeners();
-      await _persistQueue();
-      await _maybeStopForeground();
-      return;
+    // A pause that arrived only now, after the engine already finished,
+    // must not stop post-processing: the download is done, and pausing
+    // here would make resume re-download it under a colliding name
+    // (Title(1)) even though the finished file already exists. Ignore
+    // the late pause and let the outcome stand.
+    if (task.pauseRequested && !task.cancelRequested) {
+      task.pauseRequested = false;
     }
     // A reset or a cancel that arrived while the engine was finishing (there
     // are several awaits below) invalidates all post-processing.
@@ -1591,9 +1600,14 @@ class DownloadManager extends ChangeNotifier {
     var changed = false;
     if (replace) {
       // The import dialog promises to replace the pending queue. A running
-      // task is never touched.
+      // task is never touched; paused tasks are pending work too and are
+      // replaced along with queued ones.
       final before = _tasks.length;
-      _tasks.removeWhere((task) => task.status == TaskStatus.queued);
+      _tasks.removeWhere(
+        (task) =>
+            task.status == TaskStatus.queued ||
+            task.status == TaskStatus.paused,
+      );
       changed = _tasks.length != before;
     }
     var added = 0;
