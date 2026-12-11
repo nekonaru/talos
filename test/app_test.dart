@@ -34,13 +34,16 @@ import 'package:talos/core/design_tokens.dart';
 import 'package:talos/core/settings_store.dart';
 import 'package:talos/core/theme.dart';
 import 'package:talos/screens/shell.dart' show TalosShell;
+import 'package:talos/widgets/section_label.dart';
 import 'package:talos/screens/home_screen.dart'
     show
         deepLinkTargetUrl,
         extractLinkCandidates,
         linkStackLabel,
         mergeLinkStack;
+import 'package:talos/app_scope.dart' show TalosScope;
 import 'package:talos/gen/app_localizations.dart';
+import 'package:talos/screens/configure_screen.dart';
 import 'package:talos/screens/player_screen.dart';
 import 'package:talos/core/storage_bridge.dart';
 import 'package:talos/core/storage_cleanup.dart';
@@ -415,6 +418,80 @@ void main() {
     await tester.tap(find.byIcon(Icons.skip_next_rounded));
     await tester.pumpAndSettle();
     expect(find.text('Second broken'), findsOneWidget);
+  });
+
+  testWidgets('section label exposes header semantics', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: SectionLabel('Activity'))),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.properties.header == true,
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('configure screen survives 2.0 text scale', (tester) async {
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(
+      () => tester.binding.platformDispatcher.clearTextScaleFactorTestValue(),
+    );
+    late final DownloadManager manager;
+    late final MediaProbe probe;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+      probe = await FakeEngine().probe('https://example.com/watch');
+    });
+    await tester.pumpWidget(
+      TalosScope(
+        manager: manager,
+        child: MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('en')],
+          home: ConfigureScreen(probe: probe),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(FilledButton), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('player error screen survives 2.0 text scale', (tester) async {
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(
+      () => tester.binding.platformDispatcher.clearTextScaleFactorTestValue(),
+    );
+    final entry = HistoryEntry(
+      id: 'scale-1',
+      title: 'A long title that wraps at large text sizes',
+      url: 'https://example.com/x',
+      filePath: '',
+      kind: HistoryKind.video,
+      dateMs: 1700000000000,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('en')],
+        home: PlayerScreen(entry: entry),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Open with system player'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('reduce motion setting disables animations', (tester) async {

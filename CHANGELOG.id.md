@@ -5,6 +5,21 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.94.0
+
+Tindak lanjut aksesibilitas: heading seksi untuk screen reader, focus ring berwarna aksen, dan test skala teks 2.0 untuk Configure dan player.
+
+### Peningkatan
+
+- **Semantics heading.** Label seksi kini diumumkan sebagai heading, jadi pengguna screen reader dapat melompat antar seksi alih-alih membaca setiap baris.
+- **Focus ring.** Fokus keyboard di desktop kini memakai token fokus berwarna aksen alih-alih bawaan platform.
+- **Test audit diperluas.** Configure dan layar galat player dipompa pada skala teks 2.0 tanpa exception, bergabung dengan cakupan shell dan grid. Tidak ditemukan overflow di kedua layar.
+- **190 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.94.0-windows-x64.zip`. Linux: `Talos-v0.94.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.93.0
 
 Library dan insights: heatmap aktivitas 30 hari, gauge penyimpanan, ukuran per koleksi, dan penetapan koleksi massal.
