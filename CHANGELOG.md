@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.95.0
+
+Perfection pass: a Ctrl/Cmd+K command palette, player fullscreen, and swipe-to-remove on Home recent items.
+
+### New features
+
+- **Command palette.** Ctrl+K (or Cmd+K on macOS) opens a searchable action list: jump to any tab, open Diagnostics, pause or resume the queue, or retry every failed and cancelled task. Typing filters the list; Enter runs the highlighted command.
+- **Player fullscreen.** A fullscreen button in the player controls locks landscape with immersive bars on mobile and restores everything on exit or dispose.
+- **Swipe recent items away.** Home recent downloads can be swiped left to remove their history row, with the usual Undo. The file stays on disk.
+
+### Improvements
+
+- **192 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.95.0-windows-x64.zip`. Linux: `Talos-v0.95.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.94.0
 
 Accessibility follow-up: section headings for screen readers, an accent-tinted focus ring, and 2.0 text-scale tests for Configure and the player.

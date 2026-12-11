@@ -1149,27 +1149,48 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (recent.isNotEmpty && _homeQuery.isEmpty) ...[
                   SectionLabel(l.finished),
                   for (final entry in recent)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: Hero(
-                          tag: historyHeroTag(entry.id, source: 'home'),
-                          child: HistoryThumbnail(entry: entry),
+                    Dismissible(
+                      key: ValueKey('recent-${entry.id}'),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        child: Icon(
+                          Icons.playlist_remove,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                        title: Text(
-                          entry.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                      ),
+                      onDismissed: (_) {
+                        unawaited(manager.history.remove(entry.id));
+                        showUndoSnackBar(
+                          this.context,
+                          message: l.entryRemoved,
+                          onUndo: () => manager.history.restore(entry),
+                        );
+                      },
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: Hero(
+                            tag: historyHeroTag(entry.id, source: 'home'),
+                            child: HistoryThumbnail(entry: entry),
+                          ),
+                          title: Text(
+                            entry.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            [
+                              formatDate(entry.dateMs),
+                              formatBytes(entry.sizeBytes),
+                            ].where((s) => s.isNotEmpty).join('  ·  '),
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          trailing: const Icon(Icons.open_in_new, size: 18),
+                          onTap: () => _openFile(entry),
                         ),
-                        subtitle: Text(
-                          [
-                            formatDate(entry.dateMs),
-                            formatBytes(entry.sizeBytes),
-                          ].where((s) => s.isNotEmpty).join('  ·  '),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                        trailing: const Icon(Icons.open_in_new, size: 18),
-                        onTap: () => _openFile(entry),
                       ),
                     ),
                 ],
