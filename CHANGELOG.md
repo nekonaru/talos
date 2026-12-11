@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.94.0
+
+Accessibility follow-up: section headings for screen readers, an accent-tinted focus ring, and 2.0 text-scale tests for Configure and the player.
+
+### Improvements
+
+- **Heading semantics.** Section labels now announce as headings, so screen-reader users can jump between sections instead of reading every row.
+- **Focus ring.** Keyboard focus on desktop now uses the accent-tinted focus token instead of the platform default.
+- **Audit tests extended.** Configure and the player error screen are pumped at 2.0 text scale with zero exceptions, joining the shell and grid coverage. No overflow was found in either screen.
+- **190 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.94.0-windows-x64.zip`. Linux: `Talos-v0.94.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.93.0
 
 Library and insights: a 30-day activity heatmap, a storage gauge, per-collection sizes, and bulk collection assignment.

@@ -141,6 +141,9 @@ class TalosTheme {
         outlineVariant: palette.outline,
       ),
       scaffoldBackgroundColor: palette.background,
+      // Visible keyboard focus on desktop, tinted from the accent so it
+      // matches the selected states instead of the platform default.
+      focusColor: accentMain.withValues(alpha: TalosOpacity.focus),
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: palette.background,
