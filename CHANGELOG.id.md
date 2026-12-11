@@ -5,6 +5,25 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.93.0
+
+Library dan insights: heatmap aktivitas 30 hari, gauge penyimpanan, ukuran per koleksi, dan penetapan koleksi massal.
+
+### Fitur baru
+
+- **Heatmap 30 hari.** Aktivitas Insights kini menyertakan grid sebulan di mana setiap kotak adalah satu hari, diarsir sesuai kesibukannya, dengan tanggal dan hitungannya saat ditekan lama.
+- **Gauge penyimpanan.** Bila platform melaporkan ruang bebas (Android), Insights menampilkan seberapa besar pustakamu memakai perangkat di samping jumlah bebasnya.
+- **Rincian koleksi.** Insights menampilkan tiap koleksi dengan jumlah item dan total ukurannya, terbesar dulu.
+- **Koleksi massal.** Mode pilih Finished mendapat aksi Tambahkan ke koleksi yang menetapkan satu koleksi ke semua item terpilih dalam satu kali tulis, memakai dialog pemilih yang sama dengan edit satuan.
+
+### Peningkatan
+
+- **187 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.93.0-windows-x64.zip`. Linux: `Talos-v0.93.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.92.0
 
 Polish motion dan player: angka tabular, kartu hitung mundur up-next, sheet antrean putar, pop badge, dan kecepatan putar yang diingat.

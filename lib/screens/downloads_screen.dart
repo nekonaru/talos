@@ -798,6 +798,13 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                     onPressed: () => _toggleSelectAll(finished),
                   ),
                   IconButton(
+                    tooltip: l.addToCollection,
+                    icon: const Icon(Icons.folder_open_outlined),
+                    onPressed: selectedCount == 0
+                        ? null
+                        : () => unawaited(_assignCollectionToSelected(context)),
+                  ),
+                  IconButton(
                     tooltip: l.renameSelected,
                     icon: const Icon(Icons.drive_file_rename_outline),
                     onPressed: selectedCount == 0
@@ -1346,14 +1353,15 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     );
   }
 
-  /// Edits the collection of one finished entry. Existing collections are
-  /// offered as suggestion chips; clearing the field uncollects the entry.
-  Future<void> _editCollection(BuildContext context, HistoryEntry entry) async {
+  /// Shared collection picker dialog: existing collections as suggestion
+  /// chips plus a free-text field. Returns the picked name (possibly
+  /// empty to clear), or null when cancelled.
+  Future<String?> _pickCollection(BuildContext context, String initial) async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
     final suggestions = collectionsOf(manager.history.entries);
-    final controller = TextEditingController(text: entry.collection);
-    var draft = entry.collection;
+    final controller = TextEditingController(text: initial);
+    var draft = initial;
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -1402,8 +1410,36 @@ class _DownloadsScreenState extends State<DownloadsScreen>
       ),
     );
     controller.dispose();
-    if (saved != true || !mounted) return;
-    await manager.history.setCollection(entry.id, draft);
+    if (saved != true) return null;
+    return draft;
+  }
+
+  /// Edits the collection of one finished entry.
+  Future<void> _editCollection(BuildContext context, HistoryEntry entry) async {
+    final manager = TalosScope.of(context);
+    final picked = await _pickCollection(context, entry.collection);
+    if (picked == null || !mounted) return;
+    await manager.history.setCollection(entry.id, picked);
+  }
+
+  /// Assigns one collection to every selected entry in a single write.
+  Future<void> _assignCollectionToSelected(BuildContext context) async {
+    final l = AppLocalizations.of(context)!;
+    final manager = TalosScope.of(context);
+    if (_selectedIds.isEmpty) return;
+    final picked = await _pickCollection(context, '');
+    if (picked == null || !context.mounted) return;
+    final changed = await manager.history.setCollectionMany(
+      _selectedIds,
+      picked,
+    );
+    if (!context.mounted) return;
+    setState(() {
+      _selectionMode = false;
+      _selectedIds.clear();
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l.collectionApplied(changed))));
   }
 
   /// Probes the stored URL again and opens Configure with fresh media info,

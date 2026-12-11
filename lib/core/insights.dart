@@ -15,6 +15,7 @@ class InsightStats {
     required this.weekCount,
     required this.monthCount,
     required this.last7Days,
+    required this.last30Days,
     required this.largest,
     required this.oldestDayMs,
     required this.downloadStreakDays,
@@ -33,6 +34,10 @@ class InsightStats {
 
   /// Download counts for the last seven local days, oldest first.
   final List<int> last7Days;
+
+  /// Download counts for the last thirty local days, oldest first.
+  /// Exactly 30 entries; days without downloads are zero.
+  final List<int> last30Days;
 
   /// Up to five largest entries, descending by size.
   final List<HistoryEntry> largest;
@@ -65,6 +70,7 @@ InsightStats buildInsights(List<HistoryEntry> entries, {DateTime? now}) {
   int weekCount = 0;
   int monthCount = 0;
   final dayBuckets = List<int>.filled(7, 0);
+  final dayBuckets30 = List<int>.filled(30, 0);
   int? oldestDayMs;
 
   for (final entry in entries) {
@@ -89,6 +95,9 @@ InsightStats buildInsights(List<HistoryEntry> entries, {DateTime? now}) {
       if (daysAgo >= 0 && daysAgo < 30) monthCount++;
       if (daysAgo >= 0 && daysAgo < 7) {
         dayBuckets[6 - daysAgo]++;
+      }
+      if (daysAgo >= 0 && daysAgo < 30) {
+        dayBuckets30[29 - daysAgo]++;
       }
     }
   }
@@ -127,6 +136,7 @@ InsightStats buildInsights(List<HistoryEntry> entries, {DateTime? now}) {
     weekCount: weekCount,
     monthCount: monthCount,
     last7Days: dayBuckets,
+    last30Days: dayBuckets30,
     largest: largest.take(5).toList(),
     oldestDayMs: oldestDayMs,
     downloadStreakDays: streak,
@@ -174,6 +184,27 @@ List<String> collectionsOf(List<HistoryEntry> entries) {
   }
   return names.toList()
     ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+}
+
+/// Per-collection counts and sizes, largest first. Uncollected entries
+/// are excluded.
+List<({String name, int count, int bytes})> collectionBreakdown(
+  List<HistoryEntry> entries,
+) {
+  final byName = <String, ({int count, int bytes})>{};
+  for (final entry in entries) {
+    if (entry.collection.isEmpty) continue;
+    final current = byName[entry.collection] ?? (count: 0, bytes: 0);
+    byName[entry.collection] = (
+      count: current.count + 1,
+      bytes: current.bytes + (entry.sizeBytes ?? 0),
+    );
+  }
+  final rows = [
+    for (final entry in byName.entries)
+      (name: entry.key, count: entry.value.count, bytes: entry.value.bytes),
+  ]..sort((a, b) => b.bytes.compareTo(a.bytes));
+  return rows;
 }
 
 /// Entries whose local file no longer exists on disk, according to the

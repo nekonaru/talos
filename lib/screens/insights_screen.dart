@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -30,6 +31,20 @@ class _InsightsScreenState extends State<InsightsScreen> {
   InsightStats? _cache;
   int? _folderCacheRevision;
   List<({String folder, int count, int bytes})> _folderCache = const [];
+  int? _freeMb;
+
+  @override
+  void initState() {
+    super.initState();
+    // Best effort: Android reports free space, desktop bridges return
+    // null and the storage gauge simply stays hidden there.
+    unawaited(_loadFreeSpace());
+  }
+
+  Future<void> _loadFreeSpace() async {
+    final free = await TalosStorageBridge.freeSpaceMb();
+    if (mounted && free != null) setState(() => _freeMb = free);
+  }
 
   InsightStats _buildStats(List<HistoryEntry> entries, int revision) {
     final stats = buildInsights(entries);
@@ -178,6 +193,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         Text(l.activityHint, style: theme.textTheme.bodySmall),
                         const SizedBox(height: 16),
                         _ActivityBars(days: stats.last7Days),
+                        const SizedBox(height: 16),
+                        Text(l.last30Days, style: theme.textTheme.labelSmall),
+                        const SizedBox(height: 8),
+                        _ActivityHeatmap(days: stats.last30Days),
                       ],
                     ),
                   ),
@@ -232,6 +251,44 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ),
                   ),
                 ),
+                if (collectionBreakdown(entries).isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  SectionLabel(l.collections),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                      child: Column(
+                        children: [
+                          for (final item in collectionBreakdown(entries)) ...[
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.folder_open_outlined,
+                                  size: 18,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    item.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
+                                Text(
+                                  '${item.count} · ${formatBytes(item.bytes)}',
+                                  style: theme.textTheme.labelSmall,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 SectionLabel(l.storageFolders),
                 Card(
@@ -239,6 +296,47 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
                     child: Column(
                       children: [
+                        if (_freeMb != null) ...[
+                          Builder(
+                            builder: (context) {
+                              final usedBytes = stats.totalBytes;
+                              final freeBytes = _freeMb! * 1024 * 1024;
+                              final capacity = usedBytes + freeBytes;
+                              final fraction = capacity > 0
+                                  ? usedBytes / capacity
+                                  : 0.0;
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        l.storageGaugeLabel,
+                                        style: theme.textTheme.bodyMedium,
+                                      ),
+                                      Text(
+                                        l.storageGauge(
+                                          formatBytes(usedBytes),
+                                          formatBytes(freeBytes),
+                                        ),
+                                        style: theme.textTheme.labelSmall,
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  LinearProgressIndicator(
+                                    value: fraction.clamp(0.0, 1.0),
+                                    minHeight: 8,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
                         for (final folder in _buildFolders(
                           entries,
                           revision,
@@ -599,6 +697,54 @@ class _ActivityBars extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Thirty small squares, one per day (oldest first). Intensity scales
+/// with the busiest day; zero days stay on the raised surface. Each cell
+/// carries a semantics label with its date and count.
+class _ActivityHeatmap extends StatelessWidget {
+  const _ActivityHeatmap({required this.days});
+
+  final List<int> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final max = days.isEmpty ? 1 : days.reduce((a, b) => a > b ? a : b);
+    final now = DateTime.now();
+    return Semantics(
+      label: days.join(', '),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (var i = 0; i < days.length; i++) ...[
+              if (i > 0) const SizedBox(width: 4),
+              Tooltip(
+                message:
+                    '${now.subtract(Duration(days: days.length - 1 - i)).day}/'
+                    '${now.subtract(Duration(days: days.length - 1 - i)).month}: ${days[i]}',
+                child: Container(
+                  width: 16,
+                  height: 16,
+                  decoration: BoxDecoration(
+                    color: days[i] == 0
+                        ? theme.colorScheme.surfaceContainerHighest
+                        : theme.colorScheme.primary.withValues(
+                            alpha: max == 0
+                                ? 0.3
+                                : 0.25 + 0.75 * (days[i] / max),
+                          ),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
