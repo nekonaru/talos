@@ -5,6 +5,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.90.0
+
+Bugfix wave from a full audit: twelve confirmed defects fixed, each with a regression test.
+
+### Bug fixes
+
+- **Hero tag collision.** Home and Downloads showed the same entry with the same hero tag inside one IndexedStack, which can throw "multiple heroes share the same tag" when opening the player. Tags are now source-aware.
+- **Cancel did nothing for paused tasks.** The Cancel button was shown but the manager ignored paused tasks. Cancel now works, and paused tasks no longer offer Retry (which silently restarted them).
+- **Broken player item wedged the queue.** A file that fails to open now shows Previous and Next buttons on the error screen instead of stranding the whole queue.
+- **Late pause could duplicate a finished file.** Pausing after the engine finished but before saving no longer discards the completed download; resume no longer re-downloads it as Title(1).
+- **Stuck volume label.** A cancelled vertical drag now clears the volume overlay.
+- **1970 dates.** Undated history rows no longer render as 01.01.1970.
+- **Stale ETA estimates.** The remaining-time estimate now counts only the running task, and resume/retry clear stale ETAs.
+- **Wrong chip deleted.** Stack chips delete by value instead of captured index, so a changed list cannot remove the wrong link.
+- **CSV lost collections.** History CSV export and import now carry the collection column, tolerating old files without it.
+- **Timeouts that did not time out.** Desktop probe/version calls escalate from terminate to a hard kill after a grace period.
+- **Auto-backup pileup.** Desktop auto-backups keep only the four newest dated files.
+- **Replace-import kept paused tasks.** Queue replace now replaces paused tasks along with queued ones.
+- **181 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.90.0-windows-x64.zip`. Linux: `Talos-v0.90.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.89.0
 
 Link stack on Home: paste links one by one into a visible stack, then download them all through the queue.

@@ -1434,7 +1434,11 @@ class _DownloadsScreenState extends State<DownloadsScreen>
   ) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PlayerScreen(entry: entry, queue: queue),
+        builder: (_) => PlayerScreen(
+          entry: entry,
+          queue: queue,
+          heroTag: historyHeroTag(entry.id, source: 'downloads'),
+        ),
       ),
     );
   }
@@ -1723,7 +1727,10 @@ class _TaskCard extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (failed || cancelled || paused) ...[
+                    // Paused tasks get Remove only: Retry would silently
+                    // discard the pause and restart from scratch, while
+                    // Resume (above) is the way to continue a paused task.
+                    if (failed || cancelled) ...[
                       PopupMenuItem(
                         value: 'retry',
                         child: Row(
@@ -1745,6 +1752,17 @@ class _TaskCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                    if (paused)
+                      PopupMenuItem(
+                        value: 'remove',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.delete_outline),
+                            const SizedBox(width: 12),
+                            Text(l.remove),
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ],
@@ -2129,7 +2147,10 @@ class _HistoryGridCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Hero(tag: historyHeroTag(entry.id), child: thumb),
+                  Hero(
+                    tag: historyHeroTag(entry.id, source: 'downloads'),
+                    child: thumb,
+                  ),
                   if (selectionMode)
                     Positioned(
                       top: 8,
@@ -2256,10 +2277,13 @@ class _ThumbnailLeading extends StatelessWidget {
     // Hero source for the flight into the player. The tag is shared with
     // PlayerScreen through historyHeroTag.
     if (url == null || url.isEmpty) {
-      return Hero(tag: historyHeroTag(entry.id), child: icon);
+      return Hero(
+        tag: historyHeroTag(entry.id, source: 'downloads'),
+        child: icon,
+      );
     }
     return Hero(
-      tag: historyHeroTag(entry.id),
+      tag: historyHeroTag(entry.id, source: 'downloads'),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: SizedBox(

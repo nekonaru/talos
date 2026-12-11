@@ -23,10 +23,12 @@ import 'progress_parser.dart';
 Future<void> killProcessTree(Process process) async {
   if (Platform.isWindows) {
     try {
-      final result = await Process.run(
-        'taskkill',
-        ['/T', '/F', '/PID', '${process.pid}'],
-      );
+      final result = await Process.run('taskkill', [
+        '/T',
+        '/F',
+        '/PID',
+        '${process.pid}',
+      ]);
       if (result.exitCode == 0) return;
     } catch (_) {
       // Fall back to the direct kill below.
@@ -74,7 +76,9 @@ class DesktopEngine implements TalosEngine {
             break;
         }
         try {
-          if (File('/etc/alpine-release').existsSync()) return 'yt-dlp_musllinux';
+          if (File('/etc/alpine-release').existsSync()) {
+            return 'yt-dlp_musllinux';
+          }
           final ldd = Process.runSync('ldd', ['--version']);
           if (ldd.stdout.toString().toLowerCase().contains('musl')) {
             return 'yt-dlp_musllinux';
@@ -107,7 +111,11 @@ class DesktopEngine implements TalosEngine {
       final probe = Platform.isWindows ? 'where.exe' : 'which';
       final result = await Process.run(probe, [binary]);
       if (result.exitCode == 0) {
-        final first = result.stdout.toString().split(RegExp(r'\r?\n')).first.trim();
+        final first = result.stdout
+            .toString()
+            .split(RegExp(r'\r?\n'))
+            .first
+            .trim();
         if (first.isNotEmpty && File(first).existsSync()) return first;
       }
     } catch (_) {
@@ -116,7 +124,8 @@ class DesktopEngine implements TalosEngine {
     return null;
   }
 
-  Future<String?> ytdlpPath() async => (await _managedYtdlpPath()) ?? (await _onPath(_managedName));
+  Future<String?> ytdlpPath() async =>
+      (await _managedYtdlpPath()) ?? (await _onPath(_managedName));
 
   /// aria2 is optional and only useful when its binary is actually on PATH.
   Future<bool> aria2Available() async => (await _onPath('aria2c')) != null;
@@ -141,9 +150,26 @@ class DesktopEngine implements TalosEngine {
   /// Runs a short-lived process and kills it on timeout. Plain Future.timeout
   /// only stops waiting and leaves the child alive, which can hold files open
   /// or consume CPU for the rest of the session.
-  Future<ProcessResult> _runWithTimeout(String binary, List<String> args, Duration timeout) async {
+  Future<ProcessResult> _runWithTimeout(
+    String binary,
+    List<String> args,
+    Duration timeout,
+  ) async {
     final process = await Process.start(binary, args);
-    final timer = Timer(timeout, () => process.kill());
+    // Escalate: a polite terminate first, then a hard kill after a grace
+    // period. A child that ignores terminate (or a grandchild holding the
+    // pipes open) must not keep this future waiting past the bound.
+    Timer? forceTimer;
+    final timer = Timer(timeout, () {
+      unawaited(killProcessTree(process));
+      forceTimer = Timer(const Duration(seconds: 2), () {
+        try {
+          process.kill(ProcessSignal.sigkill);
+        } catch (_) {
+          // Windows has no SIGKILL; taskkill above already forced it.
+        }
+      });
+    });
     try {
       // Drain both pipes at once: waiting for stdout first can deadlock when
       // the child fills the stderr buffer meanwhile.
@@ -159,12 +185,15 @@ class DesktopEngine implements TalosEngine {
       rethrow;
     } finally {
       timer.cancel();
+      forceTimer?.cancel();
     }
   }
 
   Future<String?> _versionOf(String binary) async {
     try {
-      final result = await _runWithTimeout(binary, ['--version'], const Duration(seconds: 20));
+      final result = await _runWithTimeout(binary, [
+        '--version',
+      ], const Duration(seconds: 20));
       if (result.exitCode == 0) {
         final out = result.stdout.toString().trim();
         if (out.isNotEmpty) return out;
@@ -195,9 +224,14 @@ class DesktopEngine implements TalosEngine {
     try {
       final request = await client.getUrl(Uri.parse(url));
       request.headers.set('user-agent', 'Talos/${TalosInfo.appVersion}');
-      final response = await request.close().timeout(const Duration(seconds: 30));
+      final response = await request.close().timeout(
+        const Duration(seconds: 30),
+      );
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw HttpException('Download failed with status ${response.statusCode}', uri: Uri.parse(url));
+        throw HttpException(
+          'Download failed with status ${response.statusCode}',
+          uri: Uri.parse(url),
+        );
       }
       // Small metadata only: time each chunk and cap the total size so a
       // stalled or hostile server cannot hang startup or exhaust memory.
@@ -216,20 +250,31 @@ class DesktopEngine implements TalosEngine {
 
   /// Streams [url] to [target] on disk without buffering the whole file in
   /// memory. Returns the number of bytes written. Throws on HTTP errors.
-  Future<int> _downloadToFile(String url, File target, void Function(double fraction)? onProgress) async {
+  Future<int> _downloadToFile(
+    String url,
+    File target,
+    void Function(double fraction)? onProgress,
+  ) async {
     final client = HttpClient();
     try {
       final request = await client.getUrl(Uri.parse(url));
       request.headers.set('user-agent', 'Talos/${TalosInfo.appVersion}');
-      final response = await request.close().timeout(const Duration(seconds: 60));
+      final response = await request.close().timeout(
+        const Duration(seconds: 60),
+      );
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw HttpException('Download failed with status ${response.statusCode}', uri: Uri.parse(url));
+        throw HttpException(
+          'Download failed with status ${response.statusCode}',
+          uri: Uri.parse(url),
+        );
       }
       final total = response.contentLength;
       final sink = target.openWrite();
       var received = 0;
       try {
-        await for (final chunk in response.timeout(const Duration(minutes: 5))) {
+        await for (final chunk in response.timeout(
+          const Duration(minutes: 5),
+        )) {
           sink.add(chunk);
           received += chunk.length;
           if (total > 0) onProgress?.call(received / total);
@@ -263,7 +308,14 @@ class DesktopEngine implements TalosEngine {
   /// Downloads [asset] from [baseUrl] and verifies its SHA-256 against the
   /// release checksums file. Fails closed on any mismatch and never leaves a
   /// partially downloaded binary at [target].
-  Future<void> _downloadVerified(String asset, File target, void Function(double fraction)? onPhase, {String baseUrl = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download', String? extractBinaryName}) async {
+  Future<void> _downloadVerified(
+    String asset,
+    File target,
+    void Function(double fraction)? onPhase, {
+    String baseUrl =
+        'https://github.com/yt-dlp/yt-dlp/releases/latest/download',
+    String? extractBinaryName,
+  }) async {
     final sums = await _fetchString('$baseUrl/SHA2-256SUMS');
     final expected = expectedHashFor(sums, asset);
     if (expected == null) {
@@ -321,18 +373,28 @@ class DesktopEngine implements TalosEngine {
   /// Concurrent callers share one run: two parallel setups would write the
   /// same temp files and could publish a partial binary.
   @override
-  Future<void> ensureReady({void Function(String phase, double fraction)? onPhase, bool force = false, String channel = 'stable'}) {
+  Future<void> ensureReady({
+    void Function(String phase, double fraction)? onPhase,
+    bool force = false,
+    String channel = 'stable',
+  }) {
     final inFlight = _ensuring;
     if (inFlight != null) return inFlight;
     final run = _ensureReady(force: force, onPhase: onPhase, channel: channel);
     _ensuring = run;
-    run.whenComplete(() {
-      if (identical(_ensuring, run)) _ensuring = null;
-    }).catchError((Object _) {});
+    run
+        .whenComplete(() {
+          if (identical(_ensuring, run)) _ensuring = null;
+        })
+        .catchError((Object _) {});
     return run;
   }
 
-  Future<void> _ensureReady({void Function(String phase, double fraction)? onPhase, bool force = false, String channel = 'stable'}) async {
+  Future<void> _ensureReady({
+    void Function(String phase, double fraction)? onPhase,
+    bool force = false,
+    String channel = 'stable',
+  }) async {
     if (!force) {
       final path = await ytdlpPath();
       if (path != null && await _versionOf(path) != null) {
@@ -343,7 +405,9 @@ class DesktopEngine implements TalosEngine {
     final dir = await _binDir;
     final nightly = channel == 'nightly';
     final asset = engineAsset();
-    final target = File('${dir.path}${Platform.pathSeparator}${Platform.isWindows ? 'yt-dlp.exe' : 'yt-dlp'}');
+    final target = File(
+      '${dir.path}${Platform.pathSeparator}${Platform.isWindows ? 'yt-dlp.exe' : 'yt-dlp'}',
+    );
 
     final downloadBase = nightly
         ? 'https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download'
@@ -374,29 +438,46 @@ class DesktopEngine implements TalosEngine {
   /// Downloads FFmpeg for Windows with SHA-256 verification, extracts the
   /// essential binaries into the managed bin directory, and verifies the result.
   /// Non-Windows platforms rely on PATH or a user-configured binary.
-  Future<void> _ensureManagedFfmpeg({void Function(String phase, double fraction)? onPhase}) async {
+  Future<void> _ensureManagedFfmpeg({
+    void Function(String phase, double fraction)? onPhase,
+  }) async {
     if (!Platform.isWindows) return;
     final dir = await _binDir;
     final candidate = File('${dir.path}${Platform.pathSeparator}ffmpeg.exe');
-    if (candidate.existsSync() && await _versionOf(candidate.path) != null) return;
+    if (candidate.existsSync() && await _versionOf(candidate.path) != null) {
+      return;
+    }
 
-    const url = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip';
+    const url =
+        'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip';
     // The zip is a rolling "latest" build, so its hash changes with every
     // FFmpeg release. Fetch the matching checksum instead of pinning a value
     // that goes stale on the next publish.
-    final expectedSha256 = (await _fetchString('$url.sha256')).trim().toLowerCase();
+    final expectedSha256 = (await _fetchString('$url.sha256'))
+        .trim()
+        .toLowerCase();
     if (expectedSha256.length != 64) {
-      throw StateError('Managed FFmpeg checksum is unavailable. Install FFmpeg manually and set its path in Settings, or try again later.');
+      throw StateError(
+        'Managed FFmpeg checksum is unavailable. Install FFmpeg manually and set its path in Settings, or try again later.',
+      );
     }
     onPhase?.call('ffmpeg-download', 0);
 
-    final tmp = File('${dir.path}${Platform.pathSeparator}ffmpeg-essentials.zip.download');
+    final tmp = File(
+      '${dir.path}${Platform.pathSeparator}ffmpeg-essentials.zip.download',
+    );
     var extracted = 0;
     try {
-      await _downloadToFile(url, tmp, (fraction) => onPhase?.call('ffmpeg-download', fraction));
+      await _downloadToFile(
+        url,
+        tmp,
+        (fraction) => onPhase?.call('ffmpeg-download', fraction),
+      );
       final digest = await _fileDigest(tmp);
       if (digest != expectedSha256) {
-        throw StateError('Managed FFmpeg failed checksum verification. Install FFmpeg manually and set its path in Settings, or try again later.');
+        throw StateError(
+          'Managed FFmpeg failed checksum verification. Install FFmpeg manually and set its path in Settings, or try again later.',
+        );
       }
       // Decode and extract on another isolate: decompressing two ~80 MB
       // executables on the UI isolate would freeze the app for seconds.
@@ -432,7 +513,9 @@ class DesktopEngine implements TalosEngine {
     if (extracted != 2 ||
         !File('${dir.path}${Platform.pathSeparator}ffmpeg.exe').existsSync() ||
         !File('${dir.path}${Platform.pathSeparator}ffprobe.exe').existsSync()) {
-      throw StateError('FFmpeg archive did not contain both ffmpeg.exe and ffprobe.exe');
+      throw StateError(
+        'FFmpeg archive did not contain both ffmpeg.exe and ffprobe.exe',
+      );
     }
     onPhase?.call('ffmpeg-verify', 1);
     final ffmpeg = await _versionOf(candidate.path);
@@ -447,22 +530,44 @@ class DesktopEngine implements TalosEngine {
     if (binary == null) {
       throw const FileSystemException('yt-dlp is not available');
     }
-    final args = CommandBuilder.probeArgs(url, proxy: proxy.isEmpty ? null : proxy);
-    final result = await _runWithTimeout(binary, args, const Duration(seconds: 120));
+    final args = CommandBuilder.probeArgs(
+      url,
+      proxy: proxy.isEmpty ? null : proxy,
+    );
+    final result = await _runWithTimeout(
+      binary,
+      args,
+      const Duration(seconds: 120),
+    );
     if (result.exitCode != 0) {
       final stderr = result.stderr.toString().trim();
-      throw StateError(stderr.isNotEmpty ? stderr : 'yt-dlp exited with code ${result.exitCode}');
+      throw StateError(
+        stderr.isNotEmpty
+            ? stderr
+            : 'yt-dlp exited with code ${result.exitCode}',
+      );
     }
     return parseProbeJson(result.stdout.toString());
   }
 
   @override
-  TalosDownloadSession download(DownloadRequest request, {required bool ffmpegAvailable}) {
-    return _DesktopDownloadSession(this, request, ffmpegAvailable: ffmpegAvailable);
+  TalosDownloadSession download(
+    DownloadRequest request, {
+    required bool ffmpegAvailable,
+  }) {
+    return _DesktopDownloadSession(
+      this,
+      request,
+      ffmpegAvailable: ffmpegAvailable,
+    );
   }
 
   @override
-  Stream<String> runCustomCommand(String template, String url, {String? workingDir}) async* {
+  Stream<String> runCustomCommand(
+    String template,
+    String url, {
+    String? workingDir,
+  }) async* {
     final binary = await ytdlpPath();
     if (binary == null) {
       yield 'yt-dlp is not available. Set it up from Settings first.';
@@ -473,7 +578,11 @@ class DesktopEngine implements TalosEngine {
       yield 'The command template is empty.';
       return;
     }
-    final process = await Process.start(binary, args, workingDirectory: workingDir);
+    final process = await Process.start(
+      binary,
+      args,
+      workingDirectory: workingDir,
+    );
     _customProcess = process;
     var killed = false;
     void killProcess() {
@@ -481,6 +590,7 @@ class DesktopEngine implements TalosEngine {
       killed = true;
       unawaited(killProcessTree(process));
     }
+
     // StreamController.onCancel fires when the UI cancels its subscription,
     // which is the only signal available through the Stream<String> interface.
     // Use it to kill the OS process so Cancel actually stops the command.
@@ -519,7 +629,11 @@ class DesktopEngine implements TalosEngine {
 }
 
 class _DesktopDownloadSession implements TalosDownloadSession {
-  _DesktopDownloadSession(this._engine, this._request, {required this.ffmpegAvailable}) {
+  _DesktopDownloadSession(
+    this._engine,
+    this._request, {
+    required this.ffmpegAvailable,
+  }) {
     _start();
   }
 
@@ -559,7 +673,10 @@ class _DesktopDownloadSession implements TalosDownloadSession {
         _finish(SessionOutcome(error: 'aria2c is not installed'));
         return;
       }
-      final args = CommandBuilder.downloadArgs(_request, ffmpegAvailable: ffmpegAvailable);
+      final args = CommandBuilder.downloadArgs(
+        _request,
+        ffmpegAvailable: ffmpegAvailable,
+      );
       _process = await Process.start(binary, args);
       // A cancel can arrive while Process.start was pending. Kill immediately
       // before the process can write a file with no history row.
@@ -578,10 +695,10 @@ class _DesktopDownloadSession implements TalosDownloadSession {
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .listen((line) {
-        if (_rawController.hasListener) _rawController.add(line);
-        _stderrTail.add(line);
-        if (_stderrTail.length > 30) _stderrTail.removeAt(0);
-      })
+            if (_rawController.hasListener) _rawController.add(line);
+            _stderrTail.add(line);
+            if (_stderrTail.length > 30) _stderrTail.removeAt(0);
+          })
           .asFuture();
 
       final code = await _process!.exitCode;
@@ -589,20 +706,34 @@ class _DesktopDownloadSession implements TalosDownloadSession {
       // them before resolving the outcome so nothing is lost.
       await Future.wait([outDone, errDone]);
       if (_cancelled) {
-        _finish(SessionOutcome(error: 'cancelled', outputPath: _lastOutputPath));
+        _finish(
+          SessionOutcome(error: 'cancelled', outputPath: _lastOutputPath),
+        );
       } else if (code == 0) {
         _finish(SessionOutcome(outputPath: _lastOutputPath));
       } else {
-        final detail = _stderrTail.isNotEmpty ? _stderrTail.last : 'yt-dlp exited with code $code';
+        final detail = _stderrTail.isNotEmpty
+            ? _stderrTail.last
+            : 'yt-dlp exited with code $code';
         _finish(SessionOutcome(error: detail, outputPath: _lastOutputPath));
       }
     } catch (error) {
       final process = _process;
       if (process != null) await killProcessTree(process);
-      _finish(SessionOutcome(error: 'Download failed: $error', outputPath: _lastOutputPath));
+      _finish(
+        SessionOutcome(
+          error: 'Download failed: $error',
+          outputPath: _lastOutputPath,
+        ),
+      );
     } finally {
       if (!_outcomeCompleter.isCompleted) {
-        _finish(SessionOutcome(error: 'Download failed unexpectedly', outputPath: _lastOutputPath));
+        _finish(
+          SessionOutcome(
+            error: 'Download failed unexpectedly',
+            outputPath: _lastOutputPath,
+          ),
+        );
       }
     }
   }

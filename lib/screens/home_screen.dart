@@ -557,7 +557,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final queue = TalosScope.of(context).history.entries.toList();
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => PlayerScreen(entry: entry, queue: queue),
+        builder: (_) => PlayerScreen(
+          entry: entry,
+          queue: queue,
+          heroTag: historyHeroTag(entry.id, source: 'home'),
+        ),
       ),
     );
   }
@@ -807,14 +811,18 @@ class _HomeScreenState extends State<HomeScreen> {
                             spacing: 8,
                             runSpacing: 8,
                             children: [
-                              for (var i = 0; i < _linkStack.length; i++)
+                              // Delete by value, not by captured index:
+                              // the list can change between build and tap,
+                              // and the wrong chip (or a RangeError) would
+                              // be the result of removing by position.
+                              for (final (index, link) in _linkStack.indexed)
                                 InputChip(
-                                  avatar: Text('${i + 1}'),
-                                  label: Text(linkStackLabel(_linkStack[i])),
+                                  avatar: Text('${index + 1}'),
+                                  label: Text(linkStackLabel(link)),
                                   onDeleted: _busy
                                       ? null
                                       : () => setState(
-                                          () => _linkStack.removeAt(i),
+                                          () => _linkStack.remove(link),
                                         ),
                                 ),
                             ],
@@ -899,7 +907,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         leading: Hero(
-                          tag: historyHeroTag(entry.id),
+                          tag: historyHeroTag(entry.id, source: 'home'),
                           child: Icon(
                             entry.kind == HistoryKind.audio
                                 ? Icons.music_note

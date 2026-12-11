@@ -9,12 +9,16 @@ String formatBytes(int? bytes) {
     value /= 1024;
     unit++;
   }
-  final fixed = value >= 100 ? value.toStringAsFixed(0) : value.toStringAsFixed(1);
+  final fixed = value >= 100
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(1);
   return '$fixed ${units[unit]}';
 }
 
 String formatSpeed(double? bytesPerSecond) {
-  if (bytesPerSecond == null || !bytesPerSecond.isFinite || bytesPerSecond <= 0) {
+  if (bytesPerSecond == null ||
+      !bytesPerSecond.isFinite ||
+      bytesPerSecond <= 0) {
     return '';
   }
   // Clamp before rounding: round() throws when the value overflows int64.
@@ -29,7 +33,9 @@ String formatEta(double? seconds) {
   if (total < 60) return '${total}s';
   final minutes = total ~/ 60;
   final remainder = total % 60;
-  if (minutes < 60) return '${minutes}m ${remainder.toString().padLeft(2, '0')}s';
+  if (minutes < 60) {
+    return '${minutes}m ${remainder.toString().padLeft(2, '0')}s';
+  }
   final hours = minutes ~/ 60;
   return '${hours}h ${(minutes % 60).toString().padLeft(2, '0')}m';
 }
@@ -66,6 +72,9 @@ String formatDuration(Duration? duration) {
 }
 
 String formatDate(int dateMs) {
+  // Undated rows (old data, CSV rows without a date) must not render as
+  // 01.01.1970 in lists that join this value with other segments.
+  if (dateMs <= 0) return '';
   final date = DateTime.fromMillisecondsSinceEpoch(dateMs);
   final dd = date.day.toString().padLeft(2, '0');
   final mm = date.month.toString().padLeft(2, '0');
