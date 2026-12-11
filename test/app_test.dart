@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -19,6 +20,7 @@ import 'package:talos/core/engine/command_builder.dart';
 import 'package:talos/core/engine/engine.dart';
 import 'package:talos/core/engine/models.dart';
 import 'package:talos/core/engine/progress_parser.dart';
+import 'package:talos/core/command_palette.dart';
 import 'package:talos/core/format.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:talos/core/history_store.dart';
@@ -418,6 +420,46 @@ void main() {
     await tester.tap(find.byIcon(Icons.skip_next_rounded));
     await tester.pumpAndSettle();
     expect(find.text('Second broken'), findsOneWidget);
+  });
+
+  test('command palette filters by label case-insensitively', () {
+    const commands = [
+      TalosCommand(id: 'home', label: 'Home'),
+      TalosCommand(id: 'downloads', label: 'Downloads'),
+      TalosCommand(id: 'insights', label: 'Insights'),
+    ];
+    expect(filterTalosCommands(commands, ''), commands);
+    expect(filterTalosCommands(commands, 'DOWN').map((c) => c.id), [
+      'downloads',
+    ]);
+    expect(filterTalosCommands(commands, 'zzz'), isEmpty);
+  });
+
+  testWidgets('Ctrl+K opens the palette and jumps to a tab', (tester) async {
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+    });
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+
+    // Shortcuts need a focused descendant; the URL field provides it.
+    await tester.tap(find.byType(TextField).first);
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('Search actions'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'down');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Downloads').last);
+    await tester.pumpAndSettle();
+    // Palette closed and the Downloads tab is showing its empty state.
+    expect(find.text('Search actions'), findsNothing);
+    expect(find.text('Nothing here yet'), findsOneWidget);
   });
 
   testWidgets('section label exposes header semantics', (tester) async {

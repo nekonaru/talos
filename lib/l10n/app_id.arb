@@ -225,6 +225,9 @@
   "collectionApplied": "Koleksi diterapkan ke {count} item",
   "@collectionApplied": { "placeholders": { "count": { "type": "int" } } },
   "last30Days": "30 hari terakhir",
+  "commandPaletteTitle": "Pergi ke",
+  "commandPaletteHint": "Cari tindakan",
+  "fullscreen": "Layar penuh",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

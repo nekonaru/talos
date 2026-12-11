@@ -108,6 +108,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _switching = false;
 
   bool _controlsVisible = true;
+  bool _fullscreen = false;
   Timer? _hideTimer;
   String? _gestureLabel;
   double _dragStartVolume = 1;
@@ -312,6 +313,31 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
   }
 
+  /// Fullscreen: landscape lock plus immersive bars on mobile. Desktop
+  /// ignores orientation locks, so this degrades to immersive-only there
+  /// and can never break playback.
+  Future<void> _toggleFullscreen() async {
+    final entering = !_fullscreen;
+    setState(() => _fullscreen = entering);
+    try {
+      if (entering) {
+        await SystemChrome.setEnabledSystemUIMode(SystemUiMode.leanBack);
+        await SystemChrome.setPreferredOrientations(const [
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ]);
+      } else {
+        await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+        await SystemChrome.setEnabledSystemUIMode(
+          SystemUiMode.manual,
+          overlays: SystemUiOverlay.values,
+        );
+      }
+    } catch (_) {
+      // Best effort: a platform without these calls keeps playing.
+    }
+  }
+
   void _togglePlay() {
     final controller = _controller;
     if (controller == null) return;
@@ -416,6 +442,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   void dispose() {
+    if (_fullscreen) {
+      unawaited(
+        SystemChrome.setPreferredOrientations(DeviceOrientation.values),
+      );
+    }
     unawaited(TalosStorageBridge.setPlayerPip(enabled: false));
     _upNextTimer?.cancel();
     _hideTimer?.cancel();
@@ -690,6 +721,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                     _repeatStart = null;
                     _repeatEnd = null;
                   }),
+                  isFullscreen: _fullscreen,
+                  onToggleFullscreen: () => unawaited(_toggleFullscreen()),
                 ),
               ),
             ),
@@ -911,6 +944,8 @@ class _PlayerControls extends StatefulWidget {
     required this.onSetRepeatStart,
     required this.onSetRepeatEnd,
     required this.onClearRepeat,
+    required this.isFullscreen,
+    required this.onToggleFullscreen,
   });
 
   final VideoPlayerController controller;
@@ -924,6 +959,8 @@ class _PlayerControls extends StatefulWidget {
   final VoidCallback onSetRepeatStart;
   final VoidCallback onSetRepeatEnd;
   final VoidCallback onClearRepeat;
+  final bool isFullscreen;
+  final VoidCallback onToggleFullscreen;
 
   @override
   State<_PlayerControls> createState() => _PlayerControlsState();
@@ -1229,6 +1266,16 @@ class _PlayerControlsState extends State<_PlayerControls> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      IconButton(
+                        tooltip: l.fullscreen,
+                        icon: Icon(
+                          widget.isFullscreen
+                              ? Icons.fullscreen_exit
+                              : Icons.fullscreen,
+                          color: Colors.white,
+                        ),
+                        onPressed: widget.onToggleFullscreen,
+                      ),
                       PopupMenuButton<int?>(
                         tooltip: l.sleepTimer,
                         icon: Icon(

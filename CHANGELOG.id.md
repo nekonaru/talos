@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.95.0
+
+Wave penyempurnaan: command palette Ctrl/Cmd+K, fullscreen player, dan swipe hapus di recent Home.
+
+### Fitur baru
+
+- **Command palette.** Ctrl+K (atau Cmd+K di macOS) membuka daftar tindakan yang dapat dicari: lompat ke tab mana pun, buka Diagnostics, jeda atau lanjutkan antrean, atau retry semua task gagal dan dibatalkan. Mengetik menyaring daftar; Enter menjalankan command yang disorot.
+- **Fullscreen player.** Tombol fullscreen di kontrol player mengunci landscape dengan bar immersive di mobile dan memulihkan semuanya saat keluar atau dispose.
+- **Geser hapus recent.** Unduhan terbaru di Home dapat digeser ke kiri untuk menghapus baris riwayatnya, dengan Undo seperti biasa. File tetap di disk.
+
+### Peningkatan
+
+- **192 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.95.0-windows-x64.zip`. Linux: `Talos-v0.95.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.94.0
 
 Tindak lanjut aksesibilitas: heading seksi untuk screen reader, focus ring berwarna aksen, dan test skala teks 2.0 untuk Configure dan player.

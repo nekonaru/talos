@@ -5,15 +5,18 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'diagnostics_screen.dart';
 import 'downloads_screen.dart';
 import 'home_screen.dart';
 import 'insights_screen.dart';
 import 'settings_screen.dart';
 import '../app_scope.dart';
 import '../core/app_events.dart';
+import '../core/command_palette.dart';
 import '../core/design_tokens.dart';
 import '../core/desktop_tray.dart';
-import '../core/download_manager.dart' show parseUrlList, queueWidgetState;
+import '../core/download_manager.dart'
+    show DownloadManager, parseUrlList, queueWidgetState;
 import '../core/engine/models.dart' show TaskStatus;
 import '../core/motion.dart';
 import '../core/storage_bridge.dart';
@@ -151,6 +154,45 @@ class _TalosShellState extends State<TalosShell>
       messenger.showSnackBar(
         SnackBar(content: Text(l.importUrlsFailed(result.failed))),
       );
+    }
+  }
+
+  Future<void> _openCommandPalette() async {
+    final manager = TalosScope.read(context);
+    final id = await showDialog<String>(
+      context: context,
+      builder: (context) => _CommandPaletteDialog(manager: manager),
+    );
+    if (id == null || !mounted) return;
+    _executeCommand(id);
+  }
+
+  void _executeCommand(String id) {
+    final manager = TalosScope.read(context);
+    switch (id) {
+      case 'home':
+        _select(0);
+      case 'downloads':
+        _select(1);
+      case 'insights':
+        _select(2);
+      case 'settings':
+        _select(3);
+      case 'diagnostics':
+        unawaited(
+          Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const DiagnosticsScreen())),
+        );
+      case 'toggleQueue':
+        unawaited(manager.setQueuePaused(!manager.settings.value.queuePaused));
+      case 'retryAll':
+        for (final task in manager.tasks) {
+          if (task.status == TaskStatus.failed ||
+              task.status == TaskStatus.cancelled) {
+            unawaited(manager.retry(task));
+          }
+        }
     }
   }
 
@@ -318,6 +360,10 @@ class _TalosShellState extends State<TalosShell>
       SingleActivator(LogicalKeyboardKey.digit2, meta: true): () => _select(1),
       SingleActivator(LogicalKeyboardKey.digit3, meta: true): () => _select(2),
       SingleActivator(LogicalKeyboardKey.digit4, meta: true): () => _select(3),
+      SingleActivator(LogicalKeyboardKey.keyK, control: true): () =>
+          unawaited(_openCommandPalette()),
+      SingleActivator(LogicalKeyboardKey.keyK, meta: true): () =>
+          unawaited(_openCommandPalette()),
     };
 
     final shortcutsWidget = CallbackShortcuts(
@@ -326,5 +372,76 @@ class _TalosShellState extends State<TalosShell>
     );
     if (!TalosDesktopTray.isDesktopPlatform) return shortcutsWidget;
     return DropTarget(onDragDone: _onDrop, child: shortcutsWidget);
+  }
+}
+
+/// Global action search (Ctrl/Cmd+K). Typing filters the command list;
+/// Enter or a tap runs the highlighted command and closes the dialog.
+class _CommandPaletteDialog extends StatefulWidget {
+  const _CommandPaletteDialog({required this.manager});
+
+  final DownloadManager manager;
+
+  @override
+  State<_CommandPaletteDialog> createState() => _CommandPaletteDialogState();
+}
+
+class _CommandPaletteDialogState extends State<_CommandPaletteDialog> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final commands = filterTalosCommands(
+      buildTalosCommands(
+        l,
+        queuePaused: widget.manager.settings.value.queuePaused,
+      ),
+      _query,
+    );
+    return AlertDialog(
+      title: Text(l.commandPaletteTitle),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: l.commandPaletteHint,
+                prefixIcon: const Icon(Icons.search),
+              ),
+              onChanged: (value) => setState(() => _query = value),
+              onSubmitted: (_) {
+                if (commands.isNotEmpty) {
+                  Navigator.of(context).pop(commands.first.id);
+                }
+              },
+            ),
+            const SizedBox(height: 8),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final command in commands)
+                    ListTile(
+                      dense: true,
+                      title: Text(command.label),
+                      onTap: () => Navigator.of(context).pop(command.id),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.cancel),
+        ),
+      ],
+    );
   }
 }

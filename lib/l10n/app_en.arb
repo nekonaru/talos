@@ -219,6 +219,9 @@
   "collectionApplied": "Collection applied to {count} item(s)",
   "@collectionApplied": { "placeholders": { "count": { "type": "int" } } },
   "last30Days": "Last 30 days",
+  "commandPaletteTitle": "Go to",
+  "commandPaletteHint": "Search actions",
+  "fullscreen": "Fullscreen",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {
