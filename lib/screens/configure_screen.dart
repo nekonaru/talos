@@ -376,8 +376,46 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     final canDownload = _engineReady == true && downloadCount > 0;
     final presets = TalosScope.of(context).presets;
 
+    final summary = _videoMode
+        ? '${l.modeVideo} · ${_maxHeight == 0 ? l.formatAuto : '${_maxHeight}p'}'
+        : '${l.modeAudio} · ${_audioFormat.toUpperCase()}';
+
     return Scaffold(
       appBar: AppBar(title: Text(l.configureTitle)),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  summary,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: SizedBox(
+                  height: 54,
+                  child: FilledButton.icon(
+                    onPressed: canDownload && !_submitting
+                        ? _startDownload
+                        : null,
+                    icon: const Icon(Icons.download_rounded),
+                    label: Text(
+                      probe.isPlaylist && entries.isNotEmpty
+                          ? '${l.download} ($downloadCount)'
+                          : l.download,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
       body: Column(
         children: [
           Expanded(
@@ -826,21 +864,6 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                         ],
                       ),
                     ),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: FilledButton.icon(
-                      onPressed: canDownload && !_submitting
-                          ? _startDownload
-                          : null,
-                      icon: const Icon(Icons.download_rounded),
-                      label: Text(
-                        probe.isPlaylist && entries.isNotEmpty
-                            ? '${l.download} ($downloadCount)'
-                            : l.download,
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),

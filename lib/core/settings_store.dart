@@ -83,6 +83,7 @@ class TalosSettings {
     this.amoledTheme = false,
     this.autoBackup = false,
     this.minimizeToTray = false,
+    this.queueConcurrency = 1,
   });
 
   factory TalosSettings.fromJson(Map<String, dynamic> json) {
@@ -271,6 +272,11 @@ class TalosSettings {
       amoledTheme: boolean('amoledTheme', false),
       autoBackup: boolean('autoBackup', false),
       minimizeToTray: boolean('minimizeToTray', false),
+      queueConcurrency: intChoice(number('queueConcurrency'), const [
+        1,
+        2,
+        3,
+      ], 1),
     );
   }
 
@@ -363,6 +369,11 @@ class TalosSettings {
   /// quitting. Off by default; enabling creates the tray icon.
   bool minimizeToTray;
 
+  /// How many downloads may run at once on desktop (1 to 3). Android
+  /// always runs one at a time because its embedded engine serializes
+  /// downloads internally. Default 1 keeps the historical behavior.
+  int queueConcurrency;
+
   Map<String, dynamic> toJson() => {
     'themeMode': themeMode,
     'accent': accent,
@@ -435,6 +446,7 @@ class TalosSettings {
     'amoledTheme': amoledTheme,
     'autoBackup': autoBackup,
     'minimizeToTray': minimizeToTray,
+    'queueConcurrency': queueConcurrency,
   };
 
   ThemeMode get theme => switch (themeMode) {
@@ -534,6 +546,7 @@ class TalosSettings {
     bool? amoledTheme,
     bool? autoBackup,
     bool? minimizeToTray,
+    int? queueConcurrency,
   }) {
     return TalosSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -617,6 +630,7 @@ class TalosSettings {
       amoledTheme: amoledTheme ?? this.amoledTheme,
       autoBackup: autoBackup ?? this.autoBackup,
       minimizeToTray: minimizeToTray ?? this.minimizeToTray,
+      queueConcurrency: queueConcurrency ?? this.queueConcurrency,
     );
   }
 }

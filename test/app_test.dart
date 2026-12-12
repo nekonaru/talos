@@ -1378,6 +1378,56 @@ not-a-url
     await manager.resetAll();
   });
 
+  test('queue concurrency two runs two tasks at once on desktop', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    await manager.settings.mutate((s) => s.copyWith(queueConcurrency: 2));
+    QueuedDownload item(String id) => QueuedDownload(
+      id: id,
+      title: id,
+      url: 'https://example.com/$id',
+      kind: HistoryKind.video,
+      request: DownloadRequest(
+        url: 'https://example.com/$id',
+        videoMode: true,
+        outputDir: 'out',
+      ),
+    );
+    await manager.importQueue([item('p1'), item('p2'), item('p3')]);
+    // Fake sessions never finish, so exactly the first two may run while
+    // the third waits for a free slot.
+    for (
+      var i = 0;
+      i < 200 &&
+          manager.tasks.where((t) => t.status == TaskStatus.running).length < 2;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(
+      manager.tasks.where((t) => t.status == TaskStatus.running),
+      hasLength(2),
+    );
+    expect(
+      manager.tasks.where((t) => t.status == TaskStatus.queued),
+      hasLength(1),
+    );
+    // Cancelling one running task must not disturb the other.
+    final running = manager.tasks
+        .where((t) => t.status == TaskStatus.running)
+        .toList();
+    await manager.cancel(running.first);
+    for (
+      var i = 0;
+      i < 100 && running.first.status != TaskStatus.cancelled;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(running.first.status, TaskStatus.cancelled);
+    expect(running.last.status, TaskStatus.running);
+    await manager.resetAll();
+  });
+
   test('bulk import probes and queues discovered urls', () async {
     final manager = await DownloadManager.create(engine: FakeEngine());
     await manager.settings.mutate(
@@ -1567,6 +1617,13 @@ not-a-url
     expect(bad.reduceMotion, isFalse);
     expect(bad.amoledTheme, isFalse);
     expect(bad.autoBackup, isFalse);
+
+    expect(TalosSettings.fromJson({'queueConcurrency': 3}).queueConcurrency, 3);
+    expect(
+      TalosSettings.fromJson({'queueConcurrency': 'many'}).queueConcurrency,
+      1,
+    );
+    expect(TalosSettings.fromJson({'queueConcurrency': 9}).queueConcurrency, 1);
 
     final tray = TalosSettings.fromJson({'minimizeToTray': true});
     expect(tray.minimizeToTray, isTrue);

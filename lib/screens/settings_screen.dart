@@ -1367,6 +1367,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     if (value != null) await manager.settings.mutate((s) => s.copyWith(userAgent: value));
                   },
                 ),
+                if (TalosDesktopTray.isDesktopPlatform)
+                  ListTile(
+                    leading: const Icon(Icons.layers_outlined),
+                    title: Text(l.parallelDownloads),
+                    subtitle: Text(l.parallelDownloadsHint),
+                    trailing: DropdownButton<int>(
+                      value: settings.queueConcurrency,
+                      underline: const SizedBox(),
+                      items: const [1, 2, 3]
+                          .map((n) => DropdownMenuItem(value: n, child: Text('$n')))
+                          .toList(),
+                      onChanged: (value) async {
+                        await manager.settings.mutate((s) => s.copyWith(queueConcurrency: value ?? 1));
+                        manager.kickQueue();
+                      },
+                    ),
+                  ),
                 ListTile(
                   leading: const Icon(Icons.account_tree_outlined),
                   title: Text(l.fragments),

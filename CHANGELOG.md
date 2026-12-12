@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.97.0
+
+Parallel downloads (opt-in, desktop), a sticky Configure download bar, and a See all shortcut on Home recent items.
+
+### New features
+
+- **Parallel downloads.** Desktop can now run 2 or 3 downloads at once (Settings > Parallel downloads, default 1). The pump was refactored from a single shared session to per-task sessions, stall watchdogs, and reset signals, so cancel, pause, and retry stay per-task under parallelism. Android intentionally stays sequential because its embedded engine serializes downloads internally.
+- **Sticky Configure bar.** The Download button now lives in a bottom bar with a live summary (mode and quality or audio format), always visible while scrolling the options.
+- **See all on Home.** The recent downloads header gains a See all button that jumps to the Downloads tab.
+
+### Improvements
+
+- **193 tests passing**, analyzer clean and zero em/en dashes. A concurrency test proves two tasks run at once and cancelling one leaves the other running.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.97.0-windows-x64.zip`. Linux: `Talos-v0.97.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.96.0
 
 Documentation audit: README and README.id.md brought up to date with v0.81 to v0.95, plus SECURITY.md and BRAND.md corrections. No app behavior changes.

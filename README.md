@@ -60,7 +60,7 @@
 | **Advanced per-download controls** | Override rate limit, proxy and HTTP headers for one download |
 | **Progress view** | Percent, speed, ETA, and playlist position, with cancel and retry |
 | **Task details** | Copy a task URL and inspect its log at any stage, including while it is running |
-| **Sequential queue** | One download at a time, so sites are not hammered with parallel requests |
+| **Sequential queue** | One download at a time by default, so sites are not hammered with parallel requests |\n| **Parallel downloads (desktop, opt-in)** | Run 2 or 3 downloads at once from Settings; each task keeps its own session, stall watchdog, and cancel/pause path. Android always runs one at a time because its embedded engine serializes downloads |
 | **Retry and stall handling** | Linear or exponential retry backoff, plus a watchdog for downloads that stop progressing |
 | **Folder rules** | Route downloads to a folder automatically based on the site domain |
 | **Download window** | Restrict new downloads to an hourly window, including overnight ranges |
@@ -239,8 +239,8 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.96.0-windows-x64.zip`
-   - Linux: `Talos-v0.96.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.97.0-windows-x64.zip`
+   - Linux: `Talos-v0.97.0-linux-x64.tar.gz`
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]
