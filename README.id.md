@@ -17,7 +17,7 @@
 [English](README.md) | **Bahasa Indonesia**
 
 > [!NOTE]
-> Di Android, file yang diunduh disimpan di penyimpanan pribadi aplikasi, dan kamu membukanya dengan aksi share. Di desktop, file masuk ke folder downloads secara bawaan.
+> Di Android, file selesai disalin ke folder publik Downloads/Talos secara bawaan, atau ke folder yang kamu pilih di Pengaturan. Di desktop, file masuk ke folder unduhanmu secara bawaan.
 
 ---
 
@@ -67,8 +67,12 @@
 | **Antrean bertahan** | Unduhan tertunda tetap ada setelah aplikasi ditutup dan lanjut dengan pengaturan aslinya |
 | **Batal dan coba lagi** | Batalkan tugas mana pun, coba lagi yang gagal atau dibatalkan dengan opsi sama |
 | **Jeda dan bersihkan antrean** | Jeda unduhan baru tanpa menghentikan yang berjalan, atau batalkan semua yang masih tertunda |
+| **Jeda per tugas** | Jeda atau lanjutkan satu tugas mana pun; file parsialnya tetap di disk sehingga lanjut dapat diteruskan, dan tugas yang dijeda tetap ada setelah aplikasi ditutup |
+| **Prioritas antrean** | Pindahkan tugas menunggu ke atas atau bawah, atau kirim satu ke berikutnya dengan Jalankan berikutnya, tanpa mengacak unduhan yang berjalan |
+| **Impor URL massal** | Tempel daftar tautan di Unduhan dan antrekan semuanya; satu tautan buruk tidak pernah menghalangi sisanya |
+| **Sisa waktu** | Tab Aktif menampilkan estimasi ETA engine yang berjalan, dan ikon Unduhan membawa badge jumlah pekerjaan aktif langsung |
 | **Alasan menunggu** | Tab Aktif menjelaskan mengapa unduhan tertunda menunggu, misalnya WiFi, baterai, atau jendela unduhan |
-| **Coba ulang otomatis** | Opsional mengulang kegagalan sementara otomatis dengan jeda singkat |
+| **Budget coba ulang otomatis** | Kegagalan sementara diulang dengan backoff yang diatur; kegagalan stabil (izin ditolak, disk penuh, URL tidak didukung) tidak dapat retry otomatis karena akan gagal dengan cara yang sama |
 
 ### Playlist
 
@@ -77,6 +81,18 @@
 | **Dukungan playlist penuh** | Ambil link playlist, lihat semua entri beserta durasinya, pilih semua atau sebagian |
 | **Progres per item** | Lihat item playlist mana yang sedang diunduh dan berapa yang tersisa |
 | **Filter playlist** | Pilih entri otomatis berdasarkan rentang durasi dan teks judul |
+
+### Pemutar
+
+| Fitur | Deskripsi |
+| ------------------- | ------------------- |
+| **Player bawaan** | Memutar video dan audio selesai di dalam aplikasi dan melanjutkan dari posisi terakhir |
+| **Antrean putar** | Transport berikutnya dan sebelumnya (plus tombol N dan P di desktop), maju otomatis dengan kartu hitung mundur up-next, dan sheet antrean putar untuk melompat ke item mana pun |
+| **Gesture** | Ketuk dua kali sisi untuk seek 10 detik, tengah untuk putar atau jeda; seret vertikal di paruh kanan mengubah volume dengan label di layar |
+| **Kontrol auto-hide** | Kontrol memudar setelah 3 detik saat memutar dan bar sistem tersembunyi (immersive); ketuk untuk memunculkannya lagi |
+| **Timer tidur dan ulangi A-B** | Jeda setelah 5 sampai 60 menit, atau ulangi bagian yang ditandai sampai dihapus |
+| **Fullscreen** | Tombol fullscreen mengunci landscape dengan bar immersive di mobile dan memulihkan semuanya saat keluar |
+| **Kecepatan diingat** | Kecepatan putar dibawa antar track dalam antrean |  
 
 ### Output File
 
@@ -111,7 +127,7 @@
 | **Mesin tertanam** | yt-dlp berjalan in-process lewat Chaquopy, tanpa tool eksternal |
 | **Foreground service** | Unduhan tetap berjalan saat aplikasi di latar belakang |
 | **Share ke Talos** | Share link dari aplikasi mana pun langsung ke Talos |
-| **Penyimpanan pribadi** | File tetap di dalam aplikasi; bagikan ke file manager atau aplikasi lain |
+| **Folder unduhan** | File selesai disalin ke Downloads/Talos publik secara bawaan, atau ke folder yang kamu pilih di Pengaturan (SAF); penyimpanan privat aplikasi hanya cadangan |
 
 ### Desktop
 
@@ -121,6 +137,9 @@
 | **Mesin sistem** | Atau gunakan yt-dlp dari PATH bila sudah terpasang |
 | **Deteksi FFmpeg** | Otomatis menemukan FFmpeg di PATH, atau atur path kustom |
 | **Update otomatis** | Cek dan perbarui yt-dlp terkelola dari Pengaturan |
+| **Minimalkan ke tray (opt-in)** | Tutup jendela ke ikon tray alih-alih keluar; menu tray membuka aplikasi, menjeda atau melanjutkan antrean, dan benar-benar keluar. Default mati |
+| **Drag and drop** | Jatuhkan file teks berisi tautan (atau tautan) ke jendela untuk mengantrekan URL-nya |
+| **Entri desktop Linux** | `packaging/talos.desktop` disertakan di repo untuk instalasi manual dari tarball |
 
 ### Tampilan dan Bahasa
 
@@ -134,26 +153,28 @@
 | **Chip status** | Beranda menampilkan WiFi, pengisian daya, dan baterai rendah di Android |
 | **Kepadatan adaptif** | Pilih kartu ringkas atau nyaman, dengan getar opsional |
 | **Warna aksen** | Lima warna aksen: bronze, laurel, aegean, oxblood, marble |
-| **Antarmuka dwibahasa** | English (bawaan) dan Bahasa Indonesia |
+| **Antarmuka dwibahasa** | English (bawaan) dan Bahasa Indonesia, dapat diganti di dalam aplikasi di Pengaturan atau dari bahasa sistem |
+| **Kurangi motion** | Sakelar dalam aplikasi yang mematikan animasi walau sistem mengizinkannya |
+| **Tema AMOLED** | Latar hitam pekat di mode gelap untuk layar OLED |
 
 ### Lainnya
 
 | Fitur | Deskripsi |
 |---------|-------------|
 | **Perintah kustom** | Jalankan yt-dlp dengan template argumen buatanmu sendiri, kelola di dalam aplikasi |
-| **Riwayat** | Unduhan selesai dengan pencarian, urutan, filter jenis, favorit, dan hapus banyak, dengan path file, ukuran, dan tanggal |
+| **Riwayat** | Unduhan selesai dengan pencarian, urutan, filter jenis dan periode, favorit, koleksi, dan hapus banyak, dengan path file, ukuran, dan tanggal |
 | **Retensi riwayat** | Opsional menghapus baris riwayat lama saat aplikasi dibuka tanpa menghapus file di penyimpanan |
 | **Bersih file sementara** | Hapus sisa unduhan parsial dan file tmp agar penyimpanan tetap ringan |
 | **Lisensi runtime** | Daftar eksplisit lisensi engine dan komponen native yang dipakai Talos |
 | **Cadangkan dan pulihkan** | Ekspor pengaturan, riwayat, tautan tersimpan, preset, perintah, dan antrean tertunda sebagai JSON portabel, lalu pulihkan di perangkat yang sama atau yang baru |
 | **Ekspor CSV** | Ekspor riwayat unduhan selesai sebagai file CSV yang ramah spreadsheet |
 | **Aksi file** | Ubah nama atau pindahkan file selesai, dan kelola file subtitle dari riwayat |
-| **Geser hapus** | Geser entri selesai untuk menghapus baris riwayatnya |
+| **Geser hapus** | Geser entri selesai (atau item terbaru di Beranda) untuk menghapus baris riwayatnya, dengan Urungkan |
 | **Detail playlist** | Lihat entri playlist dalam bottom sheet berisi nomor, judul, dan durasi |
 | **Pintasan aplikasi** | Tahan ikon Android untuk Cari tautan, Unduhan, dan Jeda antrean |
 | **Pencarian terpadu** | Cari tautan tersimpan dan unduhan terbaru dari Beranda |
 | **Grafik kecepatan** | Sparkline kecepatan langsung pada kartu tugas yang berjalan |
-| **Diagnostik** | Layar status engine dan antrean hanya-baca |
+| **Diagnostik** | Status engine dan antrean hanya-baca, plus penampil log crash dengan salin dan bersihkan |
 | **Impor riwayat CSV** | Pulihkan baris riwayat dari CSV yang pernah diekspor |
 | **Ukuran teks** | Pilih skala teks minimum terpisah dari pengaturan sistem |
 | **Ekspor M3U** | Ekspor entri playlist terpilih sebagai file M3U |
@@ -167,7 +188,20 @@
 | **Impor/ekspor antrean** | Salin atau pulihkan antrean tertunda sebagai JSON terpisah |
 | **Simpan semua tautan** | Tambahkan semua URL yang terdeteksi dari teks tempelan sekaligus |
 | **Mode privat** | Lewati riwayat sama sekali bila diinginkan |
+| **Tumpukan tautan** | Tumpuk tautan satu per satu sebagai chip bernomor di Beranda, lalu unduh semuanya lewat antrean |
+| **Sheet progres batch** | Fetch All menampilkan sheet status langsung per tautan (menunggu, probing, antre, gagal) |
+| **Unduh cepat** | Tekan lama Fetch untuk langsung probe dan antre dengan pengaturan bawaan, melewati Configure |
+| **Command palette** | Ctrl/Cmd+K mencari tindakan global: lompat tab, jeda antrean, retry semua, diagnostics |
+| **Koleksi** | Kelompokkan item selesai ke koleksi bernama, filter berdasarkan koleksi, dan tetapkan massal dari mode pilih |
+| **Tampilan grid** | Toggle daftar/grid tab Selesai, diingat antar peluncuran |
+| **Ekstra Wawasan** | Heatmap aktivitas 30 hari, streak unduhan, gauge penyimpanan, dan pemeriksaan file hilang |
+| **Hapus otomatis file lama** | Opsional menghapus file dan baris lewat 30, 90, atau 365 hari (default mati) |
+| **Cadangan otomatis** | Opsional menyimpan backup JSON lengkap ke folder unduhanmu sekali seminggu |
+| **Urungkan penghapusan** | Menghapus baris riwayat, tautan tersimpan, atau preset menawarkan Urungkan selama beberapa detik |
 | **Tinjau izin** | Lihat status izin notifikasi dan penyimpanan serta buka pengaturan sistem dari aplikasi |
+| **Deep link dan open-with** | Tautan yang dibuka dengan Talos masuk ke kolom ambil, termasuk tautan `talos://download?url=...`; Talos muncul di pemilih open-with tanpa menggantikan browser bawaanmu |
+| **Widget home screen** | Widget antrean menampilkan unduhan yang berjalan, progresnya, dan jumlah antrean; ketuk untuk membuka aplikasi |
+| **Picture-in-picture** | Menekan Home saat video diputar di player bawaan mengecilkan player ke jendela PiP melayang |
 
 ---
 
@@ -205,8 +239,8 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.95.0-windows-x64.zip`
-   - Linux: `Talos-v0.95.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.96.0-windows-x64.zip`
+   - Linux: `Talos-v0.96.0-linux-x64.tar.gz`
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]
@@ -219,7 +253,7 @@
 
 Setiap APK rilis dibangun oleh CI, ditandatangani dengan kunci Talos, diverifikasi dengan `apksigner`, dan diterbitkan dengan checksum SHA-256. Jika instalasi gagal di ponsel, hampir selalu salah satu dari ini penyebabnya:
 
-1. **File salah.** Satu-satunya aset Android di rilis Talos adalah `app-release.apk` (sekitar 66 MB). APK lama atau bernama lain di folder Download bukan dari proyek ini.
+1. **File salah.** Satu-satunya aset Android di rilis Talos adalah `app-release.apk` (sekitar 69 MB). APK lama atau bernama lain di folder Download bukan dari proyek ini.
 2. **Download tidak lengkap.** Unduh ulang dengan koneksi stabil. Bandingkan SHA-256 file di ponsel dengan checksum di catatan rilis jika installer terus menolak.
 3. **Perangkat 32-bit.** Talos membutuhkan perangkat 64-bit ARM64. Cek Pengaturan > Tentang ponsel; jika prosesornya 32-bit, APK tidak bisa dipasang.
 4. **Aplikasi lama bentrok.** Jika ada build Talos dari sumber lain yang terpasang, hapus dulu, lalu pasang APK resmi. Build dengan kunci tanda tangan berbeda tidak bisa dijadikan pembaruan.
@@ -298,6 +332,8 @@ flutter build macos --release
 ### Pemakaian sehari-hari
 
 - Pantau progres di tab **Unduhan**, batalkan atau coba lagi tugas di sana
+- Tumpuk tautan satu per satu di Beranda (atau tekan lama **Ambil** untuk antrean instan), lalu tekan **Ambil semua**
+- Tekan **Ctrl+K** di desktop untuk berpindah tab dan tindakan antrean tanpa mouse
 - Jelajahi unduhan selesai di tab **Unduhan**, bagian Selesai
 - Buka file lewat menu konteks: **Buka**, **Lihat di folder**, **Bagikan**, **Hapus dari daftar**, atau **Hapus file**
 - Kelola unduhan dan opsi di **Pengaturan**
@@ -311,7 +347,7 @@ Antarmuka aplikasi tersedia dalam **English** (bawaan) dan **Bahasa Indonesia**.
 
 1. Buka **Pengaturan**
 2. Gulir ke bagian tampilan
-3. Bahasa antarmuka mengikuti bahasa sistem; ubah bahasa sistem untuk berganti
+3. Pilih **Sistem**, **English**, atau **Bahasa Indonesia**; pilihan langsung diterapkan, terpisah dari bahasa sistem
 
 ---
 
@@ -325,6 +361,8 @@ Talos hanya online untuk mengambil media yang kamu minta dan untuk mengirim requ
 | Segmen SponsorBlock | SponsorBlock API, bila kamu mengaktifkannya di Pengaturan |
 | Metadata dan thumbnail | Situs yang sedang kamu unduh |
 | Cookies | File cookies.txt milikmu sendiri, bila diatur |
+| Pemeriksaan pembaruan aplikasi | GitHub Releases API proyek ini, hanya saat kamu mengetuk Cek pembaruan di Pengaturan |
+| Pembaruan engine terkelola | Rilis GitHub yt-dlp, dan file checksum FFmpeg gyan.dev di Windows, hanya saat kamu memperbarui engine di Pengaturan |
 
 > [!NOTE]
 > Talos tidak mengunggah unduhan atau data kamu ke mana pun. Unduhan berjalan langsung dari situs sumber ke perangkatmu.
@@ -346,12 +384,14 @@ talos/
 │   │   ├── history_store.dart    # catatan unduhan selesai
 │   │   ├── command_template_store.dart
 │   │   └── theme.dart            # palet, warna aksen, tipografi
-│   ├── screens/                  # home, configure, downloads, settings, commands, about
-│   ├── l10n/                     # app_en.arb (English), app_id.arb (Bahasa Indonesia)
+│   ├── screens/                  # home, configure, downloads, player, insights, settings, commands, diagnostics, about, intro
+│   ├── widgets/                  # kartu bersama, pill, thumbnail, empty state
+├── l10n/                     # app_en.arb (English), app_id.arb (Bahasa Indonesia)
 │   └── gen/                      # lokalisasi hasil generate (jangan diedit manual)
 ├── android/                      # build Android (Chaquopy, foreground service)
 ├── ios/, windows/, macos/, linux/# platform lain (Windows butuh Visual Studio)
-├── assets/                       # master logo
+├── assets/                       # master logo dan font
+├── packaging/                    # entri desktop Linux
 ├── test/                         # unit dan widget test
 ├── l10n.yaml                     # konfigurasi lokalisasi
 ├── BRAND.md                      # panduan merek
@@ -421,21 +461,21 @@ Coba kualitas yang lebih kecil atau lebih umum dulu. Beberapa situs membatasi at
 <details>
 <summary><b>Buka tidak melakukan apa-apa dengan filenya?</b></summary>
 
-Di Android, Talos menyimpan file di penyimpanan pribadinya dan sistem tidak bisa menampilkannya langsung. Pakai **Bagikan** untuk membuka file lewat aplikasi lain.
+File selesai disalin ke folder publik Downloads/Talos secara bawaan di Android (atau folder yang kamu pilih di Pengaturan), jadi file manager mana pun dapat membukanya langsung. Pakai **Bagikan** untuk menyerahkan file ke aplikasi lain.
 
 </details>
 
 <details>
 <summary><b>Gabungan video dan audio atau subtitle tidak berfungsi?</b></summary>
 
-Pasang FFmpeg (atau atur path-nya di Pengaturan) di desktop. Android memakai format single-file karena FFmpeg belum terbundel.
+Android membundel FFmpegKit, jadi stream terpisah bergabung tanpa penyiapan. Di desktop, pasang FFmpeg atau atur path-nya di Pengaturan (Windows juga dapat mengunduh salinan terkelola).
 
 </details>
 
 <details>
 <summary><b>Bagaimana cara mengganti bahasa?</b></summary>
 
-Antarmuka mengikuti bahasa sistem. Ubah bahasa sistem untuk berganti antara English dan Bahasa Indonesia.
+Buka Pengaturan > Tampilan dan pilih Sistem, English, atau Bahasa Indonesia. Pilihan dalam aplikasi langsung diterapkan dan menang atas bahasa sistem.
 
 </details>
 

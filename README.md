@@ -17,7 +17,7 @@
 **English** | [Bahasa Indonesia](README.id.md)
 
 > [!NOTE]
-> On Android, downloaded files are stored in the app's private storage, and you open them with the share action. On desktop, files go to your downloads folder by default.
+> On Android, finished files are copied to your public Downloads/Talos folder by default, or into a folder you pick in Settings. On desktop, files go to your downloads folder by default.
 
 ---
 
@@ -67,8 +67,12 @@
 | **Queue persistence** | Pending downloads survive an app restart and resume with their original settings |
 | **Cancel and retry** | Cancel any task, retry failed or cancelled ones with the same options |
 | **Pause and clear queue** | Pause new downloads without stopping the active one, or cancel everything still pending |
+| **Per-task pause** | Pause or resume any single task; its partial file stays on disk so resume continues, and paused tasks survive app restarts |
+| **Queue priorities** | Move waiting tasks up or down, or send one next with Run next, without reshuffling the running download |
+| **Bulk URL import** | Paste a list of links on Downloads and queue them all; one bad link never blocks the rest |
+| **Remaining time** | The Active tab shows the running engine ETA estimate, and the Downloads icon carries a live active-work badge |
 | **Wait reasons** | The Active tab explains why a queued download is waiting, for example WiFi, battery or the download window |
-| **Auto retry** | Optionally retry transient failures automatically with a short backoff |
+| **Auto retry budgets** | Transient failures retry with the configured backoff; stable failures (permission denied, disk full, unsupported URLs) get no automatic retries because they would fail the same way |
 
 ### Playlists
 
@@ -77,6 +81,18 @@
 | **Full playlist support** | Fetch a playlist URL, see every entry with durations, pick all or a subset |
 | **Per-item progress** | See which playlist item is downloading and how many remain |
 | **Playlist filter** | Select entries automatically by duration range and title text |
+
+### Player
+
+| Feature | Description |
+| ------------------- | ------------------- |
+| **Built-in player** | Plays finished video and audio in-app and resumes where you stopped |
+| **Playback queue** | Next and previous transport (plus N and P keys on desktop), auto-advance with an up-next countdown card, and a play-queue sheet to jump to any item |
+| **Gestures** | Double-tap the sides to seek 10 seconds, the center to play or pause; vertical drag on the right half changes volume with an on-screen label |
+| **Auto-hide controls** | Controls fade after 3 seconds while playing and the system bars hide (immersive); tap to bring them back |
+| **Sleep timer and A-B repeat** | Pause after 5 to 60 minutes, or loop a marked section until you clear it |
+| **Fullscreen** | Fullscreen button locks landscape with immersive bars on mobile and restores everything on exit |
+| **Speed remembered** | Playback speed carries across tracks in the queue |  
 
 ### File Output
 
@@ -111,8 +127,11 @@
 | **Embedded engine** | yt-dlp runs in-process through Chaquopy, no external tools required |
 | **Foreground service** | Downloads continue while the app is in the background |
 | **Share to Talos** | Share a link from any app straight into Talos |
-| **Private storage** | Files stay inside the app; share them out with any file manager or app |
+| **Downloads folder** | Finished files are copied to public Downloads/Talos by default, or into a folder you pick in Settings (SAF); app-private storage is only a fallback |
 | **Permission review** | See notification and storage grant status and open system settings from the app |
+| **Deep links and open-with** | Links opened with Talos land in the fetch field, including `talos://download?url=...` links; Talos appears in the open-with chooser without replacing your default browser |
+| **Home-screen widget** | A queue widget shows the running download, its progress, and the queued count; tap it to open the app |
+| **Picture-in-picture** | Pressing Home while a video plays in the built-in player shrinks it into a floating PiP window |
 
 ### Desktop
 
@@ -122,6 +141,9 @@
 | **System engine** | Or use yt-dlp from your PATH if one is installed |
 | **FFmpeg detection** | Automatically finds FFmpeg on your PATH, or set a custom path |
 | **Auto updates** | Check and update the managed yt-dlp from Settings |
+| **Minimize to tray (opt-in)** | Close the window into a tray icon instead of quitting; the tray menu opens the app, pauses or resumes the queue, and quits for real. Off by default |
+| **Drag and drop** | Drop a text file of links (or a link) onto the window to queue its URLs |
+| **Linux desktop entry** | `packaging/talos.desktop` ships in the repo for manual installs from the tarball |
 
 ### Appearance and Language
 
@@ -135,26 +157,28 @@
 | **Status chips** | Home shows WiFi, charging and low battery state on Android |
 | **Adaptive density** | Choose compact or comfortable cards, with optional haptic feedback |
 | **Accent colors** | Five accent hues: bronze, laurel, aegean, oxblood, marble |
-| **Bilingual UI** | English (default) and Bahasa Indonesia |
+| **Bilingual UI** | English (default) and Bahasa Indonesia, switchable in-app in Settings or from the system language |
+| **Reduce motion** | In-app switch that disables animations even when the system allows them |
+| **AMOLED theme** | Pure black backgrounds in dark mode for OLED screens |
 
 ### Other
 
 | Feature | Description |
 |---------|-------------|
 | **Custom commands** | Run yt-dlp with your own argument templates, manage them in the app |
-| **History** | Finished downloads with search, sort, type filter, favorites and batch delete, with file path, size and date |
+| **History** | Finished downloads with search, sort, type and period filters, favorites, collections, and batch delete, with file path, size and date |
 | **History retention** | Optionally drop old history rows on startup while keeping files on disk |
 | **Temporary file cleanup** | Remove stale partial downloads and atomic-write temp files to keep storage lean |
 | **Runtime licenses** | An explicit inventory of the licenses of the engine and native components Talos uses |
 | **Backup and restore** | Export settings, history, saved links, presets, commands and the pending queue as portable JSON, then restore them on the same device or a new one |
 | **CSV export** | Export the finished download history as a spreadsheet-friendly CSV file |
 | **File actions** | Rename or move a finished file and manage subtitle sidecars from history |
-| **Swipe to remove** | Swipe a finished entry to remove its history row |
+| **Swipe to remove** | Swipe a finished entry (or a Home recent item) to remove its history row, with Undo |
 | **Playlist details** | Inspect playlist entries in a bottom sheet with index, title and duration |
 | **App shortcuts** | Long press the Android icon for Find a link, Downloads and Pause queue |
 | **Unified search** | Search saved links and recent downloads from Home |
 | **Speed graph** | Tiny live speed sparkline on running task cards |
-| **Diagnostics** | Read-only engine and queue state screen |
+| **Diagnostics** | Read-only engine and queue state, plus a crash log viewer with copy and clear |
 | **History CSV import** | Restore history rows from a previously exported CSV |
 | **Text size** | Choose a minimum text scale independently of the system setting |
 | **M3U export** | Export selected playlist entries as an M3U file |
@@ -168,6 +192,16 @@
 | **Queue import/export** | Copy or restore the pending queue as standalone JSON |
 | **Save all links** | Add every URL detected in pasted text to the saved list in one action |
 | **Private mode** | Optionally skip history entirely |
+| **Link stack** | Stack links one by one as numbered chips on Home, then download them all through the queue |
+| **Batch progress sheet** | Fetch All shows a live per-link status sheet (waiting, probing, queued, failed) |
+| **Quick download** | Long-press Fetch to probe and queue instantly with default settings, skipping Configure |
+| **Command palette** | Ctrl/Cmd+K searches global actions: tab jumps, queue pause, retry all, diagnostics |
+| **Collections** | Group finished items into named collections, filter by collection, and assign in bulk from selection mode |
+| **Grid view** | Finished tab list/grid toggle, remembered across launches |
+| **Insights extras** | 30-day activity heatmap, download streak, storage gauge, and a missing-files check |
+| **Auto-delete old files** | Optionally delete files and rows past 30, 90, or 365 days (off by default) |
+| **Auto backup** | Optionally save a full JSON backup into your downloads folder once a week |
+| **Undo removals** | Removing a history row, a saved link, or a preset offers Undo for a few seconds |
 
 ---
 
@@ -205,8 +239,8 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.95.0-windows-x64.zip`
-   - Linux: `Talos-v0.95.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.96.0-windows-x64.zip`
+   - Linux: `Talos-v0.96.0-linux-x64.tar.gz`
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]
@@ -219,7 +253,7 @@
 
 Every release APK is built by CI, signed with the Talos key, verified with `apksigner`, and published with a SHA-256 checksum. When an install fails on a phone, one of these is almost always the cause:
 
-1. **Wrong file.** The only Android asset on a Talos release is `app-release.apk` (about 66 MB). Older or differently named APKs in the Downloads folder are not from this project.
+1. **Wrong file.** The only Android asset on a Talos release is `app-release.apk` (about 69 MB). Older or differently named APKs in the Downloads folder are not from this project.
 2. **Incomplete download.** Redownload over a stable connection. Compare the SHA-256 of the file on the phone with the checksum in the release notes if the installer keeps rejecting it.
 3. **32-bit device.** Talos requires a 64-bit ARM64 device. Check Settings > About phone; if the processor is 32-bit, the APK cannot install.
 4. **Conflicting existing app.** If a Talos build from another source is already installed, uninstall it first, then install the official APK. Builds signed with a different key cannot be installed as updates.
@@ -298,6 +332,8 @@ flutter build macos --release
 ### Everyday use
 
 - Watch progress on the **Downloads** tab, cancel or retry tasks there
+- Stack links one by one on Home (or long-press **Fetch** for an instant queue), then press **Fetch all**
+- Press **Ctrl+K** on desktop to jump between tabs and queue actions without the mouse
 - Browse finished downloads on the **Downloads** tab, Finished section
 - Open a file with its context menu: **Open**, **Show in folder**, **Share**, **Remove**, or **Delete file**
 - Manage downloads and options in **Settings**
@@ -311,7 +347,7 @@ The app UI is available in **English** (default) and **Bahasa Indonesia**.
 
 1. Open **Settings**
 2. Scroll to the appearance section
-3. The UI language follows your system locale; change the system language to switch
+3. Pick **System**, **English**, or **Bahasa Indonesia**; the choice applies immediately, independent of the system language
 
 ---
 
@@ -325,6 +361,8 @@ Talos only goes online to fetch the media you ask for and to send anonymous requ
 | SponsorBlock segments | SponsorBlock API, when you enable it in Settings |
 | Metadata and thumbnails | The site you are downloading from |
 | Cookies | Your own cookies.txt file, if configured |
+| App update checks | GitHub Releases API for this project, only when you tap Check for updates in Settings |
+| Managed engine updates | yt-dlp GitHub releases, and the gyan.dev FFmpeg checksum file on Windows, only when you update the engine in Settings |
 
 > [!NOTE]
 > Talos does not upload your downloads or data anywhere. Downloads go directly from the source site to your device.
@@ -346,12 +384,14 @@ talos/
 │   │   ├── history_store.dart    # finished downloads log
 │   │   ├── command_template_store.dart
 │   │   └── theme.dart            # palette, accent hues, typography
-│   ├── screens/                  # home, configure, downloads, settings, commands, about
-│   ├── l10n/                     # app_en.arb (English), app_id.arb (Indonesian)
+│   ├── screens/                  # home, configure, downloads, player, insights, settings, commands, diagnostics, about, intro
+│   ├── widgets/                  # shared cards, pills, thumbnails, empty states
+├── l10n/                     # app_en.arb (English), app_id.arb (Indonesian)
 │   └── gen/                      # generated localizations (do not edit by hand)
 ├── android/                      # Android build (Chaquopy, foreground service)
 ├── ios/, windows/, macos/, linux/# other platforms (Windows needs Visual Studio)
-├── assets/                       # logo masters
+├── assets/                       # logo masters and fonts
+├── packaging/                    # Linux desktop entry
 ├── test/                         # unit and widget tests
 ├── l10n.yaml                     # localization config
 ├── BRAND.md                      # brand guidelines
@@ -421,21 +461,21 @@ Pick a smaller or more common quality first. Some sites throttle or block reques
 <details>
 <summary><b>Open does nothing with the file?</b></summary>
 
-On Android, Talos stores files in its private storage and the system cannot preview them directly. Use **Share** to open the file with another app.
+Finished files are copied to your public Downloads/Talos folder by default on Android (or the folder you picked in Settings), so any file manager can open them directly. Use **Share** to hand a file to another app.
 
 </details>
 
 <details>
 <summary><b>Video and audio merger or subtitles do not work?</b></summary>
 
-Install FFmpeg (or set its path in Settings) on desktop. Android uses single-file formats because FFmpeg is not bundled yet.
+Android bundles FFmpegKit, so separate streams merge without any setup. On desktop, install FFmpeg or set its path in Settings (Windows can also download a managed copy).
 
 </details>
 
 <details>
 <summary><b>How do I change the language?</b></summary>
 
-The UI follows the system language. Change the system language to switch between English and Bahasa Indonesia.
+Open Settings > Appearance and pick System, English, or Bahasa Indonesia. The in-app choice applies immediately and wins over the system language.
 
 </details>
 

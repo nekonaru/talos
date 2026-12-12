@@ -41,7 +41,7 @@ SIL Open Font License fonts with outlines constructed from the official files.
 
 ## Clear space and minimum size
 
-Clear space equals half the mark height on every side. Minimum size is 16 px.
+Clear space equals half the mark height on every side. Minimum size is 24 px, matching the usage rules above.
 
 ## Trademark and fonts
 
