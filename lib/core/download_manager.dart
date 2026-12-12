@@ -426,7 +426,11 @@ class DownloadManager extends ChangeNotifier {
       : _outputDir;
 
   final List<DownloadTask> _tasks = [];
-  TalosDownloadSession? _activeSession;
+
+  /// Running engine sessions keyed by their task, so several downloads
+  /// can run at once (see [queueConcurrency]). With the default of 1
+  /// this holds at most one entry, matching the historical behavior.
+  final Map<DownloadTask, TalosDownloadSession> _sessionsByTask = {};
   bool _pumping = false;
   int _resetGeneration = 0;
   DateTime? _lastProgressNotify;
@@ -434,13 +438,11 @@ class DownloadManager extends ChangeNotifier {
   Timer? _wifiRetryTimer;
   Timer? _quietRetryTimer;
   Timer? _batteryRetryTimer;
-  Timer? _stallTimer;
   Timer? _chargingRetryTimer;
   Timer? _storageRetryTimer;
   Timer? _scheduleTimer;
   bool _queuePersistScheduled = false;
-  DateTime? _lastProgressAt;
-  Completer<void>? _resetSignal;
+  final Set<Completer<void>> _resetSignals = {};
 
   List<DownloadTask> get tasks => List.unmodifiable(_tasks);
   List<DownloadTask> get activeTasks => _tasks
@@ -575,14 +577,15 @@ class DownloadManager extends ChangeNotifier {
     // already cleared during post-processing, so the flag is the reliable
     // signal in both windows.
     task.cancelRequested = true;
-    if (_activeSession == null) {
+    final active = _sessionsByTask[task];
+    if (active == null) {
       // No live process to stop; finalize synchronously so the UI reflects it
       // and no history row is written later.
       task.status = TaskStatus.cancelled;
       notifyListeners();
+    } else {
+      await _cancelSession(active);
     }
-    final active = _activeSession;
-    if (active != null) await _cancelSession(active);
   }
 
   /// Pauses one task without cancelling it. A queued task simply stops
@@ -601,7 +604,8 @@ class DownloadManager extends ChangeNotifier {
     }
     if (task.status != TaskStatus.running) return;
     task.pauseRequested = true;
-    if (_activeSession == null) {
+    final active = _sessionsByTask[task];
+    if (active == null) {
       // No live process to stop (setup window): settle as paused now and
       // let [_run] checkpoints see the flag instead of starting anything.
       task.status = TaskStatus.paused;
@@ -610,8 +614,7 @@ class DownloadManager extends ChangeNotifier {
       await _persistQueue();
       return;
     }
-    final active = _activeSession;
-    if (active != null) await _cancelSession(active);
+    await _cancelSession(active);
     // The engine outcome drives the final status in [_run]: a cancelled
     // outcome with pauseRequested becomes paused, never cancelled.
   }
@@ -734,24 +737,25 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> resetAll() async {
     _resetGeneration++;
-    // Release a run that is stuck waiting on an engine outcome.
-    final signal = _resetSignal;
-    _resetSignal = null;
-    if (signal != null && !signal.isCompleted) signal.complete();
+    // Release every run that is stuck waiting on an engine outcome.
+    for (final signal in _resetSignals) {
+      if (!signal.isCompleted) signal.complete();
+    }
+    _resetSignals.clear();
     for (final task in _tasks) {
       task.cancelRequested = true;
     }
-    final active = _activeSession;
-    if (active != null) await _cancelSession(active);
-    _activeSession = null;
+    final actives = _sessionsByTask.values.toList();
+    _sessionsByTask.clear();
+    for (final session in actives) {
+      await _cancelSession(session);
+    }
     _wifiRetryTimer?.cancel();
     _wifiRetryTimer = null;
     _quietRetryTimer?.cancel();
     _quietRetryTimer = null;
     _batteryRetryTimer?.cancel();
     _batteryRetryTimer = null;
-    _stallTimer?.cancel();
-    _stallTimer = null;
     _chargingRetryTimer?.cancel();
     _chargingRetryTimer = null;
     _storageRetryTimer?.cancel();
@@ -863,11 +867,8 @@ class DownloadManager extends ChangeNotifier {
     _quietRetryTimer = null;
     _batteryRetryTimer?.cancel();
     _batteryRetryTimer = null;
-    // Keep the watchdog of a still-running download armed.
-    if (_activeSession == null) {
-      _stallTimer?.cancel();
-      _stallTimer = null;
-    }
+    // Stall watchdogs belong to individual runs and keep their own
+    // timers; clearing queued work does not touch them.
     _chargingRetryTimer?.cancel();
     _chargingRetryTimer = null;
     _storageRetryTimer?.cancel();
@@ -893,12 +894,8 @@ class DownloadManager extends ChangeNotifier {
     _quietRetryTimer = null;
     _batteryRetryTimer?.cancel();
     _batteryRetryTimer = null;
-    // The stall watchdog belongs to the running session: re-evaluating gates
-    // must not disarm it.
-    if (_activeSession == null) {
-      _stallTimer?.cancel();
-      _stallTimer = null;
-    }
+    // Stall watchdogs belong to individual runs: re-evaluating gates
+    // must not disarm them.
     _chargingRetryTimer?.cancel();
     _chargingRetryTimer = null;
     _storageRetryTimer?.cancel();
@@ -914,9 +911,9 @@ class DownloadManager extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     // A late engine event must never notify a disposed listener.
-    final session = _activeSession;
-    _activeSession = null;
-    if (session != null) {
+    final sessions = _sessionsByTask.values.toList();
+    _sessionsByTask.clear();
+    for (final session in sessions) {
       unawaited(session.cancel().catchError((Object _) {}));
     }
     unawaited(stopForegroundService());
@@ -924,7 +921,6 @@ class DownloadManager extends ChangeNotifier {
     _wifiRetryTimer?.cancel();
     _quietRetryTimer?.cancel();
     _batteryRetryTimer?.cancel();
-    _stallTimer?.cancel();
     _chargingRetryTimer?.cancel();
     _storageRetryTimer?.cancel();
     _scheduleTimer?.cancel();
@@ -941,192 +937,220 @@ class DownloadManager extends ChangeNotifier {
     if (_pumping) return;
     _pumping = true;
     try {
+      final running = <Future<void>>{};
       while (true) {
         // A disposed manager must not start new engine work.
         if (_disposed) break;
-        final loopGeneration = _resetGeneration;
-        DownloadTask? next;
-        for (final task in _tasks) {
-          if (task.status == TaskStatus.queued) {
-            next = task;
-            // Tasks are stored in display order. Take the first queued one so
-            // drag-to-reorder actually controls which download starts next.
-            break;
-          }
+        // Android stays sequential: the embedded engine serializes
+        // downloads internally, so parallel slots there would only add
+        // contention. Desktop honors the configured concurrency.
+        final concurrency = Platform.isAndroid
+            ? 1
+            : _settings.value.queueConcurrency.clamp(1, 3);
+        while (running.length < concurrency) {
+          final next = await _pickNextTask();
+          if (next == null) break;
+          late final Future<void> run;
+          run = _runWithRetry(next).whenComplete(() => running.remove(run));
+          running.add(run);
         }
-        if (next == null) break;
-        if (_settings.value.queuePaused) {
-          next.stage = 'queuePaused';
-          notifyListeners();
-          break;
-        }
-        final scheduled = next.request.scheduledAtMs;
-        if (scheduled != null) {
-          final now = nowOverride != null ? nowOverride!() : DateTime.now();
-          if (now.millisecondsSinceEpoch < scheduled) {
-            next.stage = 'scheduled';
-            notifyListeners();
-            _scheduleTimer?.cancel();
-            _scheduleTimer = Timer(const Duration(seconds: 30), () {
-              _scheduleTimer = null;
-              if (!_pumping) unawaited(_pump());
-            });
-            break;
-          }
-        }
-        if (_settings.value.quietHoursEnabled) {
-          final now = nowOverride != null ? nowOverride!() : DateTime.now();
-          final active = isWithinQuietHours(
-            now,
-            _settings.value.quietStartHour,
-            _settings.value.quietEndHour,
-          );
-          if (!active) {
-            next.stage = 'quietHours';
-            notifyListeners();
-            _quietRetryTimer?.cancel();
-            _quietRetryTimer = Timer(quietRetryDelay, () {
-              _quietRetryTimer = null;
-              if (!_pumping) unawaited(_pump());
-            });
-            break;
-          }
-        }
-        if (_settings.value.batterySaverEnabled) {
-          final threshold = _settings.value.batteryThreshold;
-          final low = batteryProbeOverride != null
-              ? await batteryProbeOverride!(threshold)
-              : await TalosStorageBridge.isBatteryLow(threshold);
-          // A null result means the native bridge is unavailable. Allow the
-          // download instead of stranding the queue on an unknown state.
-          if (low == true) {
-            next.stage = 'batteryLow';
-            notifyListeners();
-            _batteryRetryTimer?.cancel();
-            _batteryRetryTimer = Timer(batteryRetryDelay, () {
-              _batteryRetryTimer = null;
-              if (!_pumping) unawaited(_pump());
-            });
-            break;
-          }
-        }
-        if (_settings.value.chargingOnly) {
-          final charging = chargingProbeOverride != null
-              ? await chargingProbeOverride!()
-              : await TalosStorageBridge.isCharging();
-          // A null result means the bridge is unavailable. Allow the queue
-          // instead of blocking on an unknown charging state.
-          if (charging == false) {
-            next.stage = 'waitingCharging';
-            notifyListeners();
-            _chargingRetryTimer?.cancel();
-            _chargingRetryTimer = Timer(chargingRetryDelay, () {
-              _chargingRetryTimer = null;
-              if (!_pumping) unawaited(_pump());
-            });
-            break;
-          }
-        }
-        final minFree = _settings.value.minFreeSpaceMb;
-        if (minFree > 0) {
-          // Measure the volume the file will really land on: a folder rule
-          // can redirect it to another disk.
-          final targetDir =
-              folderForUrl(_settings.value.folderRules, next.request.url) ??
-              next.request.outputDir;
-          final freeMb = freeSpaceOverride != null
-              ? await freeSpaceOverride!()
-              : await TalosStorageBridge.freeSpaceMb(targetDir);
-          if (freeMb != null && freeMb < minFree) {
-            next.stage = 'lowStorage';
-            notifyListeners();
-            _storageRetryTimer?.cancel();
-            _storageRetryTimer = Timer(storageRetryDelay, () {
-              _storageRetryTimer = null;
-              if (!_pumping) unawaited(_pump());
-            });
-            break;
-          }
-        }
-        if (_settings.value.wifiOnly) {
-          final onWifi = wifiProbeOverride != null
-              ? await wifiProbeOverride!()
-              : await TalosStorageBridge.isOnWifi();
-          // A null result means the bridge is unavailable or the platform has
-          // no WiFi concept. Allow the download rather than blocking forever.
-          if (onWifi == false) {
-            // Pause the queue instead of failing the task. Downloads resume
-            // automatically when WiFi returns, without losing progress state.
-            next.stage = 'waitingForWifi';
-            notifyListeners();
-            _wifiRetryTimer?.cancel();
-            _wifiRetryTimer = Timer(wifiRetryDelay, () {
-              _wifiRetryTimer = null;
-              if (!_pumping) unawaited(_pump());
-            });
-            break;
-          }
-        }
-        // A reset, a pause or a cancel may have arrived while a gate probe
-        // was awaited. The task is gone or cancelled by now, so do not start
-        // it.
-        if (loopGeneration != _resetGeneration) continue;
-        if (next.status != TaskStatus.queued) continue;
-        if (_settings.value.queuePaused) {
-          next.stage = 'queuePaused';
-          notifyListeners();
-          break;
-        }
-        try {
-          await _run(next);
-        } catch (error) {
-          // One task must never wedge the pump.
-          _stallTimer?.cancel();
-          _stallTimer = null;
-          final session = _activeSession;
-          _activeSession = null;
-          if (session != null) await _cancelSession(session);
-          next.status = TaskStatus.failed;
-          next.error = 'internal: $error';
-          notifyListeners();
-          await _persistQueue();
-        }
-        // Transient failures can be retried automatically. Stable storage
-        // errors and explicit cancellation are never retried.
-        if (next.status == TaskStatus.failed &&
-            !next.cancelRequested &&
-            !next.pauseRequested &&
-            next.attempts <
-                retryBudgetForError(
-                  next.error,
-                  _settings.value.autoRetryAttempts,
-                ) &&
-            _retryable(next.error)) {
-          final generation = _resetGeneration;
-          next.attempts++;
-          next.stage = 'retrying';
-          next.error = null;
-          next.etaSeconds = null;
-          next.status = TaskStatus.queued;
-          _tasks.remove(next);
-          _tasks.insert(0, next);
-          notifyListeners();
-          await _persistQueue();
-          // Linear keeps 2s, 4s, 6s. Exponential caps at 8x to avoid a
-          // runaway wait when the network is down for a long time.
-          final multiplier = _settings.value.retryBackoff == 'exponential'
-              ? (1 << (next.attempts - 1)).clamp(1, 8)
-              : next.attempts;
-          // Small jitter avoids several tasks retrying at the same instant.
-          final jitter = Duration(milliseconds: Random().nextInt(400));
-          await Future.delayed(retryDelayBase * multiplier + jitter);
-          // A reset during the backoff cleared the old tasks. Re-scan instead
-          // of leaving the pump with nothing armed.
-          if (generation != _resetGeneration) continue;
-        }
+        if (running.isEmpty) break;
+        await Future.any(running);
       }
     } finally {
       _pumping = false;
+    }
+  }
+
+  /// Picks the next task to start, applying every gate (pause, schedule,
+  /// quiet hours, battery, charging, storage, WiFi) exactly as the
+  /// sequential pump did. Returns null when nothing may start right now;
+  /// gate retry timers re-arm the pump later.
+  Future<DownloadTask?> _pickNextTask() async {
+    while (true) {
+      if (_disposed) return null;
+      final loopGeneration = _resetGeneration;
+      DownloadTask? next;
+      for (final task in _tasks) {
+        if (task.status == TaskStatus.queued) {
+          next = task;
+          // Tasks are stored in display order. Take the first queued one so
+          // drag-to-reorder actually controls which download starts next.
+          break;
+        }
+      }
+      if (next == null) return null;
+      if (_settings.value.queuePaused) {
+        next.stage = 'queuePaused';
+        notifyListeners();
+        return null;
+      }
+      final scheduled = next.request.scheduledAtMs;
+      if (scheduled != null) {
+        final now = nowOverride != null ? nowOverride!() : DateTime.now();
+        if (now.millisecondsSinceEpoch < scheduled) {
+          next.stage = 'scheduled';
+          notifyListeners();
+          _scheduleTimer?.cancel();
+          _scheduleTimer = Timer(const Duration(seconds: 30), () {
+            _scheduleTimer = null;
+            if (!_pumping) unawaited(_pump());
+          });
+          return null;
+        }
+      }
+      if (_settings.value.quietHoursEnabled) {
+        final now = nowOverride != null ? nowOverride!() : DateTime.now();
+        final active = isWithinQuietHours(
+          now,
+          _settings.value.quietStartHour,
+          _settings.value.quietEndHour,
+        );
+        if (!active) {
+          next.stage = 'quietHours';
+          notifyListeners();
+          _quietRetryTimer?.cancel();
+          _quietRetryTimer = Timer(quietRetryDelay, () {
+            _quietRetryTimer = null;
+            if (!_pumping) unawaited(_pump());
+          });
+          return null;
+        }
+      }
+      if (_settings.value.batterySaverEnabled) {
+        final threshold = _settings.value.batteryThreshold;
+        final low = batteryProbeOverride != null
+            ? await batteryProbeOverride!(threshold)
+            : await TalosStorageBridge.isBatteryLow(threshold);
+        // A null result means the native bridge is unavailable. Allow the
+        // download instead of stranding the queue on an unknown state.
+        if (low == true) {
+          next.stage = 'batteryLow';
+          notifyListeners();
+          _batteryRetryTimer?.cancel();
+          _batteryRetryTimer = Timer(batteryRetryDelay, () {
+            _batteryRetryTimer = null;
+            if (!_pumping) unawaited(_pump());
+          });
+          return null;
+        }
+      }
+      if (_settings.value.chargingOnly) {
+        final charging = chargingProbeOverride != null
+            ? await chargingProbeOverride!()
+            : await TalosStorageBridge.isCharging();
+        // A null result means the bridge is unavailable. Allow the queue
+        // instead of blocking on an unknown charging state.
+        if (charging == false) {
+          next.stage = 'waitingCharging';
+          notifyListeners();
+          _chargingRetryTimer?.cancel();
+          _chargingRetryTimer = Timer(chargingRetryDelay, () {
+            _chargingRetryTimer = null;
+            if (!_pumping) unawaited(_pump());
+          });
+          return null;
+        }
+      }
+      final minFree = _settings.value.minFreeSpaceMb;
+      if (minFree > 0) {
+        // Measure the volume the file will really land on: a folder rule
+        // can redirect it to another disk.
+        final targetDir =
+            folderForUrl(_settings.value.folderRules, next.request.url) ??
+            next.request.outputDir;
+        final freeMb = freeSpaceOverride != null
+            ? await freeSpaceOverride!()
+            : await TalosStorageBridge.freeSpaceMb(targetDir);
+        if (freeMb != null && freeMb < minFree) {
+          next.stage = 'lowStorage';
+          notifyListeners();
+          _storageRetryTimer?.cancel();
+          _storageRetryTimer = Timer(storageRetryDelay, () {
+            _storageRetryTimer = null;
+            if (!_pumping) unawaited(_pump());
+          });
+          return null;
+        }
+      }
+      if (_settings.value.wifiOnly) {
+        final onWifi = wifiProbeOverride != null
+            ? await wifiProbeOverride!()
+            : await TalosStorageBridge.isOnWifi();
+        // A null result means the bridge is unavailable or the platform has
+        // no WiFi concept. Allow the download rather than blocking forever.
+        if (onWifi == false) {
+          // Pause the queue instead of failing the task. Downloads resume
+          // automatically when WiFi returns, without losing progress state.
+          next.stage = 'waitingForWifi';
+          notifyListeners();
+          _wifiRetryTimer?.cancel();
+          _wifiRetryTimer = Timer(wifiRetryDelay, () {
+            _wifiRetryTimer = null;
+            if (!_pumping) unawaited(_pump());
+          });
+          return null;
+        }
+      }
+      if (loopGeneration != _resetGeneration) continue;
+      if (next.status != TaskStatus.queued) continue;
+      if (_settings.value.queuePaused) {
+        next.stage = 'queuePaused';
+        notifyListeners();
+        return null;
+      }
+      return next;
+    }
+  }
+
+  /// Runs one task and applies the automatic-retry policy afterwards.
+  /// Runs concurrently with sibling tasks when the queue concurrency
+  /// setting allows it; each run owns its session, stall timer, and
+  /// progress clock inside [_run].
+  Future<void> _runWithRetry(DownloadTask task) async {
+    try {
+      await _run(task);
+    } catch (error) {
+      // One task must never wedge the pump.
+      final session = _sessionsByTask.remove(task);
+      if (session != null) await _cancelSession(session);
+      task.status = TaskStatus.failed;
+      task.error = 'internal: $error';
+      notifyListeners();
+      await _persistQueue();
+    }
+    // Transient failures can be retried automatically. Stable storage
+    // errors and explicit cancellation are never retried.
+    if (task.status == TaskStatus.failed &&
+        !task.cancelRequested &&
+        !task.pauseRequested &&
+        task.attempts <
+            retryBudgetForError(
+              task.error,
+              _settings.value.autoRetryAttempts,
+            ) &&
+        _retryable(task.error)) {
+      final generation = _resetGeneration;
+      task.attempts++;
+      task.stage = 'retrying';
+      task.error = null;
+      task.etaSeconds = null;
+      task.status = TaskStatus.queued;
+      _tasks.remove(task);
+      _tasks.insert(0, task);
+      notifyListeners();
+      await _persistQueue();
+      // Linear keeps 2s, 4s, 6s. Exponential caps at 8x to avoid a
+      // runaway wait when the network is down for a long time.
+      final multiplier = _settings.value.retryBackoff == 'exponential'
+          ? (1 << (task.attempts - 1)).clamp(1, 8)
+          : task.attempts;
+      // Small jitter avoids several tasks retrying at the same instant.
+      final jitter = Duration(milliseconds: Random().nextInt(400));
+      await Future.delayed(retryDelayBase * multiplier + jitter);
+      // A reset during the backoff cleared the old tasks. Re-scan instead
+      // of leaving the pump with nothing armed.
+      if (generation != _resetGeneration) return;
     }
   }
 
@@ -1230,17 +1254,22 @@ class DownloadManager extends ChangeNotifier {
       await _finishCancelledBeforeStart(task);
       return;
     }
-    _activeSession = session;
+    _sessionsByTask[task] = session;
     task.stallDetected = false;
-    _lastProgressAt = DateTime.now();
+    var lastProgressAt = DateTime.now();
+    Timer? stallTimer;
     final stallMinutes = _settings.value.stallTimeoutMinutes;
     if (stallMinutes > 0) {
-      _stallTimer?.cancel();
-      _stallTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-        if (!identical(_activeSession, session) || task.cancelRequested) return;
-        final last = _lastProgressAt;
-        if (last == null || task.status != TaskStatus.running) return;
-        if (DateTime.now().difference(last).inMinutes < stallMinutes) return;
+      stallTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (!identical(_sessionsByTask[task], session) ||
+            task.cancelRequested) {
+          return;
+        }
+        if (task.status != TaskStatus.running) return;
+        if (DateTime.now().difference(lastProgressAt).inMinutes <
+            stallMinutes) {
+          return;
+        }
         task.stallDetected = true;
         unawaited(session.cancel().catchError((Object _) {}));
       });
@@ -1252,7 +1281,7 @@ class DownloadManager extends ChangeNotifier {
     final streamFailure = Completer<SessionOutcome>();
     final subscription = session.events.listen(
       (event) {
-        _lastProgressAt = DateTime.now();
+        lastProgressAt = DateTime.now();
         if (event.error != null) {
           task.error = event.error;
           notifyListeners();
@@ -1311,22 +1340,22 @@ class DownloadManager extends ChangeNotifier {
           (Object error) => SessionOutcome(error: 'Engine failed: $error'),
         );
     final resetSignal = Completer<void>();
-    _resetSignal = resetSignal;
+    _resetSignals.add(resetSignal);
     final outcome = await Future.any<SessionOutcome>([
       outcomeFuture,
       streamFailure.future,
       resetSignal.future.then((_) => SessionOutcome(error: 'cancelled')),
     ]);
-    _resetSignal = null;
+    _resetSignals.remove(resetSignal);
     if (!engineFinished) await _cancelSession(session);
-    _stallTimer?.cancel();
-    _stallTimer = null;
-    _lastProgressAt = null;
+    stallTimer?.cancel();
     await subscription.cancel();
     await rawSubscription?.cancel();
     // A stale run resuming after a reset+re-enqueue must not clear the newer
     // session's reference.
-    if (identical(_activeSession, session)) _activeSession = null;
+    if (identical(_sessionsByTask[task], session)) {
+      _sessionsByTask.remove(task);
+    }
 
     // A pause that arrived only now, after the engine already finished,
     // must not stop post-processing: the download is done, and pausing

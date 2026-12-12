@@ -228,6 +228,9 @@
   "commandPaletteTitle": "Pergi ke",
   "commandPaletteHint": "Cari tindakan",
   "fullscreen": "Layar penuh",
+  "parallelDownloads": "Unduhan paralel",
+  "parallelDownloadsHint": "Khusus desktop. Berapa unduhan boleh berjalan bersamaan; nilai lebih tinggi memakai bandwidth lebih besar. Android selalu satu per satu.",
+  "seeAll": "Lihat semua",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {

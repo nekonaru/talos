@@ -1147,7 +1147,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 20),
                 if (recent.isNotEmpty && _homeQuery.isEmpty) ...[
-                  SectionLabel(l.finished),
+                  Row(
+                    children: [
+                      Expanded(child: SectionLabel(l.finished)),
+                      TextButton(
+                        onPressed: () => talosTabRequest.value = 1,
+                        child: Text(l.seeAll),
+                      ),
+                    ],
+                  ),
                   for (final entry in recent)
                     Dismissible(
                       key: ValueKey('recent-${entry.id}'),

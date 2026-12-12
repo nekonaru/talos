@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.97.0
+
+Unduhan paralel (opt-in, desktop), bar unduh lengket di Configure, dan pintasan Lihat semua di recent Home.
+
+### Fitur baru
+
+- **Unduhan paralel.** Desktop kini dapat menjalankan 2 atau 3 unduhan sekaligus (Pengaturan > Unduhan paralel, bawaan 1). Pump dirombak dari sesi bersama tunggal ke sesi per tugas, watchdog mandek, dan sinyal reset per jalan, jadi batal, jeda, dan retry tetap per tugas dalam paralelisme. Android sengaja tetap berurutan karena engine tertanamnya memserialkan unduhan secara internal.
+- **Bar Configure lengket.** Tombol Unduh kini berada di bar bawah dengan ringkasan langsung (mode dan kualitas atau format audio), selalu terlihat saat menggulir opsi.
+- **Lihat semua di Home.** Header unduhan terbaru mendapat tombol Lihat semua yang melompat ke tab Unduhan.
+
+### Peningkatan
+
+- **193 test lulus**, analyzer bersih, dan nol em/en dash. Test concurrency membuktikan dua tugas berjalan bersamaan dan membatalkan satu tidak mengganggu yang lain.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.97.0-windows-x64.zip`. Linux: `Talos-v0.97.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.96.0
 
 Audit dokumentasi: README dan README.id.md diperbarui ke v0.81 sampai v0.95, plus koreksi SECURITY.md dan BRAND.md. Tidak ada perubahan perilaku aplikasi.

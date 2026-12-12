@@ -222,6 +222,9 @@
   "commandPaletteTitle": "Go to",
   "commandPaletteHint": "Search actions",
   "fullscreen": "Fullscreen",
+  "parallelDownloads": "Parallel downloads",
+  "parallelDownloadsHint": "Desktop only. How many downloads may run at once; higher values use more bandwidth. Android always downloads one at a time.",
+  "seeAll": "See all",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {
