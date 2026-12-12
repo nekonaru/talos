@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.96.0
+
+Documentation audit: README and README.id.md brought up to date with v0.81 to v0.95, plus SECURITY.md and BRAND.md corrections. No app behavior changes.
+
+### Improvements
+
+- **Stale claims fixed.** Android finished files go to public Downloads/Talos by default (not private storage), Android bundles FFmpegKit for merging (not single-file only), the language can be switched in-app, and the APK size is about 69 MB.
+- **Missing features documented.** Built-in player and its queue, gestures, sleep timer, A-B repeat, fullscreen and PiP; per-task pause, queue priorities, and bulk URL import; collections, grid view, period filter, heatmap, streak, storage gauge, missing-files check, and auto-delete; deep links, the home-screen widget, tray with minimize-to-tray, drag-and-drop, the Linux desktop entry; link stack, batch progress sheet, quick download, command palette, crash log viewer, auto-backup, and undo removals.
+- **Data sources completed.** Update checks (GitHub Releases API) and managed engine downloads (yt-dlp releases, gyan.dev FFmpeg checksum) are now listed.
+- **Project structure refreshed** for the current screens, widgets, and packaging folder.
+- **SECURITY.md** now lists the actually supported version line (0.96.x) instead of 0.1.x.
+- **BRAND.md** minimum size now agrees internally (24 px in both places).
+- **192 tests passing**, analyzer clean and zero em/en dashes. English and Indonesian READMEs verified in parity (same headings and feature rows).
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.96.0-windows-x64.zip`. Linux: `Talos-v0.96.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.95.0
 
 Perfection pass: a Ctrl/Cmd+K command palette, player fullscreen, and swipe-to-remove on Home recent items.

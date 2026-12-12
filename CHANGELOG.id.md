@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.96.0
+
+Audit dokumentasi: README dan README.id.md diperbarui ke v0.81 sampai v0.95, plus koreksi SECURITY.md dan BRAND.md. Tidak ada perubahan perilaku aplikasi.
+
+### Peningkatan
+
+- **Klaim usang diperbaiki.** File selesai Android masuk ke Downloads/Talos publik secara bawaan (bukan penyimpanan pribadi), Android membundel FFmpegKit untuk penggabungan (bukan single-file saja), bahasa dapat diganti di dalam aplikasi, dan ukuran APK sekitar 69 MB.
+- **Fitur yang hilang didokumentasikan.** Player bawaan beserta antrean, gesture, timer tidur, ulangi A-B, fullscreen dan PiP; jeda per tugas, prioritas antrean, dan impor URL massal; koleksi, tampilan grid, filter periode, heatmap, streak, gauge penyimpanan, pemeriksaan file hilang, dan hapus otomatis; deep link, widget home screen, tray dengan minimalkan ke tray, drag-and-drop, entri desktop Linux; tumpukan tautan, sheet progres batch, unduh cepat, command palette, penampil log crash, cadangan otomatis, dan urungkan penghapusan.
+- **Sumber data dilengkapi.** Pemeriksaan pembaruan (GitHub Releases API) dan unduhan engine terkelola (rilis yt-dlp, checksum FFmpeg gyan.dev) kini terdaftar.
+- **Struktur proyek disegarkan** untuk layar, widget, dan folder packaging saat ini.
+- **SECURITY.md** kini mencantumkan lini versi yang benar-benar didukung (0.96.x) alih-alih 0.1.x.
+- **BRAND.md** kini konsisten internal (24 px di kedua tempat).
+- **192 test lulus**, analyzer bersih, dan nol em/en dash. README Inggris dan Indonesia terverifikasi paritas (heading dan baris fitur sama).
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.96.0-windows-x64.zip`. Linux: `Talos-v0.96.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.95.0
 
 Wave penyempurnaan: command palette Ctrl/Cmd+K, fullscreen player, dan swipe hapus di recent Home.
