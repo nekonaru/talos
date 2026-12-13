@@ -66,6 +66,13 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == TalosStorageBridge.PICK_FILE) {
+            val uri = data?.data
+            storageBridge.onPickedFile(
+                if (resultCode == Activity.RESULT_OK) uri else null,
+            )
+            return
+        }
         if (requestCode != TalosStorageBridge.PICK_TREE) return
         val uri = data?.data
         if (resultCode == Activity.RESULT_OK && uri != null) {

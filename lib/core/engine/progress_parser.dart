@@ -5,9 +5,15 @@ import 'models.dart';
 final RegExp _percent = RegExp(r'(\d{1,3}(?:\.\d+)?)%');
 final RegExp _speed = RegExp(r'at\s+([\d.]+)\s*([KMGT]?i?B)/s');
 final RegExp _eta = RegExp(r'ETA\s+(\d+:\d{2}(?::\d{2})?)');
-final RegExp _destination = RegExp(r'Destination:\s*(.+)$', caseSensitive: false);
+final RegExp _destination = RegExp(
+  r'Destination:\s*(.+)$',
+  caseSensitive: false,
+);
 final RegExp _merging = RegExp(r'Merging formats into\s+"(.+)"');
-final RegExp _playlistItem = RegExp(r'Downloading (?:item|video)\s+(\d+)\s+of\s+(\d+)', caseSensitive: false);
+final RegExp _playlistItem = RegExp(
+  r'Downloading (?:item|video)\s+(\d+)\s+of\s+(\d+)',
+  caseSensitive: false,
+);
 final RegExp _totalSize = RegExp(r'of\s+(?:~\s*)?([\d.]+)\s*([KMGT]?i?B)');
 
 int _unitToBytes(String unit) {
@@ -34,7 +40,9 @@ int _unitToBytes(String unit) {
 double? _parseEta(String raw) {
   final parts = raw.split(':').map((p) => int.tryParse(p) ?? 0).toList();
   if (parts.length == 2) return parts[0] * 60 + parts[1].toDouble();
-  if (parts.length == 3) return parts[0] * 3600 + parts[1] * 60 + parts[2].toDouble();
+  if (parts.length == 3) {
+    return parts[0] * 3600 + parts[1] * 60 + parts[2].toDouble();
+  }
   return null;
 }
 
@@ -57,7 +65,10 @@ EngineProgress? parseYtdlpLine(String line) {
       return EngineProgress(stage: 'merge', outputPath: merged.group(1));
     }
     if (trimmed.contains('Merge failed')) {
-      return EngineProgress(stage: 'merge', error: trimmed.replaceFirst('[Merger] ', ''));
+      return EngineProgress(
+        stage: 'merge',
+        error: trimmed.replaceFirst('[Merger] ', ''),
+      );
     }
   }
 
@@ -76,8 +87,8 @@ EngineProgress? parseYtdlpLine(String line) {
       stage: trimmed.contains('[ExtractAudio]')
           ? 'extractAudio'
           : trimmed.contains('[Merger]') || trimmed.contains('[ffmpeg]')
-              ? 'merge'
-              : 'download',
+          ? 'merge'
+          : 'download',
       outputPath: destination.group(1)!.trim(),
     );
   }
@@ -114,13 +125,16 @@ EngineProgress? parseYtdlpLine(String line) {
       stage: 'download',
       fraction: fraction,
       totalBytes: totalBytes,
-      downloadedBytes: (fraction != null && totalBytes != null) ? (fraction * totalBytes).round() : null,
+      downloadedBytes: (fraction != null && totalBytes != null)
+          ? (fraction * totalBytes).round()
+          : null,
       speedBytesPerSecond: speedBytes,
       etaSeconds: eta != null ? _parseEta(eta.group(1)!) : null,
     );
   }
 
-  if (trimmed.contains('[download]') && trimmed.toLowerCase().contains('destination')) {
+  if (trimmed.contains('[download]') &&
+      trimmed.toLowerCase().contains('destination')) {
     return EngineProgress(stage: 'download');
   }
 
@@ -137,16 +151,21 @@ void _tagRecommended(List<YtdlpFormat> formats) {
   int bestAudio = -1;
 
   int videoScore(YtdlpFormat f) {
-    if (f.vcodec == null || f.vcodec == 'none' || f.vcodec == 'images') return -1;
+    if (f.vcodec == null || f.vcodec == 'none' || f.vcodec == 'images') {
+      return -1;
+    }
     var score = (f.height ?? 0) * 1000;
     if (f.ext == 'mp4') score += 200;
     if (f.vcodec!.startsWith('avc') || f.vcodec == 'h264') score += 150;
-    if (f.acodec == 'none') score += 50; // prefer video only over audio-only muxed
+    if (f.acodec == 'none') {
+      score += 50; // prefer video only over audio-only muxed
+    }
     return score;
   }
 
   int audioScore(YtdlpFormat f) {
-    final isAudioOnly = f.acodec != null && f.acodec != 'none' && f.vcodec == 'none';
+    final isAudioOnly =
+        f.acodec != null && f.acodec != 'none' && f.vcodec == 'none';
     if (!isAudioOnly) return -1;
     var score = ((f.abr ?? 0).round()) * 10;
     if (f.ext == 'm4a' || f.ext == 'aac') score += 200;
@@ -166,8 +185,12 @@ void _tagRecommended(List<YtdlpFormat> formats) {
       bestAudio = i;
     }
   }
-  if (bestVideo >= 0) formats[bestVideo] = formats[bestVideo].copyWith(recommended: true);
-  if (bestAudio >= 0) formats[bestAudio] = formats[bestAudio].copyWith(recommended: true);
+  if (bestVideo >= 0) {
+    formats[bestVideo] = formats[bestVideo].copyWith(recommended: true);
+  }
+  if (bestAudio >= 0) {
+    formats[bestAudio] = formats[bestAudio].copyWith(recommended: true);
+  }
 }
 
 /// Parses yt-dlp's `--dump-single-json` output into a [MediaProbe].
@@ -178,7 +201,8 @@ MediaProbe parseProbeJson(String body) {
     throw const FormatException('yt-dlp returned a non-object payload');
   }
 
-  final isPlaylist = decoded['_type'] == 'playlist' || decoded['entries'] is List;
+  final isPlaylist =
+      decoded['_type'] == 'playlist' || decoded['entries'] is List;
 
   final entries = <PlaylistEntry>[];
   final rawEntries = decoded['entries'];
@@ -187,15 +211,17 @@ MediaProbe parseProbeJson(String body) {
       final e = rawEntries[i];
       if (e is! Map<String, dynamic>) continue;
       final duration = e['duration'];
-      entries.add(PlaylistEntry(
-        index: i + 1,
-        id: (e['id'] ?? e['url'] ?? '${i + 1}').toString(),
-        title: (e['title'] ?? 'Untitled').toString(),
-        url: e['url']?.toString() ?? e['webpage_url']?.toString(),
-        duration: duration is num && duration.isFinite
-            ? Duration(seconds: duration.clamp(0, 315360000).round())
-            : null,
-      ));
+      entries.add(
+        PlaylistEntry(
+          index: i + 1,
+          id: (e['id'] ?? e['url'] ?? '${i + 1}').toString(),
+          title: (e['title'] ?? 'Untitled').toString(),
+          url: e['url']?.toString() ?? e['webpage_url']?.toString(),
+          duration: duration is num && duration.isFinite
+              ? Duration(seconds: duration.clamp(0, 315360000).round())
+              : null,
+        ),
+      );
     }
   }
 
@@ -204,19 +230,25 @@ MediaProbe parseProbeJson(String body) {
   if (rawFormats is List) {
     for (final item in rawFormats) {
       if (item is! Map<String, dynamic>) continue;
-      formats.add(YtdlpFormat(
-        id: (item['format_id'] ?? '').toString(),
-        note: (item['format_note'] ?? item['format_id'] ?? '').toString(),
-        ext: (item['ext'] ?? '').toString(),
-        resolution: item['resolution']?.toString() ?? (item['vcodec'] == 'none' ? 'audio only' : null),
-        filesize: (item['filesize'] as num?)?.toInt() ?? (item['filesize_approx'] as num?)?.toInt(),
-        vcodec: item['vcodec']?.toString(),
-        acodec: item['acodec']?.toString(),
-        abr: (item['abr'] as num?)?.toDouble(),
-        vbr: (item['vbr'] as num?)?.toDouble(),
-        height: (item['height'] as num?)?.toInt(),
-        fps: (item['fps'] as num?)?.toDouble(),
-      ));
+      formats.add(
+        YtdlpFormat(
+          id: (item['format_id'] ?? '').toString(),
+          note: (item['format_note'] ?? item['format_id'] ?? '').toString(),
+          ext: (item['ext'] ?? '').toString(),
+          resolution:
+              item['resolution']?.toString() ??
+              (item['vcodec'] == 'none' ? 'audio only' : null),
+          filesize:
+              (item['filesize'] as num?)?.toInt() ??
+              (item['filesize_approx'] as num?)?.toInt(),
+          vcodec: item['vcodec']?.toString(),
+          acodec: item['acodec']?.toString(),
+          abr: (item['abr'] as num?)?.toDouble(),
+          vbr: (item['vbr'] as num?)?.toDouble(),
+          height: (item['height'] as num?)?.toInt(),
+          fps: (item['fps'] as num?)?.toDouble(),
+        ),
+      );
     }
     _tagRecommended(formats);
   }
@@ -232,9 +264,30 @@ MediaProbe parseProbeJson(String body) {
     }
   }
 
+  // Subtitle languages the source offers (manual subs first-class; the
+  // probe payload lists them under "subtitles", auto subs separately).
+  final subtitleLangs = <String>[];
+  final rawSubs = decoded['subtitles'];
+  if (rawSubs is Map<String, dynamic>) {
+    for (final key in rawSubs.keys) {
+      if (key.isNotEmpty && !subtitleLangs.contains(key)) {
+        subtitleLangs.add(key);
+      }
+    }
+  }
+  final rawAutoSubs = decoded['automatic_captions'];
+  if (rawAutoSubs is Map<String, dynamic>) {
+    for (final key in rawAutoSubs.keys) {
+      if (key.isNotEmpty && !subtitleLangs.contains(key)) {
+        subtitleLangs.add(key);
+      }
+    }
+  }
+
   return MediaProbe(
     title: (decoded['title'] ?? decoded['playlist'] ?? 'Untitled').toString(),
-    webpageUrl: (decoded['webpage_url'] ?? decoded['original_url'] ?? '').toString(),
+    webpageUrl: (decoded['webpage_url'] ?? decoded['original_url'] ?? '')
+        .toString(),
     isPlaylist: isPlaylist,
     uploader: decoded['uploader']?.toString() ?? decoded['channel']?.toString(),
     thumbnail: thumbnail,
@@ -243,5 +296,6 @@ MediaProbe parseProbeJson(String body) {
         : null,
     entries: entries,
     formats: formats,
+    subtitleLangs: subtitleLangs,
   );
 }

@@ -124,6 +124,41 @@ class TalosStorageBridge {
     }
   }
 
+  /// Opens the system document picker for one file and returns its
+  /// content URI, or null when cancelled. Android-only; desktop callers
+  /// use a plain path field instead.
+  static Future<String?> pickFile({String mimeType = '*/*'}) async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final result = await _channel
+          .invokeMethod<String>('pickFile', {'mimeType': mimeType})
+          .timeout(const Duration(minutes: 5));
+      return (result != null && result.isNotEmpty) ? result : null;
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    } on TimeoutException {
+      return null;
+    }
+  }
+
+  /// Copies a content URI into app-private storage and returns the local
+  /// path ("" on failure). Used to materialize picked cookies/ffmpeg
+  /// files, whose URIs the engines cannot read directly.
+  static Future<String> copyUriToAppFile(String uriString) async {
+    try {
+      return await _channel.invokeMethod<String>('copyUriToAppFile', {
+            'uri': uriString,
+          }) ??
+          '';
+    } on PlatformException {
+      return '';
+    } on MissingPluginException {
+      return '';
+    }
+  }
+
   /// Read the currently persisted tree URI, if any. Empty string means unset.
   /// Platform errors are rethrown so a transient channel failure is never
   /// mistaken for a revoked grant, so callers must catch them.

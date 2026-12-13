@@ -237,6 +237,7 @@
   "exportSettingsOnlyHint": "Salin atau bagikan hanya pengaturanmu sebagai JSON, tanpa riwayat atau tautan.",
   "enterPip": "Picture in picture",
   "ccToggle": "Caption tertutup",
+  "pickFile": "Pilih file",
   "presetSitePattern": "Pola situs (opsional)",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {

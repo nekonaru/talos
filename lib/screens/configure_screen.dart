@@ -40,6 +40,7 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
   late String _audioFormat;
   late String _audioBitrate;
   late bool _embedSubtitles;
+  late String _subtitleLanguage;
   late bool _embedMetadata;
   late Set<int> _selected;
   String? _formatSelector;
@@ -64,6 +65,7 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     _audioFormat = settings.defaultAudioFormat;
     _audioBitrate = settings.defaultAudioBitrate;
     _embedSubtitles = settings.embedSubtitles;
+    _subtitleLanguage = settings.subtitleLanguage;
     _embedMetadata = settings.embedMetadata;
     // A preset tied to this site wins over the global defaults.
     final autoPreset = presetForUrl(
@@ -355,7 +357,7 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
           ? settings.sponsorBlockCategories
           : '',
       cookiesPath: settings.cookiesPath,
-      subtitleLanguage: settings.subtitleLanguage,
+      subtitleLanguage: _subtitleLanguage,
       formatSelector: _formatSelector ?? '',
       restrictFilenames: settings.restrictFilenames,
       downloadArchive: settings.downloadArchive
@@ -728,6 +730,25 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
                     title: Text(l.subtitles),
                     contentPadding: EdgeInsets.zero,
                   ),
+                  if (_embedSubtitles && probe.subtitleLangs.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String>(
+                      initialValue:
+                          probe.subtitleLangs.contains(_subtitleLanguage)
+                          ? _subtitleLanguage
+                          : probe.subtitleLangs.first,
+                      decoration: InputDecoration(
+                        labelText: l.subtitleLanguage,
+                      ),
+                      items: [
+                        for (final lang in probe.subtitleLangs)
+                          DropdownMenuItem(value: lang, child: Text(lang)),
+                      ],
+                      onChanged: (value) => setState(
+                        () => _subtitleLanguage = value ?? _subtitleLanguage,
+                      ),
+                    ),
+                  ],
                 ] else ...[
                   SectionLabel(l.audioFormat),
                   DropdownButtonFormField<String>(
