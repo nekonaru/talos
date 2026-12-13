@@ -1330,7 +1330,15 @@ class _PlayerControlsState extends State<_PlayerControls> {
                           ])
                             PopupMenuItem(
                               value: speed,
-                              child: Text('${speed}x'),
+                              child: Row(
+                                children: [
+                                  if (_speed == speed)
+                                    const Icon(Icons.check, size: 18)
+                                  else
+                                    const SizedBox(width: 26),
+                                  Text('${speed}x'),
+                                ],
+                              ),
                             ),
                         ],
                       ),

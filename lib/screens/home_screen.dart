@@ -254,8 +254,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _checkSharedIntent() {
-    // Shared links only arrive on Android.
-    if (!Platform.isAndroid) return;
+    // Desktop launch-argument links arrive through talosInitialLink.
+    if (!Platform.isAndroid) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final initial = talosInitialLink.value;
+        if (initial == null || initial.isEmpty || !mounted) return;
+        talosInitialLink.value = null;
+        _sharedUrlApplied = true;
+        _urlController.text = initial;
+        _urlController.selection = TextSelection.collapsed(
+          offset: initial.length,
+        );
+      });
+      return;
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       // Install the handler before the initial reads: a warm shortcut can be

@@ -462,6 +462,51 @@ void main() {
     expect(find.text('Nothing here yet'), findsOneWidget);
   });
 
+  testWidgets('settings search filters the quick jump chips', (tester) async {
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+    });
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'appear');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ActionChip, 'Appearance'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, 'Engine'), findsNothing);
+  });
+
+  testWidgets('tapping a task card opens its detail dialog', (tester) async {
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+      await manager.settings.mutate((s) => s.copyWith(queuePaused: true));
+      await manager.importQueue([
+        QueuedDownload(
+          id: 'detail-1',
+          title: 'Detail probe video',
+          url: 'https://example.com/detail',
+          kind: HistoryKind.video,
+          request: DownloadRequest(
+            url: 'https://example.com/detail',
+            videoMode: true,
+            outputDir: 'out',
+          ),
+        ),
+      ]);
+    });
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Downloads'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Detail probe video'));
+    await tester.pumpAndSettle();
+    // Dialog shows the same title plus a Close action.
+    expect(find.text('Close'), findsWidgets);
+    await tester.runAsync(() async => manager.resetAll());
+  });
+
   testWidgets('section label exposes header semantics', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: SectionLabel('Activity'))),

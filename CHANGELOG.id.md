@@ -5,6 +5,25 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.98.0
+
+Lanjutan penyempurnaan: pencarian bagian Pengaturan, kartu tugas dapat diketuk dengan dialog detail, tautan argumen peluncuran desktop, dan centang kecepatan.
+
+### Fitur baru
+
+- **Pencarian Pengaturan.** Kolom cari di atas chip quick-jump menyaringnya berdasarkan nama bagian, dan baris chip kini menyertakan Unduhan, Format, dan Tentang di samping Engine, Jaringan, Tampilan, dan Cadangan.
+- **Dialog detail tugas.** Mengetuk kartu tugas membuka ringkasan (status, persen, kecepatan, ETA, path output, error) dengan aksi Log, Jeda/Lanjutkan, dan Coba lagi yang sama seperti menu kartu.
+- **Tautan argumen peluncuran desktop.** Meluncurkan binary desktop dengan argumen tautan (`talos https://...` atau URL `talos://download?url=...`, seperti yang diserahkan entri desktop Linux) mengisi kolom Beranda saat cold start.
+- **Centang kecepatan.** Menu kecepatan player kini menandai kecepatan yang aktif.
+
+### Peningkatan
+
+- **195 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.98.0-windows-x64.zip`. Linux: `Talos-v0.98.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.97.0
 
 Unduhan paralel (opt-in, desktop), bar unduh lengket di Configure, dan pintasan Lihat semua di recent Home.

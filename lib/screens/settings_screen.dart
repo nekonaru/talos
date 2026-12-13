@@ -63,6 +63,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final Map<String, GlobalKey> _sectionKeys = {
     for (final id in SettingsSection.all) id: GlobalKey(),
   };
+  String _settingsQuery = '';
 
   @override
   void initState() {
@@ -648,15 +649,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
           SectionLabel(l.quickJump),
+          TextField(
+            decoration: InputDecoration(
+              hintText: l.searchSettings,
+              prefixIcon: const Icon(Icons.search),
+              isDense: true,
+            ),
+            onChanged: (value) => setState(() => _settingsQuery = value),
+          ),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             children: [
               for (final entry in <(String, String)>[
                 (l.engine, SettingsSection.engine),
+                (l.downloadsSection, SettingsSection.downloads),
+                (l.formatSection, SettingsSection.format),
                 (l.network, SettingsSection.network),
                 (l.appearance, SettingsSection.appearance),
                 (l.backupRestore, SettingsSection.backup),
+                (l.about, SettingsSection.about),
               ])
+                if (_settingsQuery.trim().isEmpty ||
+                    entry.$1.toLowerCase().contains(
+                      _settingsQuery.trim().toLowerCase(),
+                    ))
                 ActionChip(
                   label: Text(entry.$1),
                   onPressed: () => Navigator.of(context).push(

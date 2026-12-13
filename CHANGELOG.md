@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.98.0
+
+Perfection pass continued: Settings section search, tappable task cards with a detail dialog, desktop launch-argument links, and speed checkmarks.
+
+### New features
+
+- **Settings search.** A search field above the quick-jump chips filters them by section name, and the chip row now includes Downloads, Format, and About alongside Engine, Network, Appearance, and Backup.
+- **Task detail dialog.** Tapping a task card opens a summary (status, percent, speed, ETA, output path, error) with the same Log, Pause/Resume, and Retry actions as the card menu.
+- **Desktop launch links.** Launching the desktop binary with a link argument (`talos https://...` or a `talos://download?url=...` URL, as the Linux desktop entry hands over) fills the Home field on cold start.
+- **Speed checkmarks.** The player speed menu now marks the active speed.
+
+### Improvements
+
+- **195 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.98.0-windows-x64.zip`. Linux: `Talos-v0.98.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.97.0
 
 Parallel downloads (opt-in, desktop), a sticky Configure download bar, and a See all shortcut on Home recent items.
