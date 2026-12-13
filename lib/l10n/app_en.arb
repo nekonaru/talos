@@ -225,6 +225,7 @@
   "parallelDownloads": "Parallel downloads",
   "parallelDownloadsHint": "Desktop only. How many downloads may run at once; higher values use more bandwidth. Android always downloads one at a time.",
   "seeAll": "See all",
+  "searchSettings": "Search settings sections",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

@@ -1189,6 +1189,8 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                             onMoveUp: () => manager.moveTask(task, -1),
                             onMoveDown: () => manager.moveTask(task, 1),
                             onRunNext: () => manager.promoteTask(task),
+                            onTap: () =>
+                                unawaited(_showTaskDetail(context, task)),
                             onShowLog: () => _showLog(context, task),
                             onCopyUrl: () async {
                               await Clipboard.setData(
@@ -1356,6 +1358,94 @@ class _DownloadsScreenState extends State<DownloadsScreen>
   /// Shared collection picker dialog: existing collections as suggestion
   /// chips plus a free-text field. Returns the picked name (possibly
   /// empty to clear), or null when cancelled.
+  /// Task detail dialog: status, progress, and the same actions as the
+  /// card menu, for users who tap the card instead of hunting the menu.
+  Future<void> _showTaskDetail(BuildContext context, DownloadTask task) async {
+    final l = AppLocalizations.of(context)!;
+    final manager = TalosScope.of(context);
+    final statusLabel = switch (task.status) {
+      TaskStatus.running => l.running,
+      TaskStatus.queued => l.queued,
+      TaskStatus.paused => l.paused,
+      TaskStatus.failed => l.failed,
+      TaskStatus.cancelled => l.cancelled,
+      TaskStatus.completed => l.completed,
+    };
+    final pct = (task.progress * 100).clamp(0, 100).round();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(task.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('$statusLabel · $pct%'),
+            if (task.speedBytesPerSecond != null)
+              Text('${l.speed}: ${formatSpeed(task.speedBytesPerSecond)}'),
+            if (task.etaSeconds != null)
+              Text('${l.eta}: ${formatEta(task.etaSeconds)}'),
+            if (task.outputPath != null) ...[
+              const SizedBox(height: 8),
+              SelectableText(
+                task.outputPath!,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+              ),
+            ],
+            if (task.error != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _resolveTaskError(l, task.error!),
+                style: TextStyle(
+                  color: Theme.of(dialogContext).colorScheme.error,
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              _showLog(context, task);
+            },
+            child: Text(l.taskLog),
+          ),
+          if (task.status == TaskStatus.running ||
+              task.status == TaskStatus.queued)
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                unawaited(manager.pauseTask(task));
+              },
+              child: Text(l.pauseTask),
+            ),
+          if (task.status == TaskStatus.paused)
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                unawaited(manager.resumeTask(task));
+              },
+              child: Text(l.resumeTask),
+            ),
+          if (task.status == TaskStatus.failed ||
+              task.status == TaskStatus.cancelled)
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                unawaited(manager.retry(task));
+              },
+              child: Text(l.retry),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l.close),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<String?> _pickCollection(BuildContext context, String initial) async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
@@ -1519,6 +1609,7 @@ class _TaskCard extends StatelessWidget {
     required this.onMoveUp,
     required this.onMoveDown,
     required this.onRunNext,
+    required this.onTap,
   });
 
   final DownloadTask task;
@@ -1534,6 +1625,7 @@ class _TaskCard extends StatelessWidget {
   final VoidCallback onMoveUp;
   final VoidCallback onMoveDown;
   final VoidCallback onRunNext;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1591,279 +1683,282 @@ class _TaskCard extends StatelessWidget {
     ].where((s) => s.isNotEmpty).join('  ·  ');
 
     return Card(
-      child: Padding(
-        padding: EdgeInsets.all(compact ? 10 : 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  task.kind == HistoryKind.audio
-                      ? Icons.music_note
-                      : Icons.movie_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    task.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.all(compact ? 10 : 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    task.kind == HistoryKind.audio
+                        ? Icons.music_note
+                        : Icons.movie_outlined,
+                    color: theme.colorScheme.primary,
                   ),
-                ),
-                Flexible(
-                  flex: 2,
-                  child: StatusPill(
-                    label: statusLabel,
-                    color: statusColor,
-                    icon: statusIcon,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 3,
+                    child: Text(
+                      task.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
+                    ),
                   ),
-                ),
-                if (running || queued)
-                  IconButton(
-                    tooltip: l.pauseTask,
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.pause_rounded),
-                    onPressed: onPause,
+                  Flexible(
+                    flex: 2,
+                    child: StatusPill(
+                      label: statusLabel,
+                      color: statusColor,
+                      icon: statusIcon,
+                    ),
                   ),
-                if (paused)
-                  IconButton(
-                    tooltip: l.resumeTask,
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    onPressed: onResume,
-                  ),
-                if (running || queued || paused)
-                  IconButton(
-                    tooltip: l.cancel,
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: onCancel,
-                  ),
-                if (queued && dragIndex != null)
-                  ReorderableDragStartListener(
-                    index: dragIndex!,
-                    enabled: true,
-                    child: Tooltip(
-                      message: l.dragToReorder,
-                      child: Semantics(
-                        label: l.dragToReorder,
-                        child: const SizedBox(
-                          width: TalosSpacing.touchTarget,
-                          height: TalosSpacing.touchTarget,
-                          child: Center(
-                            child: Icon(Icons.drag_handle, size: 24),
+                  if (running || queued)
+                    IconButton(
+                      tooltip: l.pauseTask,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.pause_rounded),
+                      onPressed: onPause,
+                    ),
+                  if (paused)
+                    IconButton(
+                      tooltip: l.resumeTask,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      onPressed: onResume,
+                    ),
+                  if (running || queued || paused)
+                    IconButton(
+                      tooltip: l.cancel,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: onCancel,
+                    ),
+                  if (queued && dragIndex != null)
+                    ReorderableDragStartListener(
+                      index: dragIndex!,
+                      enabled: true,
+                      child: Tooltip(
+                        message: l.dragToReorder,
+                        child: Semantics(
+                          label: l.dragToReorder,
+                          child: const SizedBox(
+                            width: TalosSpacing.touchTarget,
+                            height: TalosSpacing.touchTarget,
+                            child: Center(
+                              child: Icon(Icons.drag_handle, size: 24),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                // Secondary actions live in one menu so the header cannot
-                // overflow on narrow phones or at large text scales.
-                PopupMenuButton<String>(
-                  tooltip: l.moreActions,
-                  icon: const Icon(Icons.more_vert),
-                  onSelected: (value) {
-                    switch (value) {
-                      case 'log':
-                        onShowLog();
-                      case 'copy':
-                        onCopyUrl();
-                      case 'retry':
-                        onRetry();
-                      case 'remove':
-                        onRemove();
-                      case 'pause':
-                        onPause();
-                      case 'resume':
-                        onResume();
-                      case 'up':
-                        onMoveUp();
-                      case 'down':
-                        onMoveDown();
-                      case 'next':
-                        onRunNext();
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: 'log',
-                      child: Row(
-                        children: [
-                          const Icon(Icons.description_outlined),
-                          const SizedBox(width: 12),
-                          Text(l.taskLog),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'copy',
-                      child: Row(
-                        children: [
-                          const Icon(Icons.link_outlined),
-                          const SizedBox(width: 12),
-                          Text(l.copyUrl),
-                        ],
-                      ),
-                    ),
-                    if (running || queued)
+                  // Secondary actions live in one menu so the header cannot
+                  // overflow on narrow phones or at large text scales.
+                  PopupMenuButton<String>(
+                    tooltip: l.moreActions,
+                    icon: const Icon(Icons.more_vert),
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'log':
+                          onShowLog();
+                        case 'copy':
+                          onCopyUrl();
+                        case 'retry':
+                          onRetry();
+                        case 'remove':
+                          onRemove();
+                        case 'pause':
+                          onPause();
+                        case 'resume':
+                          onResume();
+                        case 'up':
+                          onMoveUp();
+                        case 'down':
+                          onMoveDown();
+                        case 'next':
+                          onRunNext();
+                      }
+                    },
+                    itemBuilder: (context) => [
                       PopupMenuItem(
-                        value: 'pause',
+                        value: 'log',
                         child: Row(
                           children: [
-                            const Icon(Icons.pause_rounded),
+                            const Icon(Icons.description_outlined),
                             const SizedBox(width: 12),
-                            Text(l.pauseTask),
-                          ],
-                        ),
-                      ),
-                    if (paused)
-                      PopupMenuItem(
-                        value: 'resume',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.play_arrow_rounded),
-                            const SizedBox(width: 12),
-                            Text(l.resumeTask),
-                          ],
-                        ),
-                      ),
-                    if (waiting) ...[
-                      PopupMenuItem(
-                        value: 'up',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.arrow_upward),
-                            const SizedBox(width: 12),
-                            Text(l.moveUp),
+                            Text(l.taskLog),
                           ],
                         ),
                       ),
                       PopupMenuItem(
-                        value: 'down',
+                        value: 'copy',
                         child: Row(
                           children: [
-                            const Icon(Icons.arrow_downward),
+                            const Icon(Icons.link_outlined),
                             const SizedBox(width: 12),
-                            Text(l.moveDown),
+                            Text(l.copyUrl),
                           ],
                         ),
                       ),
-                      PopupMenuItem(
-                        value: 'next',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.skip_next_rounded),
-                            const SizedBox(width: 12),
-                            Text(l.runNext),
-                          ],
+                      if (running || queued)
+                        PopupMenuItem(
+                          value: 'pause',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.pause_rounded),
+                              const SizedBox(width: 12),
+                              Text(l.pauseTask),
+                            ],
+                          ),
                         ),
-                      ),
+                      if (paused)
+                        PopupMenuItem(
+                          value: 'resume',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.play_arrow_rounded),
+                              const SizedBox(width: 12),
+                              Text(l.resumeTask),
+                            ],
+                          ),
+                        ),
+                      if (waiting) ...[
+                        PopupMenuItem(
+                          value: 'up',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.arrow_upward),
+                              const SizedBox(width: 12),
+                              Text(l.moveUp),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'down',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.arrow_downward),
+                              const SizedBox(width: 12),
+                              Text(l.moveDown),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'next',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.skip_next_rounded),
+                              const SizedBox(width: 12),
+                              Text(l.runNext),
+                            ],
+                          ),
+                        ),
+                      ],
+                      // Paused tasks get Remove only: Retry would silently
+                      // discard the pause and restart from scratch, while
+                      // Resume (above) is the way to continue a paused task.
+                      if (failed || cancelled) ...[
+                        PopupMenuItem(
+                          value: 'retry',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.refresh_rounded),
+                              const SizedBox(width: 12),
+                              Text(l.retry),
+                            ],
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.delete_outline),
+                              const SizedBox(width: 12),
+                              Text(l.remove),
+                            ],
+                          ),
+                        ),
+                      ],
+                      if (paused)
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: Row(
+                            children: [
+                              const Icon(Icons.delete_outline),
+                              const SizedBox(width: 12),
+                              Text(l.remove),
+                            ],
+                          ),
+                        ),
                     ],
-                    // Paused tasks get Remove only: Retry would silently
-                    // discard the pause and restart from scratch, while
-                    // Resume (above) is the way to continue a paused task.
-                    if (failed || cancelled) ...[
-                      PopupMenuItem(
-                        value: 'retry',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.refresh_rounded),
-                            const SizedBox(width: 12),
-                            Text(l.retry),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'remove',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.delete_outline),
-                            const SizedBox(width: 12),
-                            Text(l.remove),
-                          ],
-                        ),
-                      ),
-                    ],
-                    if (paused)
-                      PopupMenuItem(
-                        value: 'remove',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.delete_outline),
-                            const SizedBox(width: 12),
-                            Text(l.remove),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: task.progress.clamp(0.0, 1.0),
-                minHeight: 6,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text(
-                  failed
-                      ? l.failed
-                      : cancelled
-                      ? l.cancelled
-                      : queued
-                      ? l.queued
-                      : '${pct.toStringAsFixed(pct < 10 && pct > 0 ? 1 : 0)}%',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: failed ? theme.colorScheme.error : null,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const Spacer(),
-                if (running) SpeedSparkline(samples: task.speedSamples),
-                if (details.isNotEmpty) ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      details,
-                      style: theme.textTheme.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ),
                 ],
-              ],
-            ),
-            if (failed && task.error != null) ...[
-              const SizedBox(height: 8),
-              InkWell(
-                onTap: () {
-                  Clipboard.setData(
-                    ClipboardData(text: _resolveTaskError(l, task.error!)),
-                  );
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(l.copied)));
-                },
-                child: Text(
-                  _resolveTaskError(l, task.error!),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                    decoration: TextDecoration.underline,
-                  ),
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: task.progress.clamp(0.0, 1.0),
+                  minHeight: 6,
                 ),
               ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(
+                    failed
+                        ? l.failed
+                        : cancelled
+                        ? l.cancelled
+                        : queued
+                        ? l.queued
+                        : '${pct.toStringAsFixed(pct < 10 && pct > 0 ? 1 : 0)}%',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: failed ? theme.colorScheme.error : null,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (running) SpeedSparkline(samples: task.speedSamples),
+                  if (details.isNotEmpty) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        details,
+                        style: theme.textTheme.bodySmall,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (failed && task.error != null) ...[
+                const SizedBox(height: 8),
+                InkWell(
+                  onTap: () {
+                    Clipboard.setData(
+                      ClipboardData(text: _resolveTaskError(l, task.error!)),
+                    );
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(l.copied)));
+                  },
+                  child: Text(
+                    _resolveTaskError(l, task.error!),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

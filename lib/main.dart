@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:io' as io;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ import 'core/desktop_tray.dart';
 import 'core/download_manager.dart';
 import 'core/secure_file.dart';
 import 'core/storage_bridge.dart';
+import 'screens/home_screen.dart' show deepLinkTargetUrl;
 
 /// The embedded fonts ship under the SIL Open Font License; expose their
 /// texts on the in-app license page.
@@ -42,6 +44,17 @@ Future<void> main() async {
     if (action == 'pause_queue') await manager.setQueuePaused(true);
     if (action == 'resume_queue') await manager.setQueuePaused(false);
   });
+  // Desktop launch arguments: `talos https://...` or a talos:// deep link
+  // handed over by the Linux desktop entry. Android uses intents instead.
+  if (!Platform.isAndroid && !Platform.isIOS) {
+    for (final arg in io.Platform.executableArguments) {
+      final resolved = deepLinkTargetUrl(arg);
+      if (resolved != null && resolved.startsWith('http')) {
+        talosInitialLink.value = resolved;
+        break;
+      }
+    }
+  }
   unawaited(_maybeAutoUpdateEngine(manager));
   unawaited(_maybeAutoBackup(manager));
   // Tray only when the user opted in; the service itself is desktop-only.
