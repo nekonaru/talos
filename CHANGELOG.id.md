@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.101.0
+
+Kontrol media session di Android: transport lockscreen dan notifikasi untuk player bawaan, digerakkan MediaSession framework tanpa dependency baru.
+
+### Fitur baru
+
+- **Kontrol lockscreen.** Saat player terbuka di Android, media session sistem menerbitkan judul, posisi, durasi, dan status putar ke lockscreen, panel notifikasi, dan tombol headset. Putar, jeda, berikutnya, sebelumnya, dan seek dari luar aplikasi semuanya menggerakkan player yang sama, termasuk aturan antrean dan ulangi A-B.
+- **Notifikasi media.** Notifikasi media ringkas dengan aksi sebelumnya, putar/jeda, dan berikutnya mencerminkan sesi selagi player terbuka dan dihapus saat ditutup. Push progres dibatasi: pada perubahan transisi dan tiap 5 detik.
+
+### Peningkatan
+
+- **203 test lulus**, analyzer bersih, dan nol em/en dash.
+- **Status jujur.** Kode sesi terkompilasi di CI (termasuk job Android), tetapi perilaku lockscreen masih perlu pemeriksaan perangkat nyata sebelum disebut terverifikasi penuh.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.101.0-windows-x64.zip`. Linux: `Talos-v0.101.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.100.0
 
 Penyempurnaan player dan Configure: overlay caption tertutup dari sidecar subtitle, gesture scrub horizontal, dan penerapan otomatis preset per situs. Plus test quiet hours yang dikeraskan timing-nya karena flake di bawah beban suite penuh.

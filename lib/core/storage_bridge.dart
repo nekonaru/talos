@@ -12,6 +12,9 @@ class TalosStorageBridge {
   static const MethodChannel _channel = MethodChannel(
     'id.nekonaru.talos/storage',
   );
+  static const MethodChannel _mediaChannel = MethodChannel(
+    'id.nekonaru.talos/media',
+  );
 
   /// Current grant state for notifications and storage. Empty off Android.
   ///
@@ -295,6 +298,43 @@ class TalosStorageBridge {
             'enabled': enabled,
             'aspectRatio': aspectRatio,
           }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Pushes player state to the Android media session (lock-screen and
+  /// notification transport controls). Android-only on the native side;
+  /// a no-op everywhere else.
+  static Future<bool> setMediaState({
+    required String title,
+    required bool playing,
+    required int positionMs,
+    required int durationMs,
+  }) async {
+    try {
+      return await _mediaChannel.invokeMethod<bool>('setMediaState', {
+            'title': title,
+            'playing': playing,
+            'positionMs': positionMs,
+            'durationMs': durationMs,
+          }) ??
+          false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Releases the Android media session and its notification (called
+  /// when the player screen closes).
+  static Future<bool> hideMediaSession() async {
+    try {
+      return await _mediaChannel.invokeMethod<bool>('hideMediaSession') ??
           false;
     } on PlatformException {
       return false;

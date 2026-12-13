@@ -131,7 +131,7 @@
 | **Permission review** | See notification and storage grant status and open system settings from the app |
 | **Deep links and open-with** | Links opened with Talos land in the fetch field, including `talos://download?url=...` links; Talos appears in the open-with chooser without replacing your default browser |
 | **Home-screen widget** | A queue widget shows the running download, its progress, and the queued count; tap it to open the app |
-| **Picture-in-picture** | Pressing Home while a video plays in the built-in player shrinks it into a floating PiP window, and the player has an explicit PiP button on Android |\n| **Themed icon** | Android 13+ themed icons use a monochrome silhouette derived from the Talos mark (alpha mask), tinted by your wallpaper palette |
+| **Picture-in-picture** | Pressing Home while a video plays in the built-in player shrinks it into a floating PiP window, and the player has an explicit PiP button on Android |\n| **Themed icon** | Android 13+ themed icons use a monochrome silhouette derived from the Talos mark (alpha mask), tinted by your wallpaper palette |\n| **Media session controls** | While the built-in player is open, lock-screen and notification transport controls (play, pause, next, previous, seek) drive playback |
 
 ### Desktop
 
@@ -239,8 +239,8 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.100.0-windows-x64.zip`
-   - Linux: `Talos-v0.100.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.101.0-windows-x64.zip`
+   - Linux: `Talos-v0.101.0-linux-x64.tar.gz`
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

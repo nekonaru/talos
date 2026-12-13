@@ -103,6 +103,9 @@ bool isSubtitleSidecarFor(String fileName, String mediaFileName) {
 /// Sleep timer choices in minutes, offered by the player menu.
 const List<int> sleepTimerMinutes = [5, 10, 15, 30, 45, 60];
 
+/// Android media-session channel (lock-screen transport controls).
+const MethodChannel _mediaChannel = MethodChannel('id.nekonaru.talos/media');
+
 /// In-app player for finished downloads. Works for both video and audio.
 ///
 /// File paths are played directly. Android content URIs are passed to the
@@ -155,6 +158,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   bool _ccEnabled = false;
   bool _ccAvailable = false;
+  DateTime? _lastMediaPush;
+  bool? _lastMediaPlaying;
   String _captionText = '';
   bool _scrubbing = false;
   Duration _scrubStart = Duration.zero;
@@ -178,6 +183,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (_index < 0) {
       _queue.insert(0, widget.entry);
       _index = 0;
+    }
+    // Android media session: lock-screen transport controls while this
+    // screen is open. Other platforms have no such channel and the
+    // handler registration is simply never answered.
+    if (Platform.isAndroid) {
+      _mediaChannel.setMethodCallHandler(_handleMediaAction);
     }
     // Android PiP: while this screen is open, pressing Home shrinks the
     // player instead of backgrounding it. No-op on other platforms.
@@ -244,6 +255,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         _ready = true;
         _error = null;
       });
+      _pushMediaState(force: true);
       final aspect = controller.value.aspectRatio;
       if (aspect > 0) {
         unawaited(
@@ -279,6 +291,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!mounted || controller == null) return;
     final value = controller.value;
     if (!value.isInitialized) return;
+    _pushMediaState();
     // Track captions: remember the current line and whether a caption
     // track exists at all, without rebuilding on every identical tick.
     final captionText = value.caption.text;
@@ -416,6 +429,64 @@ class _PlayerScreenState extends State<PlayerScreen> {
     } catch (_) {
       // Best effort: a platform without these calls keeps playing.
     }
+  }
+
+  /// Pushes playback state to the Android media session, throttled to
+  /// play/pause transitions plus one update every 5 seconds (position
+  /// ticks arrive far more often than a notification redraw is worth).
+  void _pushMediaState({bool force = false}) {
+    if (!Platform.isAndroid) return;
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    final playing = controller.value.isPlaying;
+    final now = DateTime.now();
+    final last = _lastMediaPush;
+    if (!force &&
+        _lastMediaPlaying == playing &&
+        last != null &&
+        now.difference(last).inSeconds < 5) {
+      return;
+    }
+    _lastMediaPush = now;
+    _lastMediaPlaying = playing;
+    unawaited(
+      TalosStorageBridge.setMediaState(
+        title: _entry.title,
+        playing: playing,
+        positionMs: controller.value.position.inMilliseconds,
+        durationMs: controller.value.duration.inMilliseconds,
+      ),
+    );
+  }
+
+  /// Transport actions arriving from the lock screen / media
+  /// notification / headset buttons.
+  Future<dynamic> _handleMediaAction(MethodCall call) async {
+    if (call.method != 'mediaAction' || !mounted) return null;
+    final args = call.arguments is Map
+        ? Map<String, dynamic>.from(call.arguments as Map)
+        : <String, dynamic>{};
+    final controller = _controller;
+    switch (args['action']) {
+      case 'play':
+        if (controller != null && !controller.value.isPlaying) {
+          _togglePlay();
+        }
+      case 'pause':
+        if (controller != null && controller.value.isPlaying) {
+          _togglePlay();
+        }
+      case 'next':
+        _next();
+      case 'previous':
+        _previous();
+      case 'seekTo':
+        final pos = args['positionMs'];
+        if (controller != null && pos is int) {
+          unawaited(controller.seekTo(Duration(milliseconds: pos)));
+        }
+    }
+    return null;
   }
 
   void _togglePlay() {
@@ -569,6 +640,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   void dispose() {
+    if (Platform.isAndroid) {
+      _mediaChannel.setMethodCallHandler(null);
+      unawaited(TalosStorageBridge.hideMediaSession());
+    }
     if (_fullscreen) {
       unawaited(
         SystemChrome.setPreferredOrientations(DeviceOrientation.values),

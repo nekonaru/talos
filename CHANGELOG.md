@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.101.0
+
+Media session controls on Android: lock-screen and notification transport for the built-in player, driven by a framework MediaSession with no new dependency.
+
+### New features
+
+- **Lock-screen controls.** While the player is open on Android, the system media session publishes title, position, duration, and play state to the lock screen, notification shade, and headset buttons. Play, pause, next, previous, and seek from outside the app all drive the same player, including the queue and A-B repeat rules.
+- **Media notification.** A compact media notification with previous, play/pause, and next actions mirrors the session while the player is open and is removed when it closes. Progress pushes are throttled (on transitions and every 5 seconds).
+
+### Improvements
+
+- **203 tests passing**, analyzer clean and zero em/en dashes.
+- **Honest status.** The session code compiles in CI (including the Android job), but lock-screen behavior still needs a real-device check before it is called fully verified.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.101.0-windows-x64.zip`. Linux: `Talos-v0.101.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.100.0
 
 Player and Configure polish: closed-caption overlay from subtitle sidecars, horizontal scrub gestures, and per-site preset auto-apply. Plus a timing-hardened quiet-hours test that flaked under full-suite load.
