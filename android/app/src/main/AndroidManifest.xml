@@ -28,6 +28,11 @@
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
             android:foregroundServiceType="dataSync"
             android:exported="false" />
+        <!-- Player media-session notification actions (lock screen controls). -->
+        <receiver
+            android:name=".TalosMediaActionReceiver"
+            android:exported="false" />
+
         <!-- Quick Settings tile: forwards a pause/resume request to the app. -->
         <service
             android:name=".TalosTileService"

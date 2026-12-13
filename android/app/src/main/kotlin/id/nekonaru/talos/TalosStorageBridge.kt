@@ -58,6 +58,7 @@ import java.util.concurrent.Executors
  * - "deleteUri"   deletes a document by its full URI (O(1)).
  */
 class TalosStorageBridge(private val context: Context) {
+    private val mediaSession = TalosMediaSession(context.applicationContext)
     private val mainHandler = Handler(Looper.getMainLooper())
     // File copies can be many gigabytes, so they never run on the platform
     // (main) thread. One worker keeps copies ordered and bounded.
@@ -116,6 +117,7 @@ class TalosStorageBridge(private val context: Context) {
 
     fun attach(flutterEngine: FlutterEngine, activity: Activity) {
         hostActivity = activity
+        mediaSession.attach(flutterEngine)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         treeUriString = prefs.getString(KEY_TREE, null)
         val stored = treeUriString

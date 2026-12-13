@@ -1176,6 +1176,19 @@ void main() {
     expect(volumeForVerticalDrag(0.8, 0), closeTo(0.8, 0.001));
   });
 
+  test('media bridge is a no-op without a platform channel', () async {
+    expect(
+      await TalosStorageBridge.setMediaState(
+        title: 'Test',
+        playing: true,
+        positionMs: 1000,
+        durationMs: 60000,
+      ),
+      isFalse,
+    );
+    expect(await TalosStorageBridge.hideMediaSession(), isFalse);
+  });
+
   test('presetForUrl matches exact and parent hosts only', () {
     DownloadPreset preset(String id, String pattern) => DownloadPreset(
       id: id,
