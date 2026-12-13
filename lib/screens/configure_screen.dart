@@ -65,6 +65,21 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     _audioBitrate = settings.defaultAudioBitrate;
     _embedSubtitles = settings.embedSubtitles;
     _embedMetadata = settings.embedMetadata;
+    // A preset tied to this site wins over the global defaults.
+    final autoPreset = presetForUrl(
+      TalosScope.read(context).presets.entries,
+      widget.probe.webpageUrl,
+    );
+    if (autoPreset != null) {
+      _videoMode = autoPreset.videoMode;
+      _maxHeight = autoPreset.maxHeight;
+      _audioFormat = autoPreset.audioFormat;
+      _audioBitrate = autoPreset.audioBitrate;
+      _embedSubtitles = autoPreset.embedSubtitles;
+      _embedMetadata = autoPreset.embedMetadata;
+      _formatSelector = autoPreset.formatSelector;
+      _selectedPresetId = autoPreset.id;
+    }
     _selected = {for (final entry in widget.probe.entries) entry.index};
     _rateLimit = settings.rateLimit;
     _proxy = settings.proxy;
@@ -161,30 +176,52 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     final l = AppLocalizations.of(context)!;
     final store = TalosScope.read(context).presets;
     final nameController = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.savePreset),
-        content: TextField(
-          controller: nameController,
-          autofocus: true,
-          decoration: InputDecoration(labelText: l.presetName),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l.cancel),
+    final siteController = TextEditingController();
+    var siteDraft = '';
+    final name =
+        await showDialog<String>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l.savePreset),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  autofocus: true,
+                  decoration: InputDecoration(labelText: l.presetName),
+                  onSubmitted: (value) =>
+                      Navigator.of(dialogContext).pop(value.trim()),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: siteController,
+                  decoration: InputDecoration(
+                    labelText: l.presetSitePattern,
+                    hintText: 'youtube.com',
+                  ),
+                  onChanged: (value) => siteDraft = value,
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(l.cancel),
+              ),
+              FilledButton(
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(nameController.text.trim()),
+                child: Text(l.save),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(nameController.text.trim()),
-            child: Text(l.save),
-          ),
-        ],
-      ),
-    ).whenComplete(nameController.dispose);
+        ).whenComplete(() {
+          nameController.dispose();
+          siteController.dispose();
+        });
     if (name == null || name.isEmpty || !mounted) return;
+    final sitePattern = siteDraft.trim();
     final preset = DownloadPreset(
       id: DateTime.now().microsecondsSinceEpoch.toRadixString(16),
       name: name,
@@ -195,6 +232,7 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
       embedSubtitles: _embedSubtitles,
       embedMetadata: _embedMetadata,
       formatSelector: _formatSelector,
+      sitePattern: sitePattern,
     );
     await store.add(preset);
     if (!mounted) return;

@@ -64,6 +64,42 @@ bool shouldLoopRepeat({
     repeatEnd > repeatStart &&
     position >= repeatEnd;
 
+/// Whether the closed-caption overlay should be on screen: the user
+/// enabled it, the platform reported a caption track, and there is text
+/// to show right now.
+bool captionVisible({
+  required bool enabled,
+  required bool available,
+  required String text,
+}) => enabled && available && text.isNotEmpty;
+
+/// Horizontal-drag scrub target: [dxPixels] of travel across a video of
+/// [widthPx] maps linearly onto the whole duration from [start], clamped
+/// to the media bounds through [skipTarget].
+Duration scrubTarget(
+  Duration start,
+  double dxPixels,
+  double widthPx,
+  Duration duration,
+) {
+  if (widthPx <= 0 || duration <= Duration.zero) return start;
+  final delta = Duration(
+    milliseconds: ((dxPixels / widthPx) * duration.inMilliseconds).round(),
+  );
+  return skipTarget(start, delta, duration);
+}
+
+/// Whether [fileName] is the sidecar subtitle for [mediaFileName]:
+/// same stem, .srt or .vtt extension (case-insensitive).
+bool isSubtitleSidecarFor(String fileName, String mediaFileName) {
+  final base = mediaFileName.toLowerCase();
+  final dot = base.lastIndexOf('.');
+  if (dot <= 0) return false;
+  final stem = base.substring(0, dot);
+  final lower = fileName.toLowerCase();
+  return lower == '$stem.srt' || lower == '$stem.vtt';
+}
+
 /// Sleep timer choices in minutes, offered by the player menu.
 const List<int> sleepTimerMinutes = [5, 10, 15, 30, 45, 60];
 
@@ -117,6 +153,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Duration? _repeatStart;
   Duration? _repeatEnd;
 
+  bool _ccEnabled = false;
+  bool _ccAvailable = false;
+  String _captionText = '';
+  bool _scrubbing = false;
+  Duration _scrubStart = Duration.zero;
+  double _scrubDx = 0;
+
   HistoryEntry? _upNext;
   Timer? _upNextTimer;
   int _upNextLeft = 5;
@@ -153,7 +196,33 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (path.startsWith('content://')) {
         controller = VideoPlayerController.contentUri(Uri.parse(path));
       } else {
-        controller = VideoPlayerController.file(File(path));
+        // Closed captions come from a same-stem .srt/.vtt sidecar sitting
+        // next to the media file (the subtitle sidecars Talos manages).
+        // video_player only decodes captions from an explicit caption
+        // file, never from the media stream itself.
+        ClosedCaptionFile? captionFile;
+        try {
+          final media = File(path);
+          final baseName = media.uri.pathSegments.last;
+          for (final entity in media.parent.listSync(followLinks: false)) {
+            if (entity is File &&
+                isSubtitleSidecarFor(entity.uri.pathSegments.last, baseName)) {
+              final content = await entity.readAsString();
+              captionFile = entity.path.toLowerCase().endsWith('.vtt')
+                  ? WebVTTCaptionFile(content)
+                  : SubRipCaptionFile(content);
+              break;
+            }
+          }
+        } catch (_) {
+          captionFile = null;
+        }
+        controller = VideoPlayerController.file(
+          File(path),
+          closedCaptionFile: captionFile == null
+              ? null
+              : Future<ClosedCaptionFile>.value(captionFile),
+        );
       }
       await controller.initialize();
       // Continue where the last session stopped, unless it was almost over.
@@ -210,6 +279,15 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (!mounted || controller == null) return;
     final value = controller.value;
     if (!value.isInitialized) return;
+    // Track captions: remember the current line and whether a caption
+    // track exists at all, without rebuilding on every identical tick.
+    final captionText = value.caption.text;
+    if (captionText != _captionText) {
+      setState(() {
+        _captionText = captionText;
+        if (captionText.isNotEmpty) _ccAvailable = true;
+      });
+    }
     if (shouldLoopRepeat(
       repeatStart: _repeatStart,
       repeatEnd: _repeatEnd,
@@ -281,6 +359,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _error = null;
       _repeatStart = null;
       _repeatEnd = null;
+      _captionText = '';
+      _ccAvailable = false;
       _upNext = null;
       _controlsVisible = true;
       _gestureLabel = null;
@@ -433,6 +513,53 @@ class _PlayerScreenState extends State<PlayerScreen> {
     setState(() {
       _gestureLabel = l == null ? '$percent%' : '${l.volume} $percent%';
     });
+  }
+
+  static String _scrubLabel(Duration position) {
+    final total = position.inSeconds;
+    final mm = (total ~/ 60).toString().padLeft(2, '0');
+    final ss = (total % 60).toString().padLeft(2, '0');
+    return '$mm:$ss';
+  }
+
+  void _onScrubStart() {
+    final controller = _controller;
+    if (controller == null) return;
+    _scrubbing = true;
+    _scrubStart = controller.value.position;
+    _scrubDx = 0;
+  }
+
+  void _onScrubUpdate(DragUpdateDetails details, double widthPx) {
+    final controller = _controller;
+    if (controller == null || !_scrubbing) return;
+    _scrubDx += details.delta.dx;
+    final target = scrubTarget(
+      _scrubStart,
+      _scrubDx,
+      widthPx,
+      controller.value.duration,
+    );
+    setState(() => _gestureLabel = _scrubLabel(target));
+  }
+
+  void _onScrubEnd(double widthPx) {
+    final controller = _controller;
+    _scrubbing = false;
+    if (controller == null) return;
+    final target = scrubTarget(
+      _scrubStart,
+      _scrubDx,
+      widthPx,
+      controller.value.duration,
+    );
+    unawaited(controller.seekTo(target));
+    if (mounted) setState(() => _gestureLabel = null);
+  }
+
+  void _onScrubCancel() {
+    _scrubbing = false;
+    if (mounted) setState(() => _gestureLabel = null);
   }
 
   void _onVolumeDragEnd() {
@@ -622,6 +749,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         onVerticalDragUpdate: _onVolumeDragUpdate,
                         onVerticalDragEnd: (_) => _onVolumeDragEnd(),
                         onVerticalDragCancel: _onVolumeDragEnd,
+                        onHorizontalDragStart: (_) => _onScrubStart(),
+                        onHorizontalDragUpdate: (details) =>
+                            _onScrubUpdate(details, constraints.maxWidth),
+                        onHorizontalDragEnd: (_) =>
+                            _onScrubEnd(constraints.maxWidth),
+                        onHorizontalDragCancel: _onScrubCancel,
                         child: Stack(
                           children: [
                             Center(
@@ -635,6 +768,37 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 ),
                               ),
                             ),
+                            if (captionVisible(
+                              enabled: _ccEnabled,
+                              available: _ccAvailable,
+                              text: _captionText,
+                            ))
+                              Positioned(
+                                bottom: 16,
+                                left: 16,
+                                right: 16,
+                                child: Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.6,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      _captionText,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             if (_gestureLabel != null)
                               Positioned(
                                 top: 16,
@@ -723,6 +887,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   }),
                   isFullscreen: _fullscreen,
                   onToggleFullscreen: () => unawaited(_toggleFullscreen()),
+                  ccAvailable: _ccAvailable,
+                  ccEnabled: _ccEnabled,
+                  onToggleCc: () => setState(() => _ccEnabled = !_ccEnabled),
                 ),
               ),
             ),
@@ -952,6 +1119,9 @@ class _PlayerControls extends StatefulWidget {
     required this.onClearRepeat,
     required this.isFullscreen,
     required this.onToggleFullscreen,
+    required this.ccAvailable,
+    required this.ccEnabled,
+    required this.onToggleCc,
   });
 
   final VideoPlayerController controller;
@@ -967,6 +1137,9 @@ class _PlayerControls extends StatefulWidget {
   final VoidCallback onClearRepeat;
   final bool isFullscreen;
   final VoidCallback onToggleFullscreen;
+  final bool ccAvailable;
+  final bool ccEnabled;
+  final VoidCallback onToggleCc;
 
   @override
   State<_PlayerControls> createState() => _PlayerControlsState();
@@ -1272,6 +1445,19 @@ class _PlayerControlsState extends State<_PlayerControls> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (widget.ccAvailable)
+                        IconButton(
+                          tooltip: l.ccToggle,
+                          icon: Icon(
+                            widget.ccEnabled
+                                ? Icons.closed_caption
+                                : Icons.closed_caption_outlined,
+                            color: widget.ccEnabled
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.white,
+                          ),
+                          onPressed: widget.onToggleCc,
+                        ),
                       IconButton(
                         tooltip: l.fullscreen,
                         icon: Icon(

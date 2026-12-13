@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.100.0
+
+Player and Configure polish: closed-caption overlay from subtitle sidecars, horizontal scrub gestures, and per-site preset auto-apply. Plus a timing-hardened quiet-hours test that flaked under full-suite load.
+
+### New features
+
+- **Closed captions.** A same-stem .srt or .vtt sidecar next to the media file now loads as the caption track. The CC button appears only when captions are actually playing, and the current line renders as an overlay. (video_player decodes captions only from an explicit caption file, never from the media stream itself, which is why the sidecar is the source.)
+- **Horizontal scrub.** Dragging horizontally on the video scrubs with a live time preview and seeks on release; cancelling the drag leaves the position untouched.
+- **Preset auto-apply by site.** Presets can carry an optional site pattern (for example youtube.com, subdomains included). Configuring a link from a matching site applies that preset automatically and selects it in the preset dropdown.
+
+### Improvements
+
+- **202 tests passing**, analyzer clean and zero em/en dashes. The quiet-hours gate test now polls for its stage instead of relying on one fixed delay.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.100.0-windows-x64.zip`. Linux: `Talos-v0.100.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.99.0
 
 Perfection pass for Android and library details: themed launcher icons, a top-sites breakdown, settings-only export, saved-link reordering that survives restarts, and an explicit PiP button.
