@@ -5,6 +5,23 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.103.0
+
+Deep link warm-start di desktop: meluncurkan Talos lagi dengan tautan meneruskannya ke jendela yang berjalan alih-alih membuka jendela kedua.
+
+### Fitur baru
+
+- **Penerusan tautan single-instance.** Peluncuran desktop pertama mengikat server loopback-only dengan token acak yang diterbitkan ke file endpoint kecil. Peluncuran kedua dengan argumen tautan meneruskan tautan ke instance yang berjalan (token diperiksa, pesan rusak atau asing diabaikan), memfokuskan jendelanya, lalu keluar. File endpoint basi dan endpoint mati menurun aman menjadi instance utama baru.
+- **Tautan warm sampai ke Beranda.** Tautan yang diteruskan tiba lewat jalur tervalidasi yang sama seperti intent Android dan argumen cold-start, mengisi kolom Beranda untuk diambil eksplisit pengguna. Tidak ada yang terunduh otomatis.
+
+### Peningkatan
+
+- **208 test lulus**, analyzer bersih, dan nol em/en dash, termasuk test penerusan socket nyata dengan pemeriksaan penolakan token palsu.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.103.0-windows-x64.zip`. Linux: `Talos-v0.103.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build from source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.102.0
 
 Pemilih file, pilihan bahasa subtitle, dan folder bawaan per jenis.

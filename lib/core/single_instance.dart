@@ -1,0 +1,192 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:path_provider/path_provider.dart';
+
+/// Wire format for warm-start link forwarding.
+///
+/// One message per connection: a single JSON line
+/// {"token": "...", "link": "..."} terminated by '\n'. The token ties
+/// the message to the instance that published the endpoint file; a
+/// mismatched token is ignored so a stale file can never trick a live
+/// process into accepting a foreign link.
+String encodeForwardMessage(String token, String link) {
+  return '${jsonEncode({'token': token, 'link': link})}\n';
+}
+
+/// Parses one forwarded message. Returns the link only when the token
+/// matches [expectedToken] and the link is non-empty; anything else
+/// (malformed JSON, missing fields, wrong token) returns null.
+String? decodeForwardMessage(String raw, String expectedToken) {
+  try {
+    final decoded = jsonDecode(raw.trim());
+    if (decoded is! Map<String, dynamic>) return null;
+    if (decoded['token'] != expectedToken) return null;
+    final link = decoded['link'];
+    if (link is! String || link.trim().isEmpty) return null;
+    return link.trim();
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Endpoint advertised to a second launch: the loopback port plus the
+/// secret token the first instance expects.
+class SingleInstanceEndpoint {
+  const SingleInstanceEndpoint({required this.port, required this.token});
+
+  final int port;
+  final String token;
+
+  String toFileContents() => jsonEncode({'port': port, 'token': token});
+
+  static SingleInstanceEndpoint? tryParse(String raw) {
+    try {
+      final decoded = jsonDecode(raw.trim());
+      if (decoded is! Map<String, dynamic>) return null;
+      final port = decoded['port'];
+      final token = decoded['token'];
+      if (port is! int || port <= 0 || port > 65535) return null;
+      if (token is! String || token.isEmpty) return null;
+      return SingleInstanceEndpoint(port: port, token: token);
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Generates a 128-bit hex token from a secure RNG.
+String newInstanceToken() {
+  final random = Random.secure();
+  final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+  return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+}
+
+/// Desktop single-instance handling for warm-start deep links.
+///
+/// The first launch binds a loopback-only server on an ephemeral port
+/// and publishes {port, token} to a small file in the support
+/// directory. A second launch reads that file, forwards its link
+/// argument to the first instance, and signals it to focus. Anything
+/// failing along the way (no support dir, stale file, dead endpoint)
+/// degrades to a normal launch: this is a convenience, never a gate.
+class TalosSingleInstance {
+  TalosSingleInstance._(this._server, this._token, this._endpointFile);
+
+  final ServerSocket _server;
+  final String _token;
+  final File _endpointFile;
+
+  /// Fired (on the main isolate) when a second launch forwards a link.
+  void Function(String link)? onLink;
+
+  static bool get isDesktopPlatform => !Platform.isAndroid && !Platform.isIOS;
+
+  static Future<File> _endpointFilePath() async {
+    final support = await getApplicationSupportDirectory();
+    return File('${support.path}${Platform.pathSeparator}talos_instance.json');
+  }
+
+  /// Tries to become the primary instance. Returns null when another
+  /// instance already owns the endpoint (the caller then forwards and
+  /// exits), or when anything about setup fails unexpectedly.
+  static Future<TalosSingleInstance?> tryBecomePrimary() async {
+    if (!isDesktopPlatform) return null;
+    try {
+      final file = await _endpointFilePath();
+      final token = newInstanceToken();
+      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final endpoint = SingleInstanceEndpoint(port: server.port, token: token);
+      await file.parent.create(recursive: true);
+      await file.writeAsString(endpoint.toFileContents(), flush: true);
+      final instance = TalosSingleInstance._(server, token, file);
+      server.listen((socket) {
+        unawaited(instance._handleSocket(socket));
+      });
+      return instance;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Reads the published endpoint, if any. A stale or malformed file
+  /// yields null so the caller simply becomes the primary instance.
+  static Future<SingleInstanceEndpoint?> readEndpoint() async {
+    if (!isDesktopPlatform) return null;
+    try {
+      final file = await _endpointFilePath();
+      if (!await file.exists()) return null;
+      return SingleInstanceEndpoint.tryParse(await file.readAsString());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Forwards [link] to the primary instance. Returns true when the
+  /// primary accepted the connection; false means "no live primary"
+  /// and the caller should proceed as a normal launch.
+  static Future<bool> forwardLink(
+    SingleInstanceEndpoint endpoint,
+    String link,
+  ) async {
+    Socket? socket;
+    try {
+      socket = await Socket.connect(
+        InternetAddress.loopbackIPv4,
+        endpoint.port,
+        timeout: const Duration(seconds: 3),
+      );
+      socket.write(encodeForwardMessage(endpoint.token, link));
+      await socket.flush();
+      await socket.close();
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      try {
+        await socket?.close();
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _handleSocket(Socket socket) async {
+    try {
+      final buffer = StringBuffer();
+      await for (final chunk in socket.timeout(const Duration(seconds: 5))) {
+        buffer.write(utf8.decode(chunk));
+        if (buffer.length > 8192) break;
+      }
+      final link = decodeForwardMessage(buffer.toString(), _token);
+      if (link != null) onLink?.call(link);
+    } catch (_) {
+      // A malformed or hostile connection must never break the primary.
+    } finally {
+      try {
+        await socket.close();
+      } catch (_) {}
+    }
+  }
+
+  /// Removes our endpoint file (only if it still names our port, so we
+  /// never delete a successor instance's file) and closes the server.
+  Future<void> close() async {
+    try {
+      await _server.close();
+    } catch (_) {}
+    try {
+      if (await _endpointFile.exists()) {
+        final current = SingleInstanceEndpoint.tryParse(
+          await _endpointFile.readAsString(),
+        );
+        if (current != null && current.port == _server.port) {
+          await _endpointFile.delete();
+        }
+      }
+    } catch (_) {}
+  }
+}
+
+/// Shared primary instance, started from `main()` before runApp.
+TalosSingleInstance? talosSingleInstance;

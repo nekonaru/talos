@@ -15,6 +15,7 @@ import 'core/crash_log.dart';
 import 'core/desktop_tray.dart';
 import 'core/download_manager.dart';
 import 'core/secure_file.dart';
+import 'core/single_instance.dart';
 import 'core/storage_bridge.dart';
 import 'screens/home_screen.dart' show deepLinkTargetUrl;
 
@@ -46,14 +47,31 @@ Future<void> main() async {
   });
   // Desktop launch arguments: `talos https://...` or a talos:// deep link
   // handed over by the Linux desktop entry. Android uses intents instead.
+  String? launchLink;
   if (!Platform.isAndroid && !Platform.isIOS) {
     for (final arg in io.Platform.executableArguments) {
       final resolved = deepLinkTargetUrl(arg);
       if (resolved != null && resolved.startsWith('http')) {
-        talosInitialLink.value = resolved;
+        launchLink = resolved;
         break;
       }
     }
+    // Warm start: if a primary instance is already running, forward the
+    // link to it and exit this process instead of opening a second
+    // window. A stale endpoint file (or a dead endpoint) falls through
+    // to becoming the primary instance below.
+    final endpoint = await TalosSingleInstance.readEndpoint();
+    if (endpoint != null && launchLink != null) {
+      if (await TalosSingleInstance.forwardLink(endpoint, launchLink)) {
+        exit(0);
+      }
+    }
+    talosSingleInstance = await TalosSingleInstance.tryBecomePrimary();
+    talosSingleInstance?.onLink = (link) {
+      talosInitialLink.value = link;
+      unawaited(talosDesktopTray.showWindow());
+    };
+    if (launchLink != null) talosInitialLink.value = launchLink;
   }
   unawaited(_maybeAutoUpdateEngine(manager));
   unawaited(_maybeAutoBackup(manager));

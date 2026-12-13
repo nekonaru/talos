@@ -133,6 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _urlController = TextEditingController();
   final _urlFocus = FocusNode();
   StreamSubscription<dynamic>? _intentSubscription;
+  VoidCallback? _initialLinkListener;
   bool _busy = false;
   bool _settingUp = false;
   double _setupFraction = 0;
@@ -253,19 +254,27 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _applyInitialLink(String initial) {
+    if (!mounted) return;
+    _sharedUrlApplied = true;
+    _urlController.text = initial;
+    _urlController.selection = TextSelection.collapsed(offset: initial.length);
+  }
+
   void _checkSharedIntent() {
-    // Desktop launch-argument links arrive through talosInitialLink.
+    // Desktop links (cold launch arguments and warm-start forwarding)
+    // arrive through talosInitialLink; listen for both.
     if (!Platform.isAndroid) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      void consume() {
         final initial = talosInitialLink.value;
-        if (initial == null || initial.isEmpty || !mounted) return;
+        if (initial == null || initial.isEmpty) return;
         talosInitialLink.value = null;
-        _sharedUrlApplied = true;
-        _urlController.text = initial;
-        _urlController.selection = TextSelection.collapsed(
-          offset: initial.length,
-        );
-      });
+        _applyInitialLink(initial);
+      }
+
+      talosInitialLink.addListener(consume);
+      _initialLinkListener = consume;
+      WidgetsBinding.instance.addPostFrameCallback((_) => consume());
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -321,6 +330,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    final listener = _initialLinkListener;
+    if (listener != null) talosInitialLink.removeListener(listener);
+    _initialLinkListener = null;
     _searchDebounceTimer?.cancel();
     _lifecycleListener?.dispose();
     _intentSubscription?.cancel();

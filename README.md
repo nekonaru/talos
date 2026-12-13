@@ -142,7 +142,7 @@
 | **FFmpeg detection** | Automatically finds FFmpeg on your PATH, or set a custom path |
 | **Auto updates** | Check and update the managed yt-dlp from Settings |
 | **Minimize to tray (opt-in)** | Close the window into a tray icon instead of quitting; the tray menu opens the app, pauses or resumes the queue, and quits for real. Off by default |
-| **Drag and drop** | Drop a text file of links (or a link) onto the window to queue its URLs |
+| **Drag and drop** | Drop a text file of links (or a link) onto the window to queue its URLs |\n| **Warm-start links** | Launching Talos again with a link while it is already running forwards the link to the running window and focuses it, instead of opening a second window |
 | **Linux desktop entry** | `packaging/talos.desktop` ships in the repo for manual installs from the tarball |
 
 ### Appearance and Language
@@ -239,8 +239,8 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.102.0-windows-x64.zip`
-   - Linux: `Talos-v0.102.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.103.0-windows-x64.zip`
+   - Linux: `Talos-v0.103.0-linux-x64.tar.gz`
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]
