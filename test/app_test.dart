@@ -1189,6 +1189,38 @@ void main() {
     expect(await TalosStorageBridge.hideMediaSession(), isFalse);
   });
 
+  test('probe payload exposes subtitle languages', () {
+    final probe = parseProbeJson('''
+{
+  "title": "Demo",
+  "webpage_url": "https://example.com/demo",
+  "subtitles": {"en": [{"ext": "vtt"}], "id": [{"ext": "vtt"}]},
+  "automatic_captions": {"en": [{"ext": "vtt"}], "de": [{"ext": "vtt"}]}
+}
+''');
+    expect(probe.subtitleLangs, ['en', 'id', 'de']);
+    final none = parseProbeJson(
+      '{"title": "Quiet", "webpage_url": "https://example.com/q"}',
+    );
+    expect(none.subtitleLangs, isEmpty);
+  });
+
+  test('settings folders default-video and audio are independent', () {
+    final settings = TalosSettings(videoFolder: '/v', audioFolder: '/a');
+    expect(settings.videoFolder, '/v');
+    expect(settings.audioFolder, '/a');
+    expect(settings.downloadFolder, isNull);
+    final roundTrip = TalosSettings.fromJson(settings.toJson());
+    expect(roundTrip.videoFolder, '/v');
+    expect(roundTrip.audioFolder, '/a');
+    // A stale downloadFolderSAF never leaks into the per-type folders.
+    final withSaf = TalosSettings.fromJson({
+      'downloadFolderSAF': 'content://tree/x',
+    });
+    expect(withSaf.videoFolder, isNull);
+    expect(withSaf.audioFolder, isNull);
+  });
+
   test('presetForUrl matches exact and parent hosts only', () {
     DownloadPreset preset(String id, String pattern) => DownloadPreset(
       id: id,

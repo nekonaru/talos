@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.102.0
+
+Pemilih file, pilihan bahasa subtitle, dan folder bawaan per jenis.
+
+### Fitur baru
+
+- **Pemilih file cookies (Android).** Baris cookies di Pengaturan mendapat tombol folder: pilih cookies.txt kamu dengan pemilih dokumen sistem dan Talos menyalinnya ke penyimpanan aplikasi (engine tidak dapat membaca URI konten), lalu menyimpan path lokalnya.
+- **Pemilih bahasa subtitle.** Probe kini membawa bahasa subtitle yang benar-benar ditawarkan sumber. Saat penyematan aktif dan daftarnya tidak kosong, Configure menampilkan dropdown bahasa-bahasa itu (bawaan dari pengaturan globalmu bila ada) alih-alih selalu memakai tebakan global.
+- **Folder per jenis didokumentasikan dan dikunci test.** Folder bawaan terpisah untuk video dan audio sudah diterapkan di builder request; test baru mengunci independensinya dan round-trip pengaturannya.
+
+### Peningkatan
+
+- **205 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.102.0-windows-x64.zip`. Linux: `Talos-v0.102.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.101.0
 
 Kontrol media session di Android: transport lockscreen dan notifikasi untuk player bawaan, digerakkan MediaSession framework tanpa dependency baru.

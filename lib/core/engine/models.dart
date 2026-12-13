@@ -76,6 +76,7 @@ class MediaProbe {
     this.duration,
     this.entries = const [],
     this.formats = const [],
+    this.subtitleLangs = const [],
   });
 
   final String title;
@@ -86,6 +87,10 @@ class MediaProbe {
   final Duration? duration;
   final List<PlaylistEntry> entries;
   final List<YtdlpFormat> formats;
+
+  /// Subtitle language codes the source actually offers, from the probe.
+  /// Empty when the source has no subtitles (or the probe is old).
+  final List<String> subtitleLangs;
 }
 
 class DownloadRequest {

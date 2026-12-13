@@ -89,6 +89,7 @@ class TalosStorageBridge(private val context: Context) {
     companion object {
         const val CHANNEL = "id.nekonaru.talos/storage"
         const val PICK_TREE = 9001
+        const val PICK_FILE = 9003
         const val REQUEST_FIRST_LAUNCH = 9002
         private const val PREFS = "talos_storage_prefs"
         private const val KEY_TREE = "treeUri"
@@ -165,6 +166,31 @@ class TalosStorageBridge(private val context: Context) {
                         pendingResult = null
                         pending?.error("pick_failed", e.message, null)
                     }
+                }
+                "pickFile" -> {
+                    // One picker at a time, same guard as pickTree: a
+                    // second picker would deliver to the wrong future.
+                    if (pendingResult != null) {
+                        result.success(null)
+                        return@setMethodCallHandler
+                    }
+                    pendingResult = result
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = call.argument<String>("mimeType") ?: "*/*"
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    try {
+                        activity.startActivityForResult(intent, PICK_FILE)
+                    } catch (e: Exception) {
+                        val pending = pendingResult
+                        pendingResult = null
+                        pending?.error("pick_failed", e.message, null)
+                    }
+                }
+                "copyUriToAppFile" -> {
+                    val uriString = call.argument<String>("uri") ?: ""
+                    runInBackground(result) { copyUriToAppFile(uriString) }
                 }
                 "clearTree" -> {
                     val previous = treeUriString
@@ -256,6 +282,36 @@ class TalosStorageBridge(private val context: Context) {
         }
     }
 
+    /** Copies [uriString] into filesDir/imported and returns the local
+     *  path, or "" on any failure. The display name is sanitized to a
+     *  plain file name so a hostile provider cannot traverse paths. */
+    private fun copyUriToAppFile(uriString: String): String {
+        return try {
+            val uri = Uri.parse(uriString)
+            var name = "imported-file"
+            context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                val index = cursor.getColumnIndex(
+                    android.provider.OpenableColumns.DISPLAY_NAME,
+                )
+                if (index >= 0 && cursor.moveToFirst()) {
+                    cursor.getString(index)?.let { name = it }
+                }
+            }
+            val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+                .trim('.')
+                .ifEmpty { "imported-file" }
+            val dir = java.io.File(context.filesDir, "imported")
+            dir.mkdirs()
+            val target = java.io.File(dir, safe)
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            } ?: return ""
+            target.absolutePath
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
     /** Releases a persisted tree grant, trying read+write then read only. */
     private fun releaseTreePermission(uri: Uri) {
         val resolver = context.contentResolver
@@ -273,6 +329,15 @@ class TalosStorageBridge(private val context: Context) {
         } catch (_: Exception) {
             // The grant may already be gone.
         }
+    }
+
+    /** Delivers a picked document URI to the waiting pickFile caller.
+     *  No persistable grant is taken: the caller copies the content into
+     *  app storage immediately, so a transient read grant is enough. */
+    fun onPickedFile(uri: Uri?) {
+        val pending = pendingResult
+        pendingResult = null
+        mainHandler.post { pending?.success(uri?.toString()) }
     }
 
     /** Persist the URI grant and store it for future use. */

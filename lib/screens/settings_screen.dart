@@ -106,6 +106,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// permission is required, and the payload stays readable and portable.
   /// Settings-only export: same copy/share dialog as the full backup,
   /// without the history/link payload.
+  /// Android file picking for cookies paths: the system picker returns a
+  /// content URI the engines cannot read, so the file is first copied
+  /// into app storage and the local path is what gets saved.
+  /// Desktop keeps the typed-path dialog (no picker assumed there).
+  Future<void> _pickInto(
+    Future<void> Function(String localPath) apply,
+  ) async {
+    if (!Platform.isAndroid) return;
+    final uri = await TalosStorageBridge.pickFile();
+    if (uri == null || !mounted) return;
+    final local = await TalosStorageBridge.copyUriToAppFile(uri);
+    if (local.isEmpty || !mounted) return;
+    await apply(local);
+  }
+
   Future<void> _exportSettingsOnly() async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
@@ -1502,6 +1517,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   leading: const Icon(Icons.cookie_outlined),
                   title: Text(l.cookies),
                   subtitle: Text(settings.cookiesPath.isEmpty ? l.cookiesHint : settings.cookiesPath),
+                  trailing: Platform.isAndroid
+                      ? IconButton(
+                          tooltip: l.pickFile,
+                          icon: const Icon(Icons.folder_open_outlined),
+                          onPressed: () => _pickInto(
+                            (local) => manager.settings.mutate(
+                              (s) => s.copyWith(cookiesPath: local),
+                            ),
+                          ),
+                        )
+                      : null,
                   onTap: () async {
                     final value = await _editDialog(title: l.cookies, initial: settings.cookiesPath, hint: l.cookiesHint);
                     if (value != null) await manager.settings.mutate((s) => s.copyWith(cookiesPath: value));
