@@ -104,6 +104,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Shows the whole backup as text so it can be copied or shared. No file
   /// permission is required, and the payload stays readable and portable.
+  /// Settings-only export: same copy/share dialog as the full backup,
+  /// without the history/link payload.
+  Future<void> _exportSettingsOnly() async {
+    final l = AppLocalizations.of(context)!;
+    final manager = TalosScope.of(context);
+    final json = TalosBackup.exportSettingsOnlyJson(manager);
+    final controller = TextEditingController(text: json);
+    try {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l.exportSettingsOnly),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: TextField(
+              controller: controller,
+              maxLines: 10,
+              readOnly: true,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l.close),
+            ),
+            TextButton(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: json));
+                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l.backupExported)),
+                  );
+                }
+              },
+              child: Text(l.copy),
+            ),
+            FilledButton(
+              onPressed: () {
+                unawaited(
+                  SharePlus.instance.share(
+                    ShareParams(text: json, subject: 'Talos settings'),
+                  ),
+                );
+                Navigator.of(dialogContext).pop();
+              },
+              child: Text(l.share),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
   Future<void> _exportBackup() async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
@@ -1664,6 +1720,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   subtitle: Text(l.backupExportHint),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _exportBackup,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.tune_outlined),
+                  title: Text(l.exportSettingsOnly),
+                  subtitle: Text(l.exportSettingsOnlyHint),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: _exportSettingsOnly,
                 ),
                 const Divider(height: 1),
                 ListTile(

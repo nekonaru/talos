@@ -303,6 +303,19 @@ class TalosStorageBridge {
     }
   }
 
+  /// Asks the Android activity to enter picture-in-picture now (used by
+  /// the player's explicit PiP button). Returns false on unsupported
+  /// platforms or when the system refuses.
+  static Future<bool> enterPlayerPip() async {
+    try {
+      return await _channel.invokeMethod<bool>('enterPlayerPip') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// Deletes a finished download by either a content URI or a plain file path.
   /// Returns true when the file is gone (deleted or already missing).
   static Future<bool> deleteDownloadedFile(String path) async {

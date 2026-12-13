@@ -16,6 +16,19 @@ class TalosBackup {
   static const String format = 'talos-backup';
   static const int version = 1;
 
+  /// Settings-only payload in the same envelope shape as a full backup,
+  /// for moving preferences between devices without history or links.
+  /// Restoring it is just a full restore with the other sections absent.
+  static String exportSettingsOnlyJson(DownloadManager manager) {
+    final data = <String, dynamic>{
+      'format': format,
+      'version': version,
+      'exportedAt': DateTime.now().toIso8601String(),
+      'settings': manager.settings.value.toJson(),
+    };
+    return const JsonEncoder.withIndent('  ').convert(data);
+  }
+
   static Future<String> exportJson(DownloadManager manager) async {
     final commands = await CommandTemplateStore.load();
     // Live queue, matching the queue export button.
@@ -26,8 +39,12 @@ class TalosBackup {
       'exportedAt': DateTime.now().toIso8601String(),
       'settings': manager.settings.value.toJson(),
       'history': [for (final entry in manager.history.entries) entry.toJson()],
-      'savedLinks': [for (final link in manager.savedLinks.entries) link.toJson()],
-      'presets': [for (final preset in manager.presets.entries) preset.toJson()],
+      'savedLinks': [
+        for (final link in manager.savedLinks.entries) link.toJson(),
+      ],
+      'presets': [
+        for (final preset in manager.presets.entries) preset.toJson(),
+      ],
       'commands': [for (final command in commands.templates) command.toJson()],
       'queue': [for (final item in queue) item.toJson()],
     };
@@ -48,10 +65,18 @@ class TalosBackup {
       }
     }
 
-    final downloadFolder = exists(settings.downloadFolder) ? settings.downloadFolder : null;
-    final videoFolder = exists(settings.videoFolder) ? settings.videoFolder : null;
-    final audioFolder = exists(settings.audioFolder) ? settings.audioFolder : null;
-    final commandDir = exists(settings.customCommandDirectory) ? settings.customCommandDirectory : null;
+    final downloadFolder = exists(settings.downloadFolder)
+        ? settings.downloadFolder
+        : null;
+    final videoFolder = exists(settings.videoFolder)
+        ? settings.videoFolder
+        : null;
+    final audioFolder = exists(settings.audioFolder)
+        ? settings.audioFolder
+        : null;
+    final commandDir = exists(settings.customCommandDirectory)
+        ? settings.customCommandDirectory
+        : null;
     return settings.copyWith(
       downloadFolder: downloadFolder,
       clearDownloadFolder: downloadFolder == null,
@@ -82,7 +107,9 @@ class TalosBackup {
       throw const FormatException('Invalid backup version');
     }
     if (incomingVersion > version) {
-      throw const FormatException('Backup was made by a newer version of Talos');
+      throw const FormatException(
+        'Backup was made by a newer version of Talos',
+      );
     }
 
     final settings = decoded['settings'];

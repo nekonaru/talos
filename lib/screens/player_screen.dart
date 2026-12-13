@@ -740,6 +740,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
         foregroundColor: _error == null ? Colors.white : null,
         title: Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          if (_ready && Platform.isAndroid)
+            IconButton(
+              tooltip: AppLocalizations.of(context)!.enterPip,
+              icon: const Icon(Icons.picture_in_picture_alt),
+              onPressed: () => unawaited(TalosStorageBridge.enterPlayerPip()),
+            ),
           if (_queue.length > 1)
             IconButton(
               tooltip: AppLocalizations.of(context)!.playQueue,

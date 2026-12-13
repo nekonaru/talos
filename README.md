@@ -131,7 +131,7 @@
 | **Permission review** | See notification and storage grant status and open system settings from the app |
 | **Deep links and open-with** | Links opened with Talos land in the fetch field, including `talos://download?url=...` links; Talos appears in the open-with chooser without replacing your default browser |
 | **Home-screen widget** | A queue widget shows the running download, its progress, and the queued count; tap it to open the app |
-| **Picture-in-picture** | Pressing Home while a video plays in the built-in player shrinks it into a floating PiP window |
+| **Picture-in-picture** | Pressing Home while a video plays in the built-in player shrinks it into a floating PiP window, and the player has an explicit PiP button on Android |\n| **Themed icon** | Android 13+ themed icons use a monochrome silhouette derived from the Talos mark (alpha mask), tinted by your wallpaper palette |
 
 ### Desktop
 
@@ -200,7 +200,7 @@
 | **Grid view** | Finished tab list/grid toggle, remembered across launches |
 | **Insights extras** | 30-day activity heatmap, download streak, storage gauge, and a missing-files check |
 | **Auto-delete old files** | Optionally delete files and rows past 30, 90, or 365 days (off by default) |
-| **Auto backup** | Optionally save a full JSON backup into your downloads folder once a week |
+| **Auto backup** | Optionally save a full JSON backup into your downloads folder once a week |\n| **Top sites** | Insights lists your most downloaded sites with counts and sizes |\n| **Settings-only export** | Copy or share just your settings as portable JSON, without history or links |\n| **Saved link reorder** | Move saved links up or down; the order survives restarts |
 | **Undo removals** | Removing a history row, a saved link, or a preset offers Undo for a few seconds |
 
 ---
@@ -239,8 +239,8 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.98.0-windows-x64.zip`
-   - Linux: `Talos-v0.98.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.99.0-windows-x64.zip`
+   - Linux: `Talos-v0.99.0-linux-x64.tar.gz`
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

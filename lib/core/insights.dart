@@ -207,6 +207,28 @@ List<({String name, int count, int bytes})> collectionBreakdown(
   return rows;
 }
 
+/// Per-site counts and sizes from entry URLs, largest download volume
+/// first. Entries without a parseable host are excluded.
+List<({String host, int count, int bytes})> siteBreakdown(
+  List<HistoryEntry> entries,
+) {
+  final byHost = <String, ({int count, int bytes})>{};
+  for (final entry in entries) {
+    final host = Uri.tryParse(entry.url)?.host ?? '';
+    if (host.isEmpty) continue;
+    final current = byHost[host] ?? (count: 0, bytes: 0);
+    byHost[host] = (
+      count: current.count + 1,
+      bytes: current.bytes + (entry.sizeBytes ?? 0),
+    );
+  }
+  final rows = [
+    for (final entry in byHost.entries)
+      (host: entry.key, count: entry.value.count, bytes: entry.value.bytes),
+  ]..sort((a, b) => b.bytes.compareTo(a.bytes));
+  return rows;
+}
+
 /// Entries whose local file no longer exists on disk, according to the
 /// injected [exists] check. Content URIs and empty paths are skipped:
 /// their presence cannot be judged with a plain file check.

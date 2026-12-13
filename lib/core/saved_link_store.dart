@@ -88,6 +88,16 @@ class SavedLinkStore extends ChangeNotifier {
   bool contains(String text) =>
       _entries.any((link) => link.text.trim() == text.trim());
 
+  /// Strictly increasing timestamp for new links. Two adds inside the
+  /// same millisecond would otherwise tie on dateMs, and the load-time
+  /// date sort could then flip their order after a restart.
+  int _nextDateMs() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (_entries.isEmpty) return now;
+    final newest = _entries.first.dateMs;
+    return now > newest ? now : newest + 1;
+  }
+
   Future<void> add(String text) async {
     final value = text.trim();
     if (value.isEmpty || contains(value)) return;
@@ -96,7 +106,7 @@ class SavedLinkStore extends ChangeNotifier {
       SavedLink(
         id: newLocalId(),
         text: value,
-        dateMs: DateTime.now().millisecondsSinceEpoch,
+        dateMs: _nextDateMs(),
       ),
     );
     if (_entries.length > maxEntries) {
@@ -118,7 +128,7 @@ class SavedLinkStore extends ChangeNotifier {
         SavedLink(
           id: newLocalId(),
           text: value,
-          dateMs: DateTime.now().millisecondsSinceEpoch,
+          dateMs: _nextDateMs(),
         ),
       );
       added++;
@@ -164,6 +174,45 @@ class SavedLinkStore extends ChangeNotifier {
     if (_entries.length > maxEntries) {
       _entries = _entries.sublist(0, maxEntries);
     }
+    notifyListeners();
+    await _persist();
+  }
+
+  /// Moves one link [delta] positions in the saved order (newest first).
+  /// Out-of-range moves are clamped to a no-op at the ends.
+  ///
+  /// The list order is the persisted order, but [load] re-sorts by date,
+  /// so each step swaps the two links' dates as well: date order and
+  /// list order then stay identical and a manual reorder survives a
+  /// restart instead of being sorted away.
+  Future<void> move(String id, int delta) async {
+    var current = _entries.indexWhere((link) => link.id == id);
+    if (current < 0 || delta == 0) return;
+    final step = delta.sign;
+    var remaining = delta.abs();
+    var changed = false;
+    while (remaining > 0) {
+      final target = current + step;
+      if (target < 0 || target >= _entries.length) break;
+      final a = _entries[current];
+      final b = _entries[target];
+      _entries[current] = SavedLink(
+        id: b.id,
+        text: b.text,
+        dateMs: a.dateMs,
+        tag: b.tag,
+      );
+      _entries[target] = SavedLink(
+        id: a.id,
+        text: a.text,
+        dateMs: b.dateMs,
+        tag: a.tag,
+      );
+      current = target;
+      remaining--;
+      changed = true;
+    }
+    if (!changed) return;
     notifyListeners();
     await _persist();
   }

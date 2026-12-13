@@ -196,12 +196,12 @@
 | **Tampilan grid** | Toggle daftar/grid tab Selesai, diingat antar peluncuran |
 | **Ekstra Wawasan** | Heatmap aktivitas 30 hari, streak unduhan, gauge penyimpanan, dan pemeriksaan file hilang |
 | **Hapus otomatis file lama** | Opsional menghapus file dan baris lewat 30, 90, atau 365 hari (default mati) |
-| **Cadangan otomatis** | Opsional menyimpan backup JSON lengkap ke folder unduhanmu sekali seminggu |
+| **Cadangan otomatis** | Opsional menyimpan backup JSON lengkap ke folder unduhanmu sekali seminggu |\n| **Situs teratas** | Wawasan menampilkan situs unduhan terbanyakmu beserta jumlah dan ukurannya |\n| **Ekspor pengaturan saja** | Salin atau bagikan hanya pengaturanmu sebagai JSON portabel, tanpa riwayat atau tautan |\n| **Urutkan tautan tersimpan** | Pindahkan tautan tersimpan ke atas atau bawah; urutan bertahan setelah aplikasi ditutup |
 | **Urungkan penghapusan** | Menghapus baris riwayat, tautan tersimpan, atau preset menawarkan Urungkan selama beberapa detik |
 | **Tinjau izin** | Lihat status izin notifikasi dan penyimpanan serta buka pengaturan sistem dari aplikasi |
 | **Deep link dan open-with** | Tautan yang dibuka dengan Talos masuk ke kolom ambil, termasuk tautan `talos://download?url=...`; Talos muncul di pemilih open-with tanpa menggantikan browser bawaanmu |
 | **Widget home screen** | Widget antrean menampilkan unduhan yang berjalan, progresnya, dan jumlah antrean; ketuk untuk membuka aplikasi |
-| **Picture-in-picture** | Menekan Home saat video diputar di player bawaan mengecilkan player ke jendela PiP melayang |
+| **Picture-in-picture** | Menekan Home saat video diputar di player bawaan mengecilkan player ke jendela PiP melayang, dan player punya tombol PiP eksplisit di Android |\n| **Ikon themed** | Ikon themed Android 13+ memakai siluet monokrom turunan mark Talos (topeng alpha), diwarnai palet wallpaper kamu |
 
 ---
 
@@ -239,8 +239,8 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.98.0-windows-x64.zip`
-   - Linux: `Talos-v0.98.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.99.0-windows-x64.zip`
+   - Linux: `Talos-v0.99.0-linux-x64.tar.gz`
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]

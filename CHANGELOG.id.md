@@ -5,6 +5,26 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.99.0
+
+Penyempurnaan detail Android dan pustaka: ikon launcher themed, rincian situs teratas, ekspor pengaturan saja, urutan tautan tersimpan yang bertahan setelah restart, dan tombol PiP eksplisit.
+
+### Fitur baru
+
+- **Ikon themed (Android 13+).** Ikon launcher adaptif kini punya lapisan monokrom: siluet putih yang dihasilkan dari kanal alpha mark Talos, sehingga sistem mewarnainya dengan palet wallpaper kamu.
+- **Situs teratas.** Wawasan menampilkan situs unduhan terbanyakmu berdasarkan total ukuran beserta jumlahnya, di samping koleksi dan folder.
+- **Ekspor pengaturan saja.** Pengaturan > Cadangan kini menawarkan ekspor hanya pengaturanmu sebagai JSON portabel (jalur pulihkan sama seperti backup penuh), tanpa riwayat atau tautan.
+- **Urutkan tautan tersimpan.** Tautan tersimpan dapat dipindahkan ke atas atau bawah dari menunya. Perpindahan menukar tanggal bersama posisi dan tautan baru mendapat timestamp yang benar-benar meningkat, jadi urutan kini bertahan setelah aplikasi ditutup alih-alih terurut ulang hilang.
+- **Tombol PiP.** Player mendapat tombol picture-in-picture eksplisit di Android, selain masuk PiP saat Home ditekan.
+
+### Peningkatan
+
+- **198 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.99.0-windows-x64.zip`. Linux: `Talos-v0.99.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.98.0
 
 Lanjutan penyempurnaan: pencarian bagian Pengaturan, kartu tugas dapat diketuk dengan dialog detail, tautan argumen peluncuran desktop, dan centang kecepatan.

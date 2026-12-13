@@ -226,6 +226,10 @@
   "parallelDownloadsHint": "Desktop only. How many downloads may run at once; higher values use more bandwidth. Android always downloads one at a time.",
   "seeAll": "See all",
   "searchSettings": "Search settings sections",
+  "topSites": "Top sites",
+  "exportSettingsOnly": "Export settings only",
+  "exportSettingsOnlyHint": "Copy or share just your settings as JSON, without history or links.",
+  "enterPip": "Picture in picture",
   "cleanTempDone": "Removed {count} temporary file(s)",
   "@cleanTempDone": {
     "placeholders": {

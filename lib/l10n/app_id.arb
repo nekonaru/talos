@@ -232,6 +232,10 @@
   "parallelDownloadsHint": "Khusus desktop. Berapa unduhan boleh berjalan bersamaan; nilai lebih tinggi memakai bandwidth lebih besar. Android selalu satu per satu.",
   "seeAll": "Lihat semua",
   "searchSettings": "Cari bagian pengaturan",
+  "topSites": "Situs teratas",
+  "exportSettingsOnly": "Ekspor pengaturan saja",
+  "exportSettingsOnlyHint": "Salin atau bagikan hanya pengaturanmu sebagai JSON, tanpa riwayat atau tautan.",
+  "enterPip": "Picture in picture",
   "cleanTempDone": "Menghapus {count} file sementara",
   "@cleanTempDone": {
     "placeholders": {
