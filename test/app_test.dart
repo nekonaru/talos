@@ -34,6 +34,7 @@ import 'package:talos/core/resume_store.dart';
 import 'package:talos/core/saved_link_store.dart';
 import 'package:talos/core/design_tokens.dart';
 import 'package:talos/core/settings_store.dart';
+import 'package:talos/core/single_instance.dart';
 import 'package:talos/core/theme.dart';
 import 'package:talos/screens/shell.dart' show TalosShell;
 import 'package:talos/widgets/section_label.dart';
@@ -1174,6 +1175,75 @@ void main() {
     expect(volumeForVerticalDrag(0.5, -500), 1.0);
     expect(volumeForVerticalDrag(0.5, 500), 0.0);
     expect(volumeForVerticalDrag(0.8, 0), closeTo(0.8, 0.001));
+  });
+
+  test('forward message round trips only with the right token', () {
+    final encoded = encodeForwardMessage('secret', 'https://example.com/x');
+    expect(encoded.endsWith('\n'), isTrue);
+    expect(decodeForwardMessage(encoded, 'secret'), 'https://example.com/x');
+    expect(decodeForwardMessage(encoded, 'wrong'), isNull);
+    expect(decodeForwardMessage('not json', 'secret'), isNull);
+    expect(
+      decodeForwardMessage('{"token":"secret","link":"  "}', 'secret'),
+      isNull,
+    );
+    expect(decodeForwardMessage('{"token":"secret"}', 'secret'), isNull);
+    expect(decodeForwardMessage('[]', 'secret'), isNull);
+  });
+
+  test('endpoint file parse rejects nonsense', () {
+    expect(
+      SingleInstanceEndpoint.tryParse('{"port": 1234, "token": "abc"}')?.port,
+      1234,
+    );
+    expect(SingleInstanceEndpoint.tryParse('garbage'), isNull);
+    expect(
+      SingleInstanceEndpoint.tryParse('{"port": 0, "token": "a"}'),
+      isNull,
+    );
+    expect(
+      SingleInstanceEndpoint.tryParse('{"port": 99999, "token": "a"}'),
+      isNull,
+    );
+    expect(SingleInstanceEndpoint.tryParse('{"port": 12}'), isNull);
+    expect(
+      SingleInstanceEndpoint.tryParse('{"port": 12, "token": ""}'),
+      isNull,
+    );
+  });
+
+  test('single instance forwards a link over a real socket', () async {
+    final primary = await TalosSingleInstance.tryBecomePrimary();
+    expect(primary, isNotNull);
+    String? received;
+    final done = Completer<void>();
+    primary!.onLink = (link) {
+      received = link;
+      if (!done.isCompleted) done.complete();
+    };
+    try {
+      final endpoint = await TalosSingleInstance.readEndpoint();
+      expect(endpoint, isNotNull);
+      expect(
+        await TalosSingleInstance.forwardLink(
+          endpoint!,
+          'https://example.com/warm',
+        ),
+        isTrue,
+      );
+      await done.future.timeout(const Duration(seconds: 5));
+      expect(received, 'https://example.com/warm');
+      // A wrong token must be ignored by the primary.
+      received = null;
+      await TalosSingleInstance.forwardLink(
+        SingleInstanceEndpoint(port: endpoint.port, token: 'forged'),
+        'https://example.com/evil',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(received, isNull);
+    } finally {
+      await primary.close();
+    }
   });
 
   test('media bridge is a no-op without a platform channel', () async {

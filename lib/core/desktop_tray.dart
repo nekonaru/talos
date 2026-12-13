@@ -156,6 +156,11 @@ class TalosDesktopTray with TrayListener, WindowListener {
     } catch (_) {}
   }
 
+  /// Brings the main window forward (tray click, and warm-start deep
+  /// links). Safe to call when the tray is disabled: showing an already
+  /// visible window is a no-op in practice.
+  Future<void> showWindow() => _showWindow();
+
   Future<void> _toggleQueue() async {
     final manager = _manager;
     if (manager == null) return;

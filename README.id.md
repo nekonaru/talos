@@ -138,7 +138,7 @@
 | **Deteksi FFmpeg** | Otomatis menemukan FFmpeg di PATH, atau atur path kustom |
 | **Update otomatis** | Cek dan perbarui yt-dlp terkelola dari Pengaturan |
 | **Minimalkan ke tray (opt-in)** | Tutup jendela ke ikon tray alih-alih keluar; menu tray membuka aplikasi, menjeda atau melanjutkan antrean, dan benar-benar keluar. Default mati |
-| **Drag and drop** | Jatuhkan file teks berisi tautan (atau tautan) ke jendela untuk mengantrekan URL-nya |
+| **Drag and drop** | Jatuhkan file teks berisi tautan (atau tautan) ke jendela untuk mengantrekan URL-nya |\n| **Tautan warm-start** | Meluncurkan Talos lagi dengan tautan saat aplikasi sudah berjalan meneruskan tautan ke jendela yang berjalan dan memfokuskannya, alih-alih membuka jendela kedua |
 | **Entri desktop Linux** | `packaging/talos.desktop` disertakan di repo untuk instalasi manual dari tarball |
 
 ### Tampilan dan Bahasa
@@ -239,8 +239,8 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.102.0-windows-x64.zip`
-   - Linux: `Talos-v0.102.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.103.0-windows-x64.zip`
+   - Linux: `Talos-v0.103.0-linux-x64.tar.gz`
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]

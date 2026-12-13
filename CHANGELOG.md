@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.103.0
+
+Warm-start deep links on desktop: launching Talos again with a link forwards it to the running window instead of opening a second one.
+
+### New features
+
+- **Single-instance link forwarding.** The first desktop launch binds a loopback-only server with a random token published to a small endpoint file. A second launch with a link argument forwards the link to the running instance (token-checked, malformed or foreign messages ignored), focuses its window, and exits. Stale endpoint files and dead endpoints degrade safely to a fresh primary instance.
+- **Warm links reach Home.** Forwarded links arrive through the same validated path as Android intents and cold-start arguments, filling the Home field for the user to fetch explicitly. Nothing auto-downloads.
+
+### Improvements
+
+- **208 tests passing**, analyzer clean and zero em/en dashes, including a real-socket forwarding test with a forged-token rejection check.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.103.0-windows-x64.zip`. Linux: `Talos-v0.103.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.102.0
 
 File picking, subtitle language choices, and per-type default folders.
