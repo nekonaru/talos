@@ -1466,6 +1466,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                               unawaited(editLink());
                                             case 'open':
                                               openLink();
+                                            case 'up':
+                                              unawaited(
+                                                manager.savedLinks.move(
+                                                  link.id,
+                                                  -1,
+                                                ),
+                                              );
+                                            case 'down':
+                                              unawaited(
+                                                manager.savedLinks.move(
+                                                  link.id,
+                                                  1,
+                                                ),
+                                              );
                                             case 'remove':
                                               unawaited(removeLink());
                                           }
@@ -1500,6 +1514,28 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 const Icon(Icons.open_in_new),
                                                 const SizedBox(width: 12),
                                                 Text(l.openSaved),
+                                              ],
+                                            ),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'up',
+                                            child: Row(
+                                              children: [
+                                                const Icon(Icons.arrow_upward),
+                                                const SizedBox(width: 12),
+                                                Text(l.moveUp),
+                                              ],
+                                            ),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'down',
+                                            child: Row(
+                                              children: [
+                                                const Icon(
+                                                  Icons.arrow_downward,
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Text(l.moveDown),
                                               ],
                                             ),
                                           ),

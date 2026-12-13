@@ -967,6 +967,62 @@ void main() {
     expect(stats.last30Days.fold<int>(0, (a, b) => a + b), 3);
   });
 
+  test('site breakdown groups by host largest first', () {
+    HistoryEntry at(String id, String url, int size) => HistoryEntry(
+      id: id,
+      title: id,
+      url: url,
+      filePath: '/tmp/$id.mp4',
+      kind: HistoryKind.video,
+      dateMs: 100,
+      sizeBytes: size,
+    );
+    final rows = siteBreakdown([
+      at('a', 'https://www.youtube.com/watch?v=1', 300),
+      at('b', 'https://www.youtube.com/watch?v=2', 200),
+      at('c', 'https://vimeo.com/123', 900),
+      at('d', 'not a url', 5000),
+    ]);
+    expect(rows.map((r) => r.host).toList(), ['vimeo.com', 'www.youtube.com']);
+    expect(rows.last.count, 2);
+    expect(rows.last.bytes, 500);
+  });
+
+  test('saved link move swaps order and persists', () async {
+    final store = await SavedLinkStore.load();
+    await store.add('https://example.com/first');
+    await store.add('https://example.com/second');
+    await store.add('https://example.com/third');
+    // Newest first: third, second, first.
+    final third = store.entries.firstWhere((l) => l.text.endsWith('third'));
+    await store.move(third.id, 1);
+    expect(store.entries.map((l) => l.text).toList(), [
+      'https://example.com/second',
+      'https://example.com/third',
+      'https://example.com/first',
+    ]);
+    final reloaded = await SavedLinkStore.load();
+    expect(reloaded.entries.map((l) => l.text).toList(), [
+      'https://example.com/second',
+      'https://example.com/third',
+      'https://example.com/first',
+    ]);
+    // Moving past either end is a no-op.
+    await store.move(reloaded.entries.first.id, -1);
+    expect(store.entries.first.text, 'https://example.com/second');
+  });
+
+  test('settings only export carries settings without history', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    await manager.settings.mutate(
+      (s) => s.copyWith(proxy: 'http://127.0.0.1:9000'),
+    );
+    final json = TalosBackup.exportSettingsOnlyJson(manager);
+    expect(json, contains('"format": "talos-backup"'));
+    expect(json, contains('http://127.0.0.1:9000'));
+    expect(json, isNot(contains('"history"')));
+  });
+
   test('collection breakdown counts bytes and skips uncollected', () {
     final entries = [
       entry('a', dateMs: 1, sizeBytes: 100)..collection = 'Music',

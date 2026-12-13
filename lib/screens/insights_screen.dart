@@ -289,6 +289,46 @@ class _InsightsScreenState extends State<InsightsScreen> {
                     ),
                   ),
                 ],
+                if (siteBreakdown(entries).isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  SectionLabel(l.topSites),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                      child: Column(
+                        children: [
+                          for (final site in siteBreakdown(
+                            entries,
+                          ).take(6)) ...[
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.language,
+                                  size: 18,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    site.host,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
+                                Text(
+                                  '${site.count} · ${formatBytes(site.bytes)}',
+                                  style: theme.textTheme.labelSmall,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 SectionLabel(l.storageFolders),
                 Card(

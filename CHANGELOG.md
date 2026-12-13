@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.99.0
+
+Perfection pass for Android and library details: themed launcher icons, a top-sites breakdown, settings-only export, saved-link reordering that survives restarts, and an explicit PiP button.
+
+### New features
+
+- **Themed icons (Android 13+).** The adaptive launcher icon now has a monochrome layer: a white silhouette generated from the Talos mark alpha channel, so the system tints it with your wallpaper palette.
+- **Top sites.** Insights lists your most-downloaded sites by total size with counts, next to collections and folders.
+- **Settings-only export.** Settings > Backup now offers exporting just your settings as portable JSON (same restore path as a full backup), without history or links.
+- **Saved link reorder.** Saved links can be moved up or down from their menu. The move swaps dates along with positions and new links get strictly increasing timestamps, so the order now survives app restarts instead of being re-sorted away.
+- **PiP button.** The player gains an explicit picture-in-picture button on Android, in addition to entering PiP when Home is pressed.
+
+### Improvements
+
+- **198 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.99.0-windows-x64.zip`. Linux: `Talos-v0.99.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.98.0
 
 Perfection pass continued: Settings section search, tappable task cards with a detail dialog, desktop launch-argument links, and speed checkmarks.

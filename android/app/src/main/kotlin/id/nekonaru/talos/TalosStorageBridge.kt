@@ -229,6 +229,26 @@ class TalosStorageBridge(private val context: Context) {
                     }
                     result.success(true)
                 }
+                "enterPlayerPip" -> {
+                    var entered = false
+                    val act = hostActivity
+                    if (act != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        try {
+                            val aspect = TalosPipState.aspectRatio.coerceIn(0.42, 2.39)
+                            val params = android.app.PictureInPictureParams.Builder()
+                                .setAspectRatio(
+                                    android.util.Rational(
+                                        (aspect * 100).toInt().coerceAtLeast(1), 100,
+                                    ),
+                                )
+                                .build()
+                            entered = act.enterPictureInPictureMode(params)
+                        } catch (_: Exception) {
+                            entered = false
+                        }
+                    }
+                    result.success(entered)
+                }
                 else -> result.notImplemented()
             }
         }
