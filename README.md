@@ -88,7 +88,7 @@
 | ------------------- | ------------------- |
 | **Built-in player** | Plays finished video and audio in-app and resumes where you stopped |
 | **Playback queue** | Next and previous transport (plus N and P keys on desktop), auto-advance with an up-next countdown card, and a play-queue sheet to jump to any item |
-| **Gestures** | Double-tap the sides to seek 10 seconds, the center to play or pause; vertical drag on the right half changes volume with an on-screen label |
+| **Gestures** | Double-tap the sides to seek 10 seconds, the center to play or pause; vertical drag on the right half changes volume with an on-screen label; horizontal drag scrubs with a time preview |\n| **Closed captions** | A same-stem .srt or .vtt sidecar next to the media file loads as the caption track, toggled from the CC button and shown as an overlay |
 | **Auto-hide controls** | Controls fade after 3 seconds while playing and the system bars hide (immersive); tap to bring them back |
 | **Sleep timer and A-B repeat** | Pause after 5 to 60 minutes, or loop a marked section until you clear it |
 | **Fullscreen** | Fullscreen button locks landscape with immersive bars on mobile and restores everything on exit |
@@ -190,7 +190,7 @@
 | **Saved link tags** | Add a tag to a saved link and filter the list by tag |
 | **Scheduled start** | Set a date and time for one download to begin |
 | **Queue import/export** | Copy or restore the pending queue as standalone JSON |
-| **Save all links** | Add every URL detected in pasted text to the saved list in one action |
+| **Save all links** | Add every URL detected in pasted text to the saved list in one action |\n| **Preset auto-apply** | A preset saved with a site pattern (for example youtube.com) applies itself when you configure a link from that site, subdomains included |
 | **Private mode** | Optionally skip history entirely |
 | **Link stack** | Stack links one by one as numbered chips on Home, then download them all through the queue |
 | **Batch progress sheet** | Fetch All shows a live per-link status sheet (waiting, probing, queued, failed) |
@@ -239,8 +239,8 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.99.0-windows-x64.zip`
-   - Linux: `Talos-v0.99.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.100.0-windows-x64.zip`
+   - Linux: `Talos-v0.100.0-linux-x64.tar.gz`
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

@@ -20,11 +20,14 @@ class DownloadPreset {
     required this.embedSubtitles,
     required this.embedMetadata,
     this.formatSelector,
+    this.sitePattern = '',
   });
 
   factory DownloadPreset.fromJson(Map<String, dynamic> json) {
     final name = json['name'] as String?;
-    if (name == null || name.trim().isEmpty) throw const FormatException('preset name');
+    if (name == null || name.trim().isEmpty) {
+      throw const FormatException('preset name');
+    }
     // A restored or hand-edited preset may hold values the dropdowns do not
     // offer, which would trip their assert. Coerce to the known choices.
     const heights = [0, 2160, 1440, 1080, 720, 480, 360];
@@ -43,6 +46,9 @@ class DownloadPreset {
       embedSubtitles: (json['embedSubtitles'] as bool?) ?? true,
       embedMetadata: (json['embedMetadata'] as bool?) ?? true,
       formatSelector: json['formatSelector'] as String?,
+      sitePattern: json['sitePattern'] is String
+          ? (json['sitePattern'] as String).trim()
+          : '',
     );
   }
 
@@ -56,17 +62,38 @@ class DownloadPreset {
   final bool embedMetadata;
   final String? formatSelector;
 
+  /// Optional host pattern (for example "youtube.com"). When set and the
+  /// probe URL matches, Configure applies this preset automatically.
+  final String sitePattern;
+
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'videoMode': videoMode,
-        'maxHeight': maxHeight,
-        'audioFormat': audioFormat,
-        'audioBitrate': audioBitrate,
-        'embedSubtitles': embedSubtitles,
-        'embedMetadata': embedMetadata,
-        'formatSelector': formatSelector,
-      };
+    'id': id,
+    'name': name,
+    'videoMode': videoMode,
+    'maxHeight': maxHeight,
+    'audioFormat': audioFormat,
+    'audioBitrate': audioBitrate,
+    'embedSubtitles': embedSubtitles,
+    'embedMetadata': embedMetadata,
+    'formatSelector': formatSelector,
+    'sitePattern': sitePattern,
+  };
+}
+
+/// First preset whose [DownloadPreset.sitePattern] matches the host of
+/// [url], or null. A pattern matches the host exactly or as a parent
+/// domain (suffix after a dot), so "youtube.com" also covers
+/// "music.youtube.com" but never "notyoutube.com". Presets without a
+/// pattern never match.
+DownloadPreset? presetForUrl(List<DownloadPreset> presets, String url) {
+  final host = (Uri.tryParse(url)?.host ?? '').toLowerCase();
+  if (host.isEmpty) return null;
+  for (final preset in presets) {
+    final pattern = preset.sitePattern.trim().toLowerCase();
+    if (pattern.isEmpty) continue;
+    if (host == pattern || host.endsWith('.$pattern')) return preset;
+  }
+  return null;
 }
 
 /// Persisted list of named Configure presets.
@@ -100,7 +127,9 @@ class PresetStore extends ChangeNotifier {
               .whereType<DownloadPreset>()
               .where((preset) => preset.id.isNotEmpty)
               .toList();
-          entries.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          entries.sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+          );
         }
       }
     } catch (_) {
@@ -113,12 +142,18 @@ class PresetStore extends ChangeNotifier {
     // An empty id would be filtered out on the next load.
     if (preset.id.isEmpty) return;
     _entries
-      ..removeWhere((item) => item.name.toLowerCase() == preset.name.toLowerCase())
+      ..removeWhere(
+        (item) => item.name.toLowerCase() == preset.name.toLowerCase(),
+      )
       ..add(preset);
-    _entries.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    _entries.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
     if (_entries.length > maxEntries) {
       // Never drop the preset that was just added, even if it sorts last.
-      final others = _entries.where((item) => !identical(item, preset)).toList();
+      final others = _entries
+          .where((item) => !identical(item, preset))
+          .toList();
       _entries = [...others.take(maxEntries - 1), preset]
         ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     }
@@ -140,7 +175,9 @@ class PresetStore extends ChangeNotifier {
 
   Future<void> replaceAll(Iterable<DownloadPreset> entries) async {
     _entries = entries.where((preset) => preset.id.isNotEmpty).toList();
-    _entries.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    _entries.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
     if (_entries.length > maxEntries) {
       _entries = _entries.sublist(0, maxEntries);
     }
@@ -151,7 +188,10 @@ class PresetStore extends ChangeNotifier {
   Future<void> _persist() async {
     try {
       await _file.parent.create(recursive: true);
-      await writeFileAtomic(_file, jsonEncode([for (final preset in _entries) preset.toJson()]));
+      await writeFileAtomic(
+        _file,
+        jsonEncode([for (final preset in _entries) preset.toJson()]),
+      );
     } catch (_) {
       // Non-fatal: presets just will not survive a restart.
     }

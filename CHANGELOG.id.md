@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.100.0
+
+Penyempurnaan player dan Configure: overlay caption tertutup dari sidecar subtitle, gesture scrub horizontal, dan penerapan otomatis preset per situs. Plus test quiet hours yang dikeraskan timing-nya karena flake di bawah beban suite penuh.
+
+### Fitur baru
+
+- **Caption tertutup.** Sidecar .srt atau .vtt sebatang nama di samping file media kini dimuat sebagai track caption. Tombol CC hanya muncul saat caption benar-benar diputar, dan baris berjalan tampil sebagai overlay. (video_player hanya mendekode caption dari file caption eksplisit, tidak pernah dari stream media itu sendiri, jadi sidecar adalah sumbernya.)
+- **Scrub horizontal.** Menyeret horizontal di video menggeser dengan pratinjau waktu langsung dan seek saat dilepas; membatalkan seretan tidak mengubah posisi.
+- **Preset otomatis per situs.** Preset dapat membawa pola situs opsional (misalnya youtube.com, termasuk subdomain). Mengonfigurasi tautan dari situs yang cocok menerapkan preset itu otomatis dan memilihnya di dropdown preset.
+
+### Peningkatan
+
+- **202 test lulus**, analyzer bersih, dan nol em/en dash. Test gerbang quiet hours kini polling mengikuti stage-nya alih-alih satu delay tetap.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.100.0-windows-x64.zip`. Linux: `Talos-v0.100.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.99.0
 
 Penyempurnaan detail Android dan pustaka: ikon launcher themed, rincian situs teratas, ekspor pengaturan saja, urutan tautan tersimpan yang bertahan setelah restart, dan tombol PiP eksplisit.

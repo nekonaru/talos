@@ -1176,6 +1176,70 @@ void main() {
     expect(volumeForVerticalDrag(0.8, 0), closeTo(0.8, 0.001));
   });
 
+  test('presetForUrl matches exact and parent hosts only', () {
+    DownloadPreset preset(String id, String pattern) => DownloadPreset(
+      id: id,
+      name: id,
+      videoMode: true,
+      maxHeight: 720,
+      audioFormat: 'mp3',
+      audioBitrate: '192',
+      embedSubtitles: true,
+      embedMetadata: true,
+      sitePattern: pattern,
+    );
+    final presets = [
+      preset('plain', ''),
+      preset('yt', 'youtube.com'),
+      preset('vm', 'vimeo.com'),
+    ];
+    expect(presetForUrl(presets, 'https://youtube.com/watch?v=1')?.id, 'yt');
+    expect(presetForUrl(presets, 'https://music.youtube.com/x')?.id, 'yt');
+    expect(presetForUrl(presets, 'https://notyoutube.com/x'), isNull);
+    expect(presetForUrl(presets, 'https://example.com/x'), isNull);
+    expect(presetForUrl(presets, 'not a url'), isNull);
+    // Round trip keeps the pattern.
+    final restored = DownloadPreset.fromJson(presets[1].toJson());
+    expect(restored.sitePattern, 'youtube.com');
+  });
+
+  test('subtitle sidecar matching is same stem srt or vtt', () {
+    expect(isSubtitleSidecarFor('Movie.srt', 'Movie.mp4'), isTrue);
+    expect(isSubtitleSidecarFor('movie.VTT', 'Movie.MP4'), isTrue);
+    expect(isSubtitleSidecarFor('Movie.en.srt', 'Movie.mp4'), isFalse);
+    expect(isSubtitleSidecarFor('Other.srt', 'Movie.mp4'), isFalse);
+    expect(isSubtitleSidecarFor('Movie.mp4', 'Movie.mp4'), isFalse);
+    expect(isSubtitleSidecarFor('Movie.srt', 'Movie'), isFalse);
+  });
+
+  test('scrub target maps drag linearly and clamps to bounds', () {
+    const start = Duration(seconds: 30);
+    const duration = Duration(seconds: 120);
+    // Half the width to the right = half the duration forward, clamped
+    // at the end; dragging back past zero clamps at the start.
+    expect(scrubTarget(start, 200, 400, duration), const Duration(seconds: 90));
+    expect(scrubTarget(start, -400, 400, duration), Duration.zero);
+    expect(scrubTarget(start, 4000, 400, duration), duration);
+    expect(scrubTarget(start, 100, 0, duration), start);
+    expect(scrubTarget(start, 100, 400, Duration.zero), start);
+  });
+
+  test('caption overlay needs enable, track, and text', () {
+    expect(
+      captionVisible(enabled: true, available: true, text: 'Hello'),
+      isTrue,
+    );
+    expect(
+      captionVisible(enabled: false, available: true, text: 'Hello'),
+      isFalse,
+    );
+    expect(
+      captionVisible(enabled: true, available: false, text: 'Hello'),
+      isFalse,
+    );
+    expect(captionVisible(enabled: true, available: true, text: ''), isFalse);
+  });
+
   test('up next offers only once per completion', () {
     expect(
       shouldOfferUpNext(
@@ -2867,7 +2931,15 @@ not-a-url
         title: 'Quiet item',
         kind: HistoryKind.video,
       );
-      await Future.delayed(const Duration(milliseconds: 50));
+      // Poll instead of one fixed delay: under full-suite load the pump
+      // may need longer than 50ms to reach the gate and stamp the stage.
+      for (
+        var i = 0;
+        i < 200 && manager.tasks.single.stage != 'quietHours';
+        i++
+      ) {
+        await Future.delayed(const Duration(milliseconds: 10));
+      }
       expect(engine.lastSession, isNull);
       expect(manager.tasks.single.stage, 'quietHours');
 
