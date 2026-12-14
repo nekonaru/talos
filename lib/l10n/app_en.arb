@@ -231,6 +231,7 @@
   "exportSettingsOnlyHint": "Copy or share just your settings as JSON, without history or links.",
   "enterPip": "Picture in picture",
   "ccToggle": "Closed captions",
+  "ccTrack": "Caption track",
   "pickFile": "Pick a file",
   "presetSitePattern": "Site pattern (optional)",
   "cleanTempDone": "Removed {count} temporary file(s)",

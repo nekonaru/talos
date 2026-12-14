@@ -5,6 +5,25 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.104.0
+
+Pemilih track caption: banyak sidecar subtitle per file, diingat per entri, bawaan dari bahasa subtitle globalmu.
+
+### Fitur baru
+
+- **Penemuan track.** Sidecar di samping file media kini dikumpulkan (stem polos plus varian stem.lang untuk .srt dan .vtt), diurutkan dengan track tanpa label lebih dulu.
+- **Menu track.** Dengan lebih dari satu track, tombol CC menjadi menu berisi tiap track berdasarkan bahasa (atau nama file), dengan centang pada yang aktif. Satu track tetap toggle sederhana.
+- **Pilihan diingat.** Track yang kamu pilih diingat untuk file selesai itu selama sesi. File baru memakai bahasa subtitle globalmu bila track yang cocok ada, jika tidak track polos.
+- **Batasan jujur.** Path lokal saja (content URI tidak punya direktori sibling yang dapat dibaca), dan stream subtitle tertanam tetap tidak bisa dipilih karena API platform tidak menyediakan pemilih track.
+
+### Peningkatan
+
+- **210 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.104.0-windows-x64.zip`. Linux: `Talos-v0.104.0-linux-x64.tar.gz`. Build macOS belum diterbitkan; build dari source. Membutuhkan Android 7.0 (API 24), Windows 10, atau Linux dengan GTK3 terbaru.
+
 ## v0.103.0
 
 Deep link warm-start di desktop: meluncurkan Talos lagi dengan tautan meneruskannya ke jendela yang berjalan alih-alih membuka jendela kedua.

@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.104.0
+
+Caption track picker: multiple subtitle sidecars per file, remembered per entry, defaulting to your global subtitle language.
+
+### New features
+
+- **Track discovery.** Sidecars next to the media file are now collected (plain stem plus stem.lang variants for .srt and .vtt), sorted with the unlabeled track first.
+- **Track menu.** With more than one track, the CC button becomes a menu listing each track by language (or file name), with a check on the active one. One track keeps the simple toggle.
+- **Remembered choice.** The track you pick is remembered for that finished file during the session. A new file defaults to your global subtitle language when a matching track exists, otherwise to the plain track.
+- **Honest limits.** Local paths only (content URIs have no readable sibling directory), and embedded subtitle streams still cannot be selected because the platform player exposes no track API.
+
+### Improvements
+
+- **210 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.104.0-windows-x64.zip`. Linux: `Talos-v0.104.0-linux-x64.tar.gz`. A macOS build is not published yet; build from source instead. Requires Android 7.0 (API 24), Windows 10, or a recent GTK3 Linux build.
+
 ## v0.103.0
 
 Warm-start deep links on desktop: launching Talos again with a link forwards it to the running window instead of opening a second one.

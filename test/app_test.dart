@@ -1339,6 +1339,37 @@ void main() {
     expect(scrubTarget(start, 100, 400, Duration.zero), start);
   });
 
+  test('caption tracks parse stem and stem.lang, sorted plain first', () {
+    final tracks = captionTracksFor('Movie.mp4', [
+      'Movie.en.srt',
+      'Movie.id.vtt',
+      'Movie.srt',
+      'Other.en.srt',
+      'Movie.en.extra.srt',
+      'Movie.txt',
+      '/some/dir/Movie.de.srt',
+    ]);
+    expect(tracks.map((t) => t.language).toList(), ['', 'de', 'en', 'id']);
+    expect(tracks.first.fileName, 'Movie.srt');
+    expect(tracks[1].path, '/some/dir/Movie.de.srt');
+    expect(tracks[2].isVtt, isFalse);
+    expect(tracks[3].isVtt, isTrue);
+    // The old single-track matcher still agrees on the plain name.
+    expect(isSubtitleSidecarFor('Movie.srt', 'Movie.mp4'), isTrue);
+  });
+
+  test('pickCaptionTrack prefers the global subtitle language', () {
+    final tracks = captionTracksFor('Movie.mp4', [
+      'Movie.srt',
+      'Movie.en.srt',
+      'Movie.id.srt',
+    ]);
+    expect(pickCaptionTrack(tracks, preferredLanguage: 'id')?.language, 'id');
+    expect(pickCaptionTrack(tracks, preferredLanguage: 'EN')?.language, 'en');
+    expect(pickCaptionTrack(tracks, preferredLanguage: 'fr')?.language, '');
+    expect(pickCaptionTrack(const [], preferredLanguage: 'en'), isNull);
+  });
+
   test('caption overlay needs enable, track, and text', () {
     expect(
       captionVisible(enabled: true, available: true, text: 'Hello'),

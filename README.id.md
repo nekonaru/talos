@@ -88,7 +88,7 @@
 | ------------------- | ------------------- |
 | **Player bawaan** | Memutar video dan audio selesai di dalam aplikasi dan melanjutkan dari posisi terakhir |
 | **Antrean putar** | Transport berikutnya dan sebelumnya (plus tombol N dan P di desktop), maju otomatis dengan kartu hitung mundur up-next, dan sheet antrean putar untuk melompat ke item mana pun |
-| **Gesture** | Ketuk dua kali sisi untuk seek 10 detik, tengah untuk putar atau jeda; seret vertikal di paruh kanan mengubah volume dengan label di layar; seret horizontal menggeser dengan pratinjau waktu |\n| **Caption tertutup** | Sidecar .srt atau .vtt sebatang nama di samping file media dimuat sebagai track caption, dihidupkan dari tombol CC dan ditampilkan sebagai overlay |
+| **Gesture** | Ketuk dua kali sisi untuk seek 10 detik, tengah untuk putar atau jeda; seret vertikal di paruh kanan mengubah volume dengan label di layar; seret horizontal menggeser dengan pratinjau waktu |\n| **Caption tertutup** | Sidecar .srt/.vtt sebatang nama (termasuk varian stem.lang) di samping file media ditemukan sebagai track caption; pilih dari menu CC, atau tetap toggle tunggal untuk satu track. Pilihan diingat per file. Path lokal saja |
 | **Kontrol auto-hide** | Kontrol memudar setelah 3 detik saat memutar dan bar sistem tersembunyi (immersive); ketuk untuk memunculkannya lagi |
 | **Timer tidur dan ulangi A-B** | Jeda setelah 5 sampai 60 menit, atau ulangi bagian yang ditandai sampai dihapus |
 | **Fullscreen** | Tombol fullscreen mengunci landscape dengan bar immersive di mobile dan memulihkan semuanya saat keluar |
@@ -239,8 +239,8 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.103.0-windows-x64.zip`
-   - Linux: `Talos-v0.103.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.104.0-windows-x64.zip`
+   - Linux: `Talos-v0.104.0-linux-x64.tar.gz`
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]

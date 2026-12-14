@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:open_file/open_file.dart';
 import 'package:video_player/video_player.dart';
 
+import '../app_scope.dart';
 import '../core/history_store.dart';
 import '../core/resume_store.dart';
 import '../core/storage_bridge.dart';
@@ -100,6 +101,95 @@ bool isSubtitleSidecarFor(String fileName, String mediaFileName) {
   return lower == '$stem.srt' || lower == '$stem.vtt';
 }
 
+/// One subtitle sidecar found next to a media file.
+class CaptionTrack {
+  const CaptionTrack({
+    required this.path,
+    required this.fileName,
+    required this.language,
+    required this.isVtt,
+  });
+
+  final String path;
+  final String fileName;
+
+  /// Language code parsed from a `stem.lang.ext` name, or '' when the
+  /// file has no language segment.
+  final String language;
+  final bool isVtt;
+
+  String get label => language.isEmpty ? fileName : language;
+}
+
+/// Parses the sidecars for [mediaFileName] out of a directory listing.
+/// [filePaths] may be full paths or bare names; matching uses the base
+/// name. Accepts `stem.ext` and `stem.lang.ext` for .srt/.vtt,
+/// case-insensitively. Results are sorted with unlabeled tracks first,
+/// then by language, then file name, so the common single-file case
+/// keeps its historical choice.
+List<CaptionTrack> captionTracksFor(
+  String mediaFileName,
+  Iterable<String> filePaths,
+) {
+  final base = mediaFileName.toLowerCase();
+  final dot = base.lastIndexOf('.');
+  if (dot <= 0) return const [];
+  final stem = base.substring(0, dot);
+  final tracks = <CaptionTrack>[];
+  for (final entryPath in filePaths) {
+    final name = entryPath.split(RegExp(r'[/\\]')).last;
+    final lower = name.toLowerCase();
+    final isVtt = lower.endsWith('.vtt');
+    final isSrt = lower.endsWith('.srt');
+    if (!isVtt && !isSrt) continue;
+    final withoutExt = lower.substring(0, lower.length - 4);
+    String? language;
+    if (withoutExt == stem) {
+      language = '';
+    } else if (withoutExt.startsWith('$stem.')) {
+      final rest = withoutExt.substring(stem.length + 1);
+      // One segment only: "Movie.en.srt" qualifies, "Movie.a.b.srt" is
+      // some other file that merely shares a prefix.
+      if (rest.isNotEmpty && !rest.contains('.')) language = rest;
+    }
+    if (language == null) continue;
+    tracks.add(
+      CaptionTrack(
+        path: entryPath,
+        fileName: name,
+        language: language,
+        isVtt: isVtt,
+      ),
+    );
+  }
+  tracks.sort((a, b) {
+    if (a.language.isEmpty != b.language.isEmpty) {
+      return a.language.isEmpty ? -1 : 1;
+    }
+    final byLanguage = a.language.compareTo(b.language);
+    if (byLanguage != 0) return byLanguage;
+    return a.fileName.toLowerCase().compareTo(b.fileName.toLowerCase());
+  });
+  return tracks;
+}
+
+/// Picks the caption track to load: an exact language match with
+/// [preferredLanguage] (case-insensitive) wins, then the first sorted
+/// track. Null when there are no tracks.
+CaptionTrack? pickCaptionTrack(
+  List<CaptionTrack> tracks, {
+  required String preferredLanguage,
+}) {
+  if (tracks.isEmpty) return null;
+  final wanted = preferredLanguage.trim().toLowerCase();
+  if (wanted.isNotEmpty) {
+    for (final track in tracks) {
+      if (track.language.toLowerCase() == wanted) return track;
+    }
+  }
+  return tracks.first;
+}
+
 /// Sleep timer choices in minutes, offered by the player menu.
 const List<int> sleepTimerMinutes = [5, 10, 15, 30, 45, 60];
 
@@ -158,6 +248,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   bool _ccEnabled = false;
   bool _ccAvailable = false;
+  List<CaptionTrack> _ccTracks = const [];
+  CaptionTrack? _ccSelected;
+  final Map<String, String> _ccChoiceByEntry = {};
   DateTime? _lastMediaPush;
   bool? _lastMediaPlaying;
   String _captionText = '';
@@ -207,23 +300,44 @@ class _PlayerScreenState extends State<PlayerScreen> {
       if (path.startsWith('content://')) {
         controller = VideoPlayerController.contentUri(Uri.parse(path));
       } else {
-        // Closed captions come from a same-stem .srt/.vtt sidecar sitting
+        // Closed captions come from same-stem .srt/.vtt sidecars sitting
         // next to the media file (the subtitle sidecars Talos manages).
         // video_player only decodes captions from an explicit caption
-        // file, never from the media stream itself.
+        // file, never from the media stream itself, and that file is
+        // fixed at controller creation, so switching tracks means
+        // recreating the controller (handled in _selectCaptionTrack).
         ClosedCaptionFile? captionFile;
         try {
           final media = File(path);
           final baseName = media.uri.pathSegments.last;
-          for (final entity in media.parent.listSync(followLinks: false)) {
-            if (entity is File &&
-                isSubtitleSidecarFor(entity.uri.pathSegments.last, baseName)) {
-              final content = await entity.readAsString();
-              captionFile = entity.path.toLowerCase().endsWith('.vtt')
-                  ? WebVTTCaptionFile(content)
-                  : SubRipCaptionFile(content);
-              break;
-            }
+          final entities = media.parent.listSync(followLinks: false);
+          final tracks = captionTracksFor(baseName, [
+            for (final entity in entities)
+              if (entity is File) entity.path,
+          ]);
+          final remembered = _ccChoiceByEntry[entry.id];
+          final settings = TalosScope.read(context).settings.value;
+          final chosen = remembered != null
+              ? (tracks.where((t) => t.path == remembered).firstOrNull ??
+                    pickCaptionTrack(
+                      tracks,
+                      preferredLanguage: settings.subtitleLanguage,
+                    ))
+              : pickCaptionTrack(
+                  tracks,
+                  preferredLanguage: settings.subtitleLanguage,
+                );
+          if (mounted) {
+            setState(() {
+              _ccTracks = tracks;
+              _ccSelected = chosen;
+            });
+          }
+          if (chosen != null) {
+            final content = await File(chosen.path).readAsString();
+            captionFile = chosen.isVtt
+                ? WebVTTCaptionFile(content)
+                : SubRipCaptionFile(content);
           }
         } catch (_) {
           captionFile = null;
@@ -374,6 +488,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _repeatEnd = null;
       _captionText = '';
       _ccAvailable = false;
+      _ccTracks = const [];
+      _ccSelected = null;
       _upNext = null;
       _controlsVisible = true;
       _gestureLabel = null;
@@ -740,6 +856,31 @@ class _PlayerScreenState extends State<PlayerScreen> {
     );
   }
 
+  /// Switches the active caption track for this entry. Because the
+  /// caption file is bound at controller creation, the controller is
+  /// disposed and the entry reloaded at the same position.
+  Future<void> _selectCaptionTrack(CaptionTrack track) async {
+    if (identical(_ccSelected, track) || _switching) return;
+    _ccChoiceByEntry[_entry.id] = track.path;
+    setState(() => _ccSelected = track);
+    final controller = _controller;
+    if (controller == null) return;
+    controller.removeListener(_onTick);
+    _persistPosition(_entry, controller);
+    await controller.dispose();
+    if (!mounted) return;
+    setState(() {
+      _controller = null;
+      _ready = false;
+      _error = null;
+      _captionText = '';
+      _ccAvailable = false;
+    });
+    // _load seeds the changed position through the resume store, which
+    // _persistPosition just wrote, so playback continues in place.
+    unawaited(_load(_entry));
+  }
+
   void _setRepeatStart() {
     final controller = _controller;
     if (controller == null) return;
@@ -965,6 +1106,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ccAvailable: _ccAvailable,
                   ccEnabled: _ccEnabled,
                   onToggleCc: () => setState(() => _ccEnabled = !_ccEnabled),
+                  ccTracks: _ccTracks,
+                  ccSelected: _ccSelected,
+                  onSelectCcTrack: (track) =>
+                      unawaited(_selectCaptionTrack(track)),
                 ),
               ),
             ),
@@ -1197,6 +1342,9 @@ class _PlayerControls extends StatefulWidget {
     required this.ccAvailable,
     required this.ccEnabled,
     required this.onToggleCc,
+    required this.ccTracks,
+    required this.ccSelected,
+    required this.onSelectCcTrack,
   });
 
   final VideoPlayerController controller;
@@ -1215,6 +1363,9 @@ class _PlayerControls extends StatefulWidget {
   final bool ccAvailable;
   final bool ccEnabled;
   final VoidCallback onToggleCc;
+  final List<CaptionTrack> ccTracks;
+  final CaptionTrack? ccSelected;
+  final void Function(CaptionTrack track) onSelectCcTrack;
 
   @override
   State<_PlayerControls> createState() => _PlayerControlsState();
@@ -1520,7 +1671,49 @@ class _PlayerControlsState extends State<_PlayerControls> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (widget.ccAvailable)
+                      if (widget.ccTracks.length > 1)
+                        PopupMenuButton<String>(
+                          tooltip: l.ccTrack,
+                          icon: Icon(
+                            widget.ccEnabled
+                                ? Icons.closed_caption
+                                : Icons.closed_caption_outlined,
+                            color: widget.ccEnabled
+                                ? Theme.of(context).colorScheme.primary
+                                : Colors.white,
+                          ),
+                          onSelected: (path) {
+                            final track = widget.ccTracks
+                                .cast<CaptionTrack?>()
+                                .firstWhere(
+                                  (t) => t?.path == path,
+                                  orElse: () => null,
+                                );
+                            if (track != null) widget.onSelectCcTrack(track);
+                          },
+                          itemBuilder: (context) => [
+                            for (final track in widget.ccTracks)
+                              PopupMenuItem(
+                                value: track.path,
+                                child: Row(
+                                  children: [
+                                    if (identical(widget.ccSelected, track))
+                                      const Icon(Icons.check, size: 18)
+                                    else
+                                      const SizedBox(width: 26),
+                                    Expanded(
+                                      child: Text(
+                                        track.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                        )
+                      else if (widget.ccAvailable)
                         IconButton(
                           tooltip: l.ccToggle,
                           icon: Icon(
