@@ -241,25 +241,27 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${GITHUB_REF_NAME#v}"
-          mkdir -p assets
+          # Dedicated folder: the repo root already has an assets/ folder
+          # (fonts and logo), and a glob over it would upload those too.
+          mkdir -p release-assets
 
           # APK comes signed and verified from the android job.
-          cp packaged/talos-release-apk-arm64/build/app/outputs/flutter-apk/app-release.apk assets/app-release.apk
+          cp packaged/talos-release-apk-arm64/build/app/outputs/flutter-apk/app-release.apk release-assets/app-release.apk
 
           # The linux job already ships a tar with modes intact; rewrap it
           # under the same top-level folder name as previous releases.
           mkdir -p stage/talos-linux-x64
           tar -xzf packaged/talos-linux-x64/talos-linux-x64.tar.gz -C stage/talos-linux-x64
-          tar -czf "assets/Talos-v${VERSION}-linux-x64.tar.gz" -C stage talos-linux-x64
+          tar -czf "release-assets/Talos-v${VERSION}-linux-x64.tar.gz" -C stage talos-linux-x64
 
           # Windows bundle is zipped here on Linux so no local packaging
           # step can mangle file modes or line endings.
-          (cd packaged/talos-windows-x64 && zip -qr "$GITHUB_WORKSPACE/assets/Talos-v${VERSION}-windows-x64.zip" .)
+          (cd packaged/talos-windows-x64 && zip -qr "$GITHUB_WORKSPACE/release-assets/Talos-v${VERSION}-windows-x64.zip" .)
 
           # macOS ships unsigned by design; the release notes say so.
-          cp packaged/talos-macos/talos-macos.zip "assets/Talos-v${VERSION}-macos.zip"
+          cp packaged/talos-macos/talos-macos.zip "release-assets/Talos-v${VERSION}-macos.zip"
 
-          ls -la assets
+          ls -la release-assets
 
       - name: Create release and upload assets
         env:
@@ -282,7 +284,10 @@ jobs:
           fi
           # Retry uploads: the GitHub asset endpoint occasionally times
           # out on large files (HTTP 408). Three attempts per asset.
-          for asset in assets/*; do
+          # Regular files only, so a stray directory can never be treated
+          # as an asset and fail the whole job after the release exists.
+          for asset in release-assets/*; do
+            [ -f "$asset" ] || continue
             ok=0
             for attempt in 1 2 3; do
               if gh release upload "$GITHUB_REF_NAME" "$asset" --clobber; then

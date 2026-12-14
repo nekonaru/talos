@@ -60,7 +60,8 @@
 | **Kontrol lanjutan per unduhan** | Timpa kecepatan, proxy, dan header HTTP untuk satu unduhan |
 | **Tampilan progres** | Persen, kecepatan, ETA, dan posisi playlist, dengan batal dan coba lagi |
 | **Detail tugas** | Salin URL tugas dan lihat log di tahap apa pun, termasuk saat masih berjalan |
-| **Antrean berurutan** | Satu unduhan pada satu waktu secara bawaan, agar situs tidak dihajar request paralel |\n| **Unduhan paralel (desktop, opt-in)** | Jalankan 2 atau 3 unduhan sekaligus dari Pengaturan; tiap tugas punya sesi, watchdog mandek, dan jalur batal/jeda sendiri. Android selalu satu per satu karena engine tertanamnya memserialkan unduhan |
+| **Antrean berurutan** | Satu unduhan pada satu waktu secara bawaan, agar situs tidak dihajar request paralel |
+| **Unduhan paralel (desktop, opt-in)** | Jalankan 2 atau 3 unduhan sekaligus dari Pengaturan; tiap tugas punya sesi, watchdog mandek, dan jalur batal/jeda sendiri. Android selalu satu per satu karena engine tertanamnya memserialkan unduhan |
 | **Retry dan mandek** | Backoff retry linier atau eksponensial, plus pengawas untuk unduhan yang berhenti berprogres |
 | **Aturan folder** | Arahkan unduhan ke folder otomatis berdasarkan domain situs |
 | **Jendela unduhan** | Batasi unduhan baru pada rentang jam tertentu, termasuk rentang lintas malam |
@@ -88,7 +89,8 @@
 | ------------------- | ------------------- |
 | **Player bawaan** | Memutar video dan audio selesai di dalam aplikasi dan melanjutkan dari posisi terakhir |
 | **Antrean putar** | Transport berikutnya dan sebelumnya (plus tombol N dan P di desktop), maju otomatis dengan kartu hitung mundur up-next, dan sheet antrean putar untuk melompat ke item mana pun |
-| **Gesture** | Ketuk dua kali sisi untuk seek 10 detik, tengah untuk putar atau jeda; seret vertikal di paruh kanan mengubah volume dengan label di layar; seret horizontal menggeser dengan pratinjau waktu |\n| **Caption tertutup** | Sidecar .srt/.vtt sebatang nama (termasuk varian stem.lang) di samping file media ditemukan sebagai track caption; pilih dari menu CC, atau tetap toggle tunggal untuk satu track. Pilihan diingat per file. Path lokal saja |
+| **Gesture** | Ketuk dua kali sisi untuk seek 10 detik, tengah untuk putar atau jeda; seret vertikal di paruh kanan mengubah volume dengan label di layar; seret horizontal menggeser dengan pratinjau waktu |
+| **Caption tertutup** | Sidecar .srt/.vtt sebatang nama (termasuk varian stem.lang) di samping file media ditemukan sebagai track caption; pilih dari menu CC, atau tetap toggle tunggal untuk satu track. Pilihan diingat per file. Path lokal saja |
 | **Kontrol auto-hide** | Kontrol memudar setelah 3 detik saat memutar dan bar sistem tersembunyi (immersive); ketuk untuk memunculkannya lagi |
 | **Timer tidur dan ulangi A-B** | Jeda setelah 5 sampai 60 menit, atau ulangi bagian yang ditandai sampai dihapus |
 | **Fullscreen** | Tombol fullscreen mengunci landscape dengan bar immersive di mobile dan memulihkan semuanya saat keluar |
@@ -117,7 +119,9 @@
 | **Fragment konkuren** | Percepat unduhan terfragmentasi dengan fragment paralel |
 | **aria2c** | Gunakan aria2c sebagai external downloader di desktop bila terpasang |
 | **SponsorBlock** | Hapus segmen sponsor, self-promo dan lainnya dari video per kategori |
-| **File cookies** | Unduh dari situs yang butuh login dengan file cookies.txt; di Android, pilih dengan pemilih file sistem dan Talos menyalinnya ke penyimpanan aplikasi |\n| **Pemilih bahasa subtitle** | Bila sumber menawarkan subtitle, Configure menampilkan bahasa aslinya dari probe alih-alih menebak dari pengaturan globalmu |\n| **Folder per jenis** | Unduhan video dan audio masing-masing dapat punya folder bawaan sendiri di Pengaturan, terpisah dari folder unduhan utama |
+| **File cookies** | Unduh dari situs yang butuh login dengan file cookies.txt; di Android, pilih dengan pemilih file sistem dan Talos menyalinnya ke penyimpanan aplikasi |
+| **Pemilih bahasa subtitle** | Bila sumber menawarkan subtitle, Configure menampilkan bahasa aslinya dari probe alih-alih menebak dari pengaturan globalmu |
+| **Folder per jenis** | Unduhan video dan audio masing-masing dapat punya folder bawaan sendiri di Pengaturan, terpisah dari folder unduhan utama |
 | **Header kustom** | Kirim header HTTP tambahan, satu per baris, untuk situs yang membutuhkan Referer tertentu |
 
 ### Android
@@ -138,7 +142,8 @@
 | **Deteksi FFmpeg** | Otomatis menemukan FFmpeg di PATH, atau atur path kustom |
 | **Update otomatis** | Cek dan perbarui yt-dlp terkelola dari Pengaturan |
 | **Minimalkan ke tray (opt-in)** | Tutup jendela ke ikon tray alih-alih keluar; menu tray membuka aplikasi, menjeda atau melanjutkan antrean, dan benar-benar keluar. Default mati |
-| **Drag and drop** | Jatuhkan file teks berisi tautan (atau tautan) ke jendela untuk mengantrekan URL-nya |\n| **Tautan warm-start** | Meluncurkan Talos lagi dengan tautan saat aplikasi sudah berjalan meneruskan tautan ke jendela yang berjalan dan memfokuskannya, alih-alih membuka jendela kedua |
+| **Drag and drop** | Jatuhkan file teks berisi tautan (atau tautan) ke jendela untuk mengantrekan URL-nya |
+| **Tautan warm-start** | Meluncurkan Talos lagi dengan tautan saat aplikasi sudah berjalan meneruskan tautan ke jendela yang berjalan dan memfokuskannya, alih-alih membuka jendela kedua |
 | **Entri desktop Linux** | `packaging/talos.desktop` disertakan di repo untuk instalasi manual dari tarball |
 
 ### Tampilan dan Bahasa
@@ -186,7 +191,8 @@
 | **Tag tautan tersimpan** | Tambahkan tag pada tautan tersimpan dan filter daftar berdasarkan tag |
 | **Mulai terjadwal** | Atur tanggal dan jam untuk satu unduhan dimulai |
 | **Impor/ekspor antrean** | Salin atau pulihkan antrean tertunda sebagai JSON terpisah |
-| **Simpan semua tautan** | Tambahkan semua URL yang terdeteksi dari teks tempelan sekaligus |\n| **Preset otomatis per situs** | Preset yang disimpan dengan pola situs (misalnya youtube.com) menerapkan dirinya sendiri saat kamu mengonfigurasi tautan dari situs itu, termasuk subdomain |
+| **Simpan semua tautan** | Tambahkan semua URL yang terdeteksi dari teks tempelan sekaligus |
+| **Preset otomatis per situs** | Preset yang disimpan dengan pola situs (misalnya youtube.com) menerapkan dirinya sendiri saat kamu mengonfigurasi tautan dari situs itu, termasuk subdomain |
 | **Mode privat** | Lewati riwayat sama sekali bila diinginkan |
 | **Tumpukan tautan** | Tumpuk tautan satu per satu sebagai chip bernomor di Beranda, lalu unduh semuanya lewat antrean |
 | **Sheet progres batch** | Fetch All menampilkan sheet status langsung per tautan (menunggu, probing, antre, gagal) |
@@ -196,12 +202,17 @@
 | **Tampilan grid** | Toggle daftar/grid tab Selesai, diingat antar peluncuran |
 | **Ekstra Wawasan** | Heatmap aktivitas 30 hari, streak unduhan, gauge penyimpanan, dan pemeriksaan file hilang |
 | **Hapus otomatis file lama** | Opsional menghapus file dan baris lewat 30, 90, atau 365 hari (default mati) |
-| **Cadangan otomatis** | Opsional menyimpan backup JSON lengkap ke folder unduhanmu sekali seminggu |\n| **Situs teratas** | Wawasan menampilkan situs unduhan terbanyakmu beserta jumlah dan ukurannya |\n| **Ekspor pengaturan saja** | Salin atau bagikan hanya pengaturanmu sebagai JSON portabel, tanpa riwayat atau tautan |\n| **Urutkan tautan tersimpan** | Pindahkan tautan tersimpan ke atas atau bawah; urutan bertahan setelah aplikasi ditutup |
+| **Cadangan otomatis** | Opsional menyimpan backup JSON lengkap ke folder unduhanmu sekali seminggu |
+| **Situs teratas** | Wawasan menampilkan situs unduhan terbanyakmu beserta jumlah dan ukurannya |
+| **Ekspor pengaturan saja** | Salin atau bagikan hanya pengaturanmu sebagai JSON portabel, tanpa riwayat atau tautan |
+| **Urutkan tautan tersimpan** | Pindahkan tautan tersimpan ke atas atau bawah; urutan bertahan setelah aplikasi ditutup |
 | **Urungkan penghapusan** | Menghapus baris riwayat, tautan tersimpan, atau preset menawarkan Urungkan selama beberapa detik |
 | **Tinjau izin** | Lihat status izin notifikasi dan penyimpanan serta buka pengaturan sistem dari aplikasi |
 | **Deep link dan open-with** | Tautan yang dibuka dengan Talos masuk ke kolom ambil, termasuk tautan `talos://download?url=...`; Talos muncul di pemilih open-with tanpa menggantikan browser bawaanmu |
 | **Widget home screen** | Widget antrean menampilkan unduhan yang berjalan, progresnya, dan jumlah antrean; ketuk untuk membuka aplikasi |
-| **Picture-in-picture** | Menekan Home saat video diputar di player bawaan mengecilkan player ke jendela PiP melayang, dan player punya tombol PiP eksplisit di Android |\n| **Ikon themed** | Ikon themed Android 13+ memakai siluet monokrom turunan mark Talos (topeng alpha), diwarnai palet wallpaper kamu |\n| **Kontrol media session** | Saat player bawaan terbuka, kontrol transport lockscreen dan notifikasi (putar, jeda, berikutnya, sebelumnya, seek) mengendalikan pemutaran |
+| **Picture-in-picture** | Menekan Home saat video diputar di player bawaan mengecilkan player ke jendela PiP melayang, dan player punya tombol PiP eksplisit di Android |
+| **Ikon themed** | Ikon themed Android 13+ memakai siluet monokrom turunan mark Talos (topeng alpha), diwarnai palet wallpaper kamu |
+| **Kontrol media session** | Saat player bawaan terbuka, kontrol transport lockscreen dan notifikasi (putar, jeda, berikutnya, sebelumnya, seek) mengendalikan pemutaran |
 
 ---
 
@@ -239,9 +250,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.105.0-windows-x64.zip`
-   - Linux: `Talos-v0.105.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.105.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.106.0-windows-x64.zip`
+   - Linux: `Talos-v0.106.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.106.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]
