@@ -60,7 +60,8 @@
 | **Advanced per-download controls** | Override rate limit, proxy and HTTP headers for one download |
 | **Progress view** | Percent, speed, ETA, and playlist position, with cancel and retry |
 | **Task details** | Copy a task URL and inspect its log at any stage, including while it is running |
-| **Sequential queue** | One download at a time by default, so sites are not hammered with parallel requests |\n| **Parallel downloads (desktop, opt-in)** | Run 2 or 3 downloads at once from Settings; each task keeps its own session, stall watchdog, and cancel/pause path. Android always runs one at a time because its embedded engine serializes downloads |
+| **Sequential queue** | One download at a time by default, so sites are not hammered with parallel requests |
+| **Parallel downloads (desktop, opt-in)** | Run 2 or 3 downloads at once from Settings; each task keeps its own session, stall watchdog, and cancel/pause path. Android always runs one at a time because its embedded engine serializes downloads |
 | **Retry and stall handling** | Linear or exponential retry backoff, plus a watchdog for downloads that stop progressing |
 | **Folder rules** | Route downloads to a folder automatically based on the site domain |
 | **Download window** | Restrict new downloads to an hourly window, including overnight ranges |
@@ -88,7 +89,8 @@
 | ------------------- | ------------------- |
 | **Built-in player** | Plays finished video and audio in-app and resumes where you stopped |
 | **Playback queue** | Next and previous transport (plus N and P keys on desktop), auto-advance with an up-next countdown card, and a play-queue sheet to jump to any item |
-| **Gestures** | Double-tap the sides to seek 10 seconds, the center to play or pause; vertical drag on the right half changes volume with an on-screen label; horizontal drag scrubs with a time preview |\n| **Closed captions** | Same-stem .srt/.vtt sidecars (including stem.lang variants) next to the media file are discovered as caption tracks; pick one from the CC menu, or keep the single toggle for one track. Choice is remembered per file. Local paths only |
+| **Gestures** | Double-tap the sides to seek 10 seconds, the center to play or pause; vertical drag on the right half changes volume with an on-screen label; horizontal drag scrubs with a time preview |
+| **Closed captions** | Same-stem .srt/.vtt sidecars (including stem.lang variants) next to the media file are discovered as caption tracks; pick one from the CC menu, or keep the single toggle for one track. Choice is remembered per file. Local paths only |
 | **Auto-hide controls** | Controls fade after 3 seconds while playing and the system bars hide (immersive); tap to bring them back |
 | **Sleep timer and A-B repeat** | Pause after 5 to 60 minutes, or loop a marked section until you clear it |
 | **Fullscreen** | Fullscreen button locks landscape with immersive bars on mobile and restores everything on exit |
@@ -117,7 +119,9 @@
 | **Concurrent fragments** | Speed up fragmented downloads with parallel fragments |
 | **aria2c** | Use aria2c as the external downloader on desktop when it is installed |
 | **SponsorBlock** | Remove sponsor, self-promo and other segments from videos by category |
-| **Cookies file** | Download from sites that require a login with a cookies.txt file; on Android, pick it with the system file picker and Talos copies it into app storage |\n| **Subtitle language picker** | When the source offers subtitles, Configure lists the actual languages from the probe instead of guessing from your global setting |\n| **Per-type folders** | Video and audio downloads can each have their own default folder in Settings, independent of the main downloads folder |
+| **Cookies file** | Download from sites that require a login with a cookies.txt file; on Android, pick it with the system file picker and Talos copies it into app storage |
+| **Subtitle language picker** | When the source offers subtitles, Configure lists the actual languages from the probe instead of guessing from your global setting |
+| **Per-type folders** | Video and audio downloads can each have their own default folder in Settings, independent of the main downloads folder |
 | **Custom headers** | Send extra HTTP headers, one per line, for sites that require a specific Referer |
 
 ### Android
@@ -131,7 +135,9 @@
 | **Permission review** | See notification and storage grant status and open system settings from the app |
 | **Deep links and open-with** | Links opened with Talos land in the fetch field, including `talos://download?url=...` links; Talos appears in the open-with chooser without replacing your default browser |
 | **Home-screen widget** | A queue widget shows the running download, its progress, and the queued count; tap it to open the app |
-| **Picture-in-picture** | Pressing Home while a video plays in the built-in player shrinks it into a floating PiP window, and the player has an explicit PiP button on Android |\n| **Themed icon** | Android 13+ themed icons use a monochrome silhouette derived from the Talos mark (alpha mask), tinted by your wallpaper palette |\n| **Media session controls** | While the built-in player is open, lock-screen and notification transport controls (play, pause, next, previous, seek) drive playback |
+| **Picture-in-picture** | Pressing Home while a video plays in the built-in player shrinks it into a floating PiP window, and the player has an explicit PiP button on Android |
+| **Themed icon** | Android 13+ themed icons use a monochrome silhouette derived from the Talos mark (alpha mask), tinted by your wallpaper palette |
+| **Media session controls** | While the built-in player is open, lock-screen and notification transport controls (play, pause, next, previous, seek) drive playback |
 
 ### Desktop
 
@@ -142,7 +148,8 @@
 | **FFmpeg detection** | Automatically finds FFmpeg on your PATH, or set a custom path |
 | **Auto updates** | Check and update the managed yt-dlp from Settings |
 | **Minimize to tray (opt-in)** | Close the window into a tray icon instead of quitting; the tray menu opens the app, pauses or resumes the queue, and quits for real. Off by default |
-| **Drag and drop** | Drop a text file of links (or a link) onto the window to queue its URLs |\n| **Warm-start links** | Launching Talos again with a link while it is already running forwards the link to the running window and focuses it, instead of opening a second window |
+| **Drag and drop** | Drop a text file of links (or a link) onto the window to queue its URLs |
+| **Warm-start links** | Launching Talos again with a link while it is already running forwards the link to the running window and focuses it, instead of opening a second window |
 | **Linux desktop entry** | `packaging/talos.desktop` ships in the repo for manual installs from the tarball |
 
 ### Appearance and Language
@@ -190,7 +197,8 @@
 | **Saved link tags** | Add a tag to a saved link and filter the list by tag |
 | **Scheduled start** | Set a date and time for one download to begin |
 | **Queue import/export** | Copy or restore the pending queue as standalone JSON |
-| **Save all links** | Add every URL detected in pasted text to the saved list in one action |\n| **Preset auto-apply** | A preset saved with a site pattern (for example youtube.com) applies itself when you configure a link from that site, subdomains included |
+| **Save all links** | Add every URL detected in pasted text to the saved list in one action |
+| **Preset auto-apply** | A preset saved with a site pattern (for example youtube.com) applies itself when you configure a link from that site, subdomains included |
 | **Private mode** | Optionally skip history entirely |
 | **Link stack** | Stack links one by one as numbered chips on Home, then download them all through the queue |
 | **Batch progress sheet** | Fetch All shows a live per-link status sheet (waiting, probing, queued, failed) |
@@ -200,7 +208,10 @@
 | **Grid view** | Finished tab list/grid toggle, remembered across launches |
 | **Insights extras** | 30-day activity heatmap, download streak, storage gauge, and a missing-files check |
 | **Auto-delete old files** | Optionally delete files and rows past 30, 90, or 365 days (off by default) |
-| **Auto backup** | Optionally save a full JSON backup into your downloads folder once a week |\n| **Top sites** | Insights lists your most downloaded sites with counts and sizes |\n| **Settings-only export** | Copy or share just your settings as portable JSON, without history or links |\n| **Saved link reorder** | Move saved links up or down; the order survives restarts |
+| **Auto backup** | Optionally save a full JSON backup into your downloads folder once a week |
+| **Top sites** | Insights lists your most downloaded sites with counts and sizes |
+| **Settings-only export** | Copy or share just your settings as portable JSON, without history or links |
+| **Saved link reorder** | Move saved links up or down; the order survives restarts |
 | **Undo removals** | Removing a history row, a saved link, or a preset offers Undo for a few seconds |
 
 ---
@@ -239,9 +250,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.105.0-windows-x64.zip`
-   - Linux: `Talos-v0.105.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.105.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.106.0-windows-x64.zip`
+   - Linux: `Talos-v0.106.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.106.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

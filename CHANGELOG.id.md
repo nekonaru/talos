@@ -5,6 +5,21 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.106.0
+
+Perbaikan pipeline rilis dan penjaga dokumentasi: job rilis otomatis tidak lagi menyapu file repo lain, dan README dikunci paritasnya oleh test.
+
+### Peningkatan
+
+- **Perbaikan job rilis.** Run otomatis pertama mengunggah empat aset yang benar tetapi juga menyapu satu file ekstra (`app-icon.svg`) karena glob packaging-nya menangkap folder `assets/` milik repo sendiri, lalu gagal pada entri direktori. Packaging kini memakai folder khusus `release-assets/` dan hanya mengunggah file biasa. Aset ekstra itu dihapus dari rilis v0.105.0, yang kini berisi tepat empat aset yang dimaksudkan.
+- **Bersih README.** Sebelas artefak literal `\n` sisa patch tabel sebelumnya kini menjadi baris tabel sungguhan di kedua README.
+- **Test penjaga paritas.** Test baru gagal bila README Inggris dan Indonesia bergeser jumlah heading atau baris fiturnya, bila escape literal muncul lagi, atau bila nama file aset berhenti cocok dengan versi berjalan.
+- **212 test lulus**, analyzer bersih, dan nol em/en dash. Tidak ada perubahan perilaku aplikasi di wave ini.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.106.0-windows-x64.zip`. Linux: `Talos-v0.106.0-linux-x64.tar.gz`. macOS: `Talos-v0.106.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.105.0
 
 Otomatisasi rilis: push tag versi kini merakit dan menerbitkan GitHub Release dari CI, termasuk build macOS untuk pertama kalinya.

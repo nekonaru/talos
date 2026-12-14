@@ -1292,6 +1292,24 @@ void main() {
     expect(withSaf.audioFolder, isNull);
   });
 
+  test('READMEs stay in parity and carry no literal escapes', () {
+    final en = File('README.md').readAsStringSync();
+    final id = File('README.id.md').readAsStringSync();
+    List<String> headings(String body) =>
+        body.split('\n').where((l) => l.startsWith('## ')).toList();
+    List<String> featureRows(String body) =>
+        body.split('\n').where((l) => l.startsWith('| **')).toList();
+    expect(headings(id), hasLength(headings(en).length));
+    expect(featureRows(id), hasLength(featureRows(en).length));
+    for (final body in [en, id]) {
+      expect(body, isNot(contains(r'\n|')));
+      expect(body, isNot(contains('Talos-v0.104.0-')));
+    }
+    expect(en, contains('Talos-v${TalosInfo.appVersion}-windows-x64.zip'));
+    expect(id, contains('Talos-v${TalosInfo.appVersion}-windows-x64.zip'));
+    expect(en, contains('Talos-v${TalosInfo.appVersion}-macos.zip'));
+  });
+
   test('release notes file exists for the current version', () {
     final notes = File('release-notes-v${TalosInfo.appVersion}.md');
     expect(notes.existsSync(), isTrue);

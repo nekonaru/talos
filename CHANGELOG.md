@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.106.0
+
+Release pipeline fix and documentation guard: the automated release job no longer sweeps up stray repo files, and the READMEs are locked in parity by a test.
+
+### Improvements
+
+- **Release job fix.** The first automated run uploaded four correct assets but also swept an extra file (`app-icon.svg`) because its packaging glob matched the repo's own `assets/` folder, then failed on a directory entry. Packaging now uses a dedicated `release-assets/` folder and uploads regular files only. The stray asset was removed from the v0.105.0 release, which now carries exactly the four intended assets.
+- **README cleanup.** Eleven literal `\n` artifacts left by earlier table patches are now real table rows in both READMEs.
+- **Parity guard test.** A new test fails if the English and Indonesian READMEs drift in heading or feature-row counts, if a literal escape reappears, or if the asset filenames stop matching the current version.
+- **212 tests passing**, analyzer clean and zero em/en dashes. No app behavior changes in this wave.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.106.0-windows-x64.zip`. Linux: `Talos-v0.106.0-linux-x64.tar.gz`. macOS: `Talos-v0.106.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.105.0
 
 Release automation: pushing a version tag now assembles and publishes the GitHub Release from CI, including the macOS build for the first time.
