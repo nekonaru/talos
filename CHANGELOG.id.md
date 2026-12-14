@@ -5,6 +5,23 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.105.0
+
+Otomatisasi rilis: push tag versi kini merakit dan menerbitkan GitHub Release dari CI, termasuk build macOS untuk pertama kalinya.
+
+### Fitur baru
+
+- **Rilis otomatis.** Tagging `vX.Y.Z` menjalankan job rilis khusus yang mengemas APK bertanda tangan, zip Windows, tar Linux (bit executable terjaga di runner Ubuntu), dan zip macOS, lalu membuat rilis dan mengunggah keempat aset dengan retry. Workflow verify/build tetap read-only; hanya job ini yang dapat menulis.
+- **Aset macOS.** `Talos-v0.105.0-macos.zip` kini diterbitkan. Tidak ditandatangani secara sengaja: Gatekeeper macOS akan meminta izin saat peluncuran pertama. Tidak ada klaim signing atau notarization.
+
+### Peningkatan
+
+- **211 test lulus**, analyzer bersih, dan nol em/en dash. Tidak ada perubahan perilaku aplikasi di wave ini.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.105.0-windows-x64.zip`. Linux: `Talos-v0.105.0-linux-x64.tar.gz`. macOS: `Talos-v0.105.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.104.0
 
 Pemilih track caption: banyak sidecar subtitle per file, diingat per entri, bawaan dari bahasa subtitle globalmu.

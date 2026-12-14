@@ -20,6 +20,7 @@ import 'package:talos/core/engine/command_builder.dart';
 import 'package:talos/core/engine/engine.dart';
 import 'package:talos/core/engine/models.dart';
 import 'package:talos/core/engine/progress_parser.dart';
+import 'package:talos/core/app_info.dart';
 import 'package:talos/core/command_palette.dart';
 import 'package:talos/core/format.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -1289,6 +1290,19 @@ void main() {
     });
     expect(withSaf.videoFolder, isNull);
     expect(withSaf.audioFolder, isNull);
+  });
+
+  test('release notes file exists for the current version', () {
+    final notes = File('release-notes-v${TalosInfo.appVersion}.md');
+    expect(notes.existsSync(), isTrue);
+    final body = notes.readAsStringSync();
+    expect(body, contains('# English'));
+    expect(body, contains('# Bahasa Indonesia'));
+    expect(body, contains('## Install / Update'));
+    expect(body, contains('## Instalasi / Update'));
+    // macOS is honestly unsigned, and no release may claim otherwise.
+    expect(body.toLowerCase(), contains('unsigned'));
+    expect(body.toLowerCase(), isNot(contains('signed and notarized')));
   });
 
   test('presetForUrl matches exact and parent hosts only', () {

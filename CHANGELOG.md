@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.105.0
+
+Release automation: pushing a version tag now assembles and publishes the GitHub Release from CI, including the macOS build for the first time.
+
+### New features
+
+- **Automated releases.** Tagging `vX.Y.Z` runs a dedicated release job that packages the signed APK, the Windows zip, the Linux tar (executable bits preserved on the Ubuntu runner), and the macOS zip, then creates the release and uploads all four assets with retries. The verify/build workflow stays read-only; only this job can write.
+- **macOS asset.** `Talos-v0.105.0-macos.zip` is now published. It is unsigned by design: macOS Gatekeeper will ask you to allow it on first launch. No signing or notarization is claimed.
+
+### Improvements
+
+- **211 tests passing**, analyzer clean and zero em/en dashes. No app behavior changes in this wave.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.105.0-windows-x64.zip`. Linux: `Talos-v0.105.0-linux-x64.tar.gz`. macOS: `Talos-v0.105.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.104.0
 
 Caption track picker: multiple subtitle sidecars per file, remembered per entry, defaulting to your global subtitle language.
