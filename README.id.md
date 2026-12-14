@@ -239,12 +239,13 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.104.0-windows-x64.zip`
-   - Linux: `Talos-v0.104.0-linux-x64.tar.gz`
+   - Windows: `Talos-v0.105.0-windows-x64.zip`
+   - Linux: `Talos-v0.105.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.105.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]
-> Mesin Android membundel Python 3.14 runtime, yang membutuhkan perangkat Android 64-bit ARM64 dan Android 7.0 atau lebih baru. Build macOS belum diterbitkan; build dari source (Opsi B).
+> Mesin Android membundel Python 3.14 runtime, yang membutuhkan perangkat Android 64-bit ARM64 dan Android 7.0 atau lebih baru. Build macOS tidak ditandatangani: klik kanan aplikasinya dan pilih Open pertama kali, atau izinkan di System Settings > Privacy & Security.
 
 > [!IMPORTANT]
 > Izin notifikasi diperlukan untuk foreground download service di Android 13 ke atas. Tanpa itu, unduhan tetap berjalan tapi sistem menyembunyikan notifikasi unduhan.
@@ -445,7 +446,7 @@ Lint ditegakkan lewat `analysis_options.yaml` (flutter_lints).
 
 | Workflow | Fungsi |
 |----------|---------|
-| `ci.yml` | Analyze, test dan build di setiap push dan pull request |
+| `ci.yml` | Analyze, test dan build di setiap push dan pull request; pada tag versi, juga mengemas dan menerbitkan GitHub Release (APK, Windows, Linux, macOS) dari `release-notes-vX.Y.Z.md` di root repo |
 
 ---
 

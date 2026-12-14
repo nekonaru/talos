@@ -1291,6 +1291,19 @@ void main() {
     expect(withSaf.audioFolder, isNull);
   });
 
+  test('release notes file exists for the current version', () {
+    final notes = File('release-notes-v${TalosInfo.appVersion}.md');
+    expect(notes.existsSync(), isTrue);
+    final body = notes.readAsStringSync();
+    expect(body, contains('# English'));
+    expect(body, contains('# Bahasa Indonesia'));
+    expect(body, contains('## Install / Update'));
+    expect(body, contains('## Instalasi / Update'));
+    // macOS is honestly unsigned, and no release may claim otherwise.
+    expect(body.toLowerCase(), contains('unsigned'));
+    expect(body.toLowerCase(), isNot(contains('signed and notarized')));
+  });
+
   test('presetForUrl matches exact and parent hosts only', () {
     DownloadPreset preset(String id, String pattern) => DownloadPreset(
       id: id,

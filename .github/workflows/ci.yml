@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*.*.*']
   pull_request:
 
 # Least privilege: this workflow only reads the repository.
@@ -216,3 +217,83 @@ jobs:
         with:
           name: talos-macos
           path: talos-macos.zip
+
+  # Release assembly, only on version tags. The rest of this workflow stays
+  # read-only; this single job gets contents: write so it can create the
+  # GitHub Release and upload assets built by the jobs above. Packaging
+  # happens here on Ubuntu so the Linux tar keeps executable bits without
+  # any local Windows tar rewriting.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [verify, android, windows, linux, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: packaged
+
+      - name: Package final assets
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p assets
+
+          # APK comes signed and verified from the android job.
+          cp packaged/talos-release-apk-arm64/build/app/outputs/flutter-apk/app-release.apk assets/app-release.apk
+
+          # The linux job already ships a tar with modes intact; rewrap it
+          # under the same top-level folder name as previous releases.
+          mkdir -p stage/talos-linux-x64
+          tar -xzf packaged/talos-linux-x64/talos-linux-x64.tar.gz -C stage/talos-linux-x64
+          tar -czf "assets/Talos-v${VERSION}-linux-x64.tar.gz" -C stage talos-linux-x64
+
+          # Windows bundle is zipped here on Linux so no local packaging
+          # step can mangle file modes or line endings.
+          (cd packaged/talos-windows-x64 && zip -qr "$GITHUB_WORKSPACE/assets/Talos-v${VERSION}-windows-x64.zip" .)
+
+          # macOS ships unsigned by design; the release notes say so.
+          cp packaged/talos-macos/talos-macos.zip "assets/Talos-v${VERSION}-macos.zip"
+
+          ls -la assets
+
+      - name: Create release and upload assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          NOTES="release-notes-v${VERSION}.md"
+          if [ ! -f "$NOTES" ]; then
+            echo "Release notes file $NOTES is missing from the tag tree." >&2
+            exit 1
+          fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; uploading assets."
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "Talos v${VERSION}" \
+              --notes-file "$NOTES" \
+              --verify-tag
+          fi
+          # Retry uploads: the GitHub asset endpoint occasionally times
+          # out on large files (HTTP 408). Three attempts per asset.
+          for asset in assets/*; do
+            ok=0
+            for attempt in 1 2 3; do
+              if gh release upload "$GITHUB_REF_NAME" "$asset" --clobber; then
+                ok=1
+                break
+              fi
+              echo "Upload of $asset failed (attempt $attempt), retrying..."
+              sleep 15
+            done
+            if [ "$ok" != "1" ]; then
+              echo "Upload of $asset failed after 3 attempts." >&2
+              exit 1
+            fi
+          done
