@@ -20,6 +20,7 @@ import 'package:talos/core/engine/command_builder.dart';
 import 'package:talos/core/engine/engine.dart';
 import 'package:talos/core/engine/models.dart';
 import 'package:talos/core/engine/progress_parser.dart';
+import 'package:talos/core/app_info.dart';
 import 'package:talos/core/command_palette.dart';
 import 'package:talos/core/format.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
