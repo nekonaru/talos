@@ -5,6 +5,23 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.111.0
+
+Impor backup kini menampilkan langkah tinjauan: tanggal ekspor, hitungan bagian, dan peringatan khusus-pengaturan muncul sebelum apa pun diganti.
+
+### Fitur baru
+
+- **Tinjau sebelum pulihkan.** Menempel backup sebelumnya langsung mengganti data pada konfirmasi pertama. Impor kini dua langkah: tempel, lalu dialog tinjauan berisi tanggal ekspor dan hitungan per bagian (riwayat, tautan tersimpan, preset, perintah, antrean), atau pemberitahuan khusus-pengaturan yang eksplisit bila payload tidak membawa bagian data. Membatalkan tinjauan membiarkan semuanya utuh.
+
+### Peningkatan
+
+- **Tempelan tidak valid gagal lebih awal.** Langkah tinjauan yang sama mem-parse header lebih dulu, sehingga JSON rusak, tag format salah, atau backup dari Talos versi lebih baru menampilkan pesan backup tidak valid sebelum upaya pemulihan apa pun.
+- **221 test lulus**, analyzer bersih, dan nol em/en dash, termasuk test unit untuk parser pratinjau payload dan test widget yang menjalankan alur penuh tempel, pratinjau, dan batal.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.111.0-windows-x64.zip`. Linux: `Talos-v0.111.0-linux-x64.tar.gz`. macOS: `Talos-v0.111.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.110.0
 
 Kegagalan engine kini terbaca sama di mana-mana: kartu tugas menjelaskan error umum dalam bahasamu alih-alih teks engine mentah.

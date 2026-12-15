@@ -171,7 +171,7 @@
 | **Retensi riwayat** | Opsional menghapus baris riwayat lama saat aplikasi dibuka tanpa menghapus file di penyimpanan |
 | **Bersih file sementara** | Hapus sisa unduhan parsial dan file tmp agar penyimpanan tetap ringan |
 | **Lisensi runtime** | Daftar eksplisit lisensi engine dan komponen native yang dipakai Talos |
-| **Cadangkan dan pulihkan** | Ekspor pengaturan, riwayat, tautan tersimpan, preset, perintah, dan antrean tertunda sebagai JSON portabel, lalu pulihkan di perangkat yang sama atau yang baru |
+| **Cadangkan dan pulihkan** | Ekspor pengaturan, riwayat, tautan tersimpan, preset, perintah, dan antrean tertunda sebagai JSON portabel, lalu pulihkan di perangkat yang sama atau yang baru, setelah dialog tinjauan menampilkan tanggal ekspor dan hitungan bagian |
 | **Ekspor CSV** | Ekspor riwayat unduhan selesai sebagai file CSV yang ramah spreadsheet |
 | **Aksi file** | Ubah nama atau pindahkan file selesai, dan kelola file subtitle dari riwayat |
 | **Geser hapus** | Geser entri selesai (atau item terbaru di Beranda) untuk menghapus baris riwayatnya, dengan Urungkan |
@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.110.0-windows-x64.zip`
-   - Linux: `Talos-v0.110.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.110.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.111.0-windows-x64.zip`
+   - Linux: `Talos-v0.111.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.111.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]

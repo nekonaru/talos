@@ -9,6 +9,35 @@ import 'queue_store.dart';
 import 'saved_link_store.dart';
 import 'settings_store.dart';
 
+/// What a backup payload contains, as shown before a restore replaces
+/// local data. See [TalosBackup.previewJson].
+class BackupPreview {
+  const BackupPreview({
+    required this.version,
+    required this.exportedAt,
+    required this.hasSettings,
+    required this.history,
+    required this.links,
+    required this.presets,
+    required this.commands,
+    required this.queue,
+    required this.settingsOnly,
+  });
+
+  final int version;
+  final DateTime? exportedAt;
+  final bool hasSettings;
+  final int history;
+  final int links;
+  final int presets;
+  final int commands;
+  final int queue;
+
+  /// True when the payload carries no data sections (a settings-only
+  /// export): restoring it leaves history and links untouched.
+  final bool settingsOnly;
+}
+
 /// Portable backup of everything Talos stores locally except the downloaded
 /// files themselves. The payload is plain JSON so it can be shared, copied or
 /// kept by any file manager without a proprietary format.
@@ -89,6 +118,45 @@ class TalosBackup {
       cookiesPath: exists(settings.cookiesPath) ? settings.cookiesPath : '',
       customCommandDirectory: commandDir,
       clearCustomCommandDirectory: commandDir == null,
+    );
+  }
+
+  /// Header facts about a backup payload, for the import review dialog.
+  /// Counts are top-level list lengths; restore still skips malformed
+  /// rows inside a section, so a count can overstate by a row or two.
+  static BackupPreview? previewJson(String raw) {
+    Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } catch (_) {
+      return null;
+    }
+    if (decoded is! Map<String, dynamic>) return null;
+    final map = decoded;
+    if (map['format'] != format) return null;
+    final incomingVersion = map['version'];
+    if (incomingVersion is! int || incomingVersion > version) return null;
+
+    int sectionCount(String key) {
+      final section = map[key];
+      return section is List ? section.length : 0;
+    }
+
+    final exportedRaw = map['exportedAt'];
+    final exportedAt = exportedRaw is String
+        ? DateTime.tryParse(exportedRaw)
+        : null;
+    const dataKeys = ['history', 'savedLinks', 'presets', 'commands', 'queue'];
+    return BackupPreview(
+      version: incomingVersion,
+      exportedAt: exportedAt,
+      hasSettings: map['settings'] is Map,
+      history: sectionCount('history'),
+      links: sectionCount('savedLinks'),
+      presets: sectionCount('presets'),
+      commands: sectionCount('commands'),
+      queue: sectionCount('queue'),
+      settingsOnly: !dataKeys.any(map.containsKey),
     );
   }
 

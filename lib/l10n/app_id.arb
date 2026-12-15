@@ -63,6 +63,15 @@
   "backupImportHint": "Tempel cadangan Talos untuk memulihkan data",
   "backupPasteHint": "Tempel JSON cadangan di sini",
   "backupImportConfirmBody": "Pengaturan, riwayat, tautan tersimpan, preset, perintah, dan antrean tertunda yang ada akan diganti. File yang sudah diunduh tidak diubah.",
+  "backupContinue": "Lanjutkan",
+  "backupPreviewTitle": "Tinjau backup sebelum memulihkan",
+  "backupPreviewExported": "Diekspor pada {date}",
+  "@backupPreviewExported": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "backupPreviewSettingsOnly": "Pengaturan saja (tanpa riwayat, tautan, preset, perintah, atau antrean)",
   "backupExported": "Cadangan disalin ke papan klip",
   "backupImported": "Cadangan dipulihkan",
   "backupInvalid": "Ini bukan cadangan Talos yang valid",
