@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.109.0
+
+Heatmap aktivitas kini berbicara dalam kalimat, Diagnostik tersalin sebagai ringkasan siap dukungan, dan gauge penyimpanan mengumumkan persennya.
+
+### Fitur baru
+
+- **Salin ringkasan diagnostik.** Diagnostik mendapat tombol Salin ringkasan yang menaruh versi dan build aplikasi, status dan versi engine, path FFmpeg, jumlah selesai, hitungan antrean, dan toggle jeda/Wi-Fi di clipboard sebagai baris `Label: nilai` terlokalisasi, siap ditempel ke laporan dukungan.
+- **Heatmap dalam kalimat.** Heatmap aktivitas 30 hari kini mengumumkan kalimat lengkap ke pembaca layar (total unduhan, hari aktif, dan hari tersibuk beserta tanggalnya) alih-alih daftar angka harian polos. Bulan yang seluruhnya nol mengumumkan tidak ada unduhan.
+
+### Peningkatan
+
+- **Persen gauge penyimpanan.** Bar gauge penyimpanan mengekspos persen terpakainya sebagai nilai semantics, sama seperti bar progres tugas.
+- **217 test lulus**, analyzer bersih, dan nol em/en dash, termasuk test unit untuk ringkasan aktivitas dan teks ringkasan diagnostik persis seperti yang tersalin.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.109.0-windows-x64.zip`. Linux: `Talos-v0.109.0-linux-x64.tar.gz`. macOS: `Talos-v0.109.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.108.0
 
 Umpan balik getar yang konsisten pada aksi utama, ringkasan sesi di Diagnostik, dan nilai progres untuk pembaca layar pada kartu tugas.

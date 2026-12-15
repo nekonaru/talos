@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.109.0
+
+The activity heatmap speaks in sentences, Diagnostics copies as a support-ready summary, and the storage gauge announces its percent.
+
+### New features
+
+- **Copy diagnostics summary.** Diagnostics gains a Copy summary button that puts app version and build, engine status and version, FFmpeg path, finished count, queue counts, and the pause/Wi-Fi toggles on the clipboard as localized `Label: value` lines, ready to paste into a support report.
+- **Heatmap in sentences.** The 30-day activity heatmap now announces a full sentence to screen readers (total downloads, active days, and the busiest day with its date) instead of a bare list of daily numbers. An all-zero month announces that no downloads happened.
+
+### Improvements
+
+- **Storage gauge percent.** The storage gauge bar exposes its used percent as a semantics value, matching the task progress bars.
+- **217 tests passing**, analyzer clean and zero em/en dashes, including unit tests for the activity summary and the exact diagnostics summary text.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.109.0-windows-x64.zip`. Linux: `Talos-v0.109.0-linux-x64.tar.gz`. macOS: `Talos-v0.109.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.108.0
 
 Consistent haptic feedback on primary actions, a session summary in Diagnostics, and screen-reader progress values on task cards.

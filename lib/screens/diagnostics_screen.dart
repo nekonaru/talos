@@ -8,6 +8,34 @@ import '../core/engine/models.dart';
 import '../gen/app_localizations.dart';
 import '../widgets/section_label.dart';
 
+/// Plain-text diagnostics summary for support reports: app version,
+/// engine state, library size, and queue counts, one `Label: value` per
+/// line in the user's locale. Pure so the exact copied text is testable.
+String buildDiagnosticsSummary(
+  AppLocalizations l, {
+  required bool engineReady,
+  required String? engineVersion,
+  required String? ffmpegPath,
+  required int historyTotal,
+  required int running,
+  required int queued,
+  required int paused,
+  required bool queuePaused,
+  required bool wifiOnly,
+}) {
+  String row(String label, String value) => '$label: $value';
+  return [
+    'Talos ${TalosInfo.appVersion} (${TalosInfo.buildNumber})',
+    row(l.engineStatus, engineReady ? l.engineReady : l.engineMissing),
+    row(l.engineVersion, engineVersion ?? '-'),
+    row(l.ffmpeg, ffmpegPath ?? '-'),
+    row(l.historyCount, '$historyTotal'),
+    row(l.queueCounts, l.queueCountsValue(running, queued, paused)),
+    row(l.pauseQueue, queuePaused ? l.featureOn : l.featureOff),
+    row(l.wifiOnly, wifiOnly ? l.featureOn : l.featureOff),
+  ].join('\n');
+}
+
 /// Read-only view of engine and queue state, useful when a download behaves
 /// unexpectedly. It never changes settings.
 class DiagnosticsScreen extends StatefulWidget {
@@ -97,6 +125,40 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                   title: Text(l.queueCounts),
                   subtitle: Text(
                     l.queueCountsValue(runningCount, queuedCount, pausedCount),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.copy_outlined),
+                      label: Text(l.copySummary),
+                      onPressed: () async {
+                        await Clipboard.setData(
+                          ClipboardData(
+                            text: buildDiagnosticsSummary(
+                              l,
+                              engineReady: status?.ready ?? false,
+                              engineVersion: status?.version,
+                              ffmpegPath:
+                                  (status?.ffmpegPath?.isNotEmpty ?? false)
+                                  ? status!.ffmpegPath
+                                  : null,
+                              historyTotal: manager.history.entries.length,
+                              running: runningCount,
+                              queued: queuedCount,
+                              paused: pausedCount,
+                              queuePaused: settings.queuePaused,
+                              wifiOnly: settings.wifiOnly,
+                            ),
+                          ),
+                        );
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(l.copied)));
+                      },
+                    ),
                   ),
                 ),
               ],

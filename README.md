@@ -185,7 +185,7 @@
 | **App shortcuts** | Long press the Android icon for Find a link, Downloads and Pause queue |
 | **Unified search** | Search saved links and recent downloads from Home |
 | **Speed graph** | Tiny live speed sparkline on running task cards |
-| **Diagnostics** | Read-only engine and queue state, a session summary with app version and queue counts, plus a crash log viewer with copy and clear |
+| **Diagnostics** | Read-only engine and queue state, a session summary with app version and queue counts that copies as plain text for support reports, plus a crash log viewer with copy and clear |
 | **History CSV import** | Restore history rows from a previously exported CSV |
 | **Text size** | Choose a minimum text scale independently of the system setting |
 | **M3U export** | Export selected playlist entries as an M3U file |
@@ -250,9 +250,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.108.0-windows-x64.zip`
-   - Linux: `Talos-v0.108.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.108.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.109.0-windows-x64.zip`
+   - Linux: `Talos-v0.109.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.109.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

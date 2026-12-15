@@ -252,3 +252,38 @@ List<HistoryEntry> staleEntries(List<HistoryEntry> entries, int cutoffMs) {
       if (entry.dateMs > 0 && entry.dateMs < cutoffMs) entry,
   ];
 }
+
+/// Summary of a per-day activity series (oldest first): total downloads,
+/// days with at least one download, and the busiest day. On a tie the
+/// earliest busiest day wins, so the result is stable for a given series.
+/// An empty or all-zero series yields a busiestIndex of -1.
+typedef ActivitySummary = ({
+  int total,
+  int activeDays,
+  int busiestIndex,
+  int busiestCount,
+});
+
+ActivitySummary summarizeActivity(List<int> days) {
+  var total = 0;
+  var activeDays = 0;
+  var busiestIndex = -1;
+  var busiestCount = 0;
+  for (var i = 0; i < days.length; i++) {
+    final count = days[i];
+    total += count;
+    if (count > 0) {
+      activeDays++;
+      if (count > busiestCount) {
+        busiestCount = count;
+        busiestIndex = i;
+      }
+    }
+  }
+  return (
+    total: total,
+    activeDays: activeDays,
+    busiestIndex: busiestIndex,
+    busiestCount: busiestCount,
+  );
+}
