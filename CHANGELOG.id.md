@@ -5,6 +5,21 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.110.0
+
+Kegagalan engine kini terbaca sama di mana-mana: kartu tugas menjelaskan error umum dalam bahasamu alih-alih teks engine mentah.
+
+### Peningkatan
+
+- **Kartu tugas berbahasa sederhana.** Tugas gagal sebelumnya menampilkan pesan engine mentah (dalam bahasa Inggris) untuk sebagian besar kegagalan; hanya tiga kode stabil yang terlokalisasi. Pola error bersama kini juga berjalan untuk kartu tugas, dan teks error salin-saat-ketuk hanya tetap mentah penuh bila tidak ada pola yang cocok.
+- **Kegagalan baru yang dijelaskan.** Batas laju HTTP 429, tautan tidak didukung, format hilang, kegagalan jaringan dan DNS, tautan HTTP 410 yang hilang, video yang dihapus, dan kemacetan watchdog masing-masing mendapat penjelasan lokal singkat beserta langkah berikutnya. Snackbar probe dan fetch memakai pemeta yang sama, sehingga redaksinya identik di kedua tempat.
+- **Bar share mengumumkan persen.** Bar share video/audio di Wawasan mengekspos persennya sebagai nilai semantics, melengkapi cakupan bar progres.
+- **219 test lulus**, analyzer bersih, dan nol em/en dash, termasuk test pemetaan untuk setiap pola baru dan test widget bahwa kartu gagal tetap menampilkan error tak dikenal apa adanya. Audit field settings juga memastikan JSON backup mencakup semua 72 field settings di kedua arah.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.110.0-windows-x64.zip`. Linux: `Talos-v0.110.0-linux-x64.tar.gz`. macOS: `Talos-v0.110.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.109.0
 
 Heatmap aktivitas kini berbicara dalam kalimat, Diagnostik tersalin sebagai ringkasan siap dukungan, dan gauge penyimpanan mengumumkan persennya.

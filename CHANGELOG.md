@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.110.0
+
+Engine failures now read the same everywhere: task cards explain common errors in your language instead of showing raw engine text.
+
+### Improvements
+
+- **Task cards speak plain language.** Failed tasks previously showed the raw engine message (in English) for most failures; only three stable codes were localized. The shared error patterns now also run for task cards, and the tap-to-copy error text stays the full raw message only when no pattern matches.
+- **New explained failures.** HTTP 429 rate limits, unsupported links, missing formats, network and DNS failures, HTTP 410 gone links, removed videos, and watchdog stalls each get a short localized explanation with the next step. Probe and fetch snackbars use the same mapper, so wording is identical in both places.
+- **Share bars announce percent.** The Insights video/audio share bars expose their percent as a semantics value, completing progress-bar coverage.
+- **219 tests passing**, analyzer clean and zero em/en dashes, including mapping tests for every new pattern and a widget test that a failed card still renders unrecognized errors unchanged. A settings-field audit also confirmed backup JSON covers all 72 settings fields in both directions.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.110.0-windows-x64.zip`. Linux: `Talos-v0.110.0-linux-x64.tar.gz`. macOS: `Talos-v0.110.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.109.0
 
 The activity heatmap speaks in sentences, Diagnostics copies as a support-ready summary, and the storage gauge announces its percent.

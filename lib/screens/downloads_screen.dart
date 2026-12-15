@@ -29,7 +29,10 @@ import '../widgets/wait_reason_banner.dart';
 import '../core/design_tokens.dart';
 
 /// Resolves stable error codes from the download engine to localized text.
-/// Unknown values are returned unchanged (raw engine messages).
+/// Anything else is run through the shared engine-error patterns (HTTP
+/// 429, unsupported URL, network failures, and so on); messages no
+/// pattern recognizes are returned unchanged, exactly as the engine
+/// reported them, so the task log button can still show the full text.
 String _resolveTaskError(AppLocalizations l, String code) {
   switch (code) {
     case kErrSafNotWritable:
@@ -39,7 +42,7 @@ String _resolveTaskError(AppLocalizations l, String code) {
     case kErrNoOutput:
       return l.errNoOutput;
     default:
-      return code;
+      return localizeEngineError(l, code) ?? code;
   }
 }
 
