@@ -52,18 +52,9 @@ abstract final class TalosTypeScale {
   static const double labelSmall = 11;
 }
 
-abstract final class TalosElevation {
-  static const List<BoxShadow> none = [];
-  static const List<BoxShadow> low = [
-    BoxShadow(color: Color(0x14000000), blurRadius: 4, offset: Offset(0, 1)),
-  ];
-  static const List<BoxShadow> medium = [
-    BoxShadow(color: Color(0x1F000000), blurRadius: 12, offset: Offset(0, 4)),
-  ];
-  static const List<BoxShadow> high = [
-    BoxShadow(color: Color(0x29000000), blurRadius: 24, offset: Offset(0, 8)),
-  ];
-}
+// No elevation token class: surfaces are flat (outlined cards, tonal
+// containers) and Material elevation handles what little shadow exists,
+// so a hand-rolled shadow scale would only drift from the theme.
 
 abstract final class TalosOpacity {
   static const double disabled = 0.38;

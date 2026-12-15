@@ -1823,6 +1823,25 @@ void main() {
     }
   });
 
+  test('sheet and dialog radii come from the design tokens', () {
+    final theme = TalosTheme.build(
+      brightness: Brightness.light,
+      accent: TalosAccent.bronze,
+    );
+    final sheetShape = theme.bottomSheetTheme.shape;
+    expect(sheetShape, isA<RoundedRectangleBorder>());
+    expect(
+      (sheetShape! as RoundedRectangleBorder).borderRadius,
+      BorderRadius.vertical(top: Radius.circular(TalosRadius.sheet)),
+    );
+    final dialogShape = theme.dialogTheme.shape;
+    expect(dialogShape, isA<RoundedRectangleBorder>());
+    expect(
+      (dialogShape! as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(TalosRadius.dialog),
+    );
+  });
+
   test('auto advance only on completion with a next item', () {
     expect(shouldAutoAdvance(isCompleted: true, hasNext: true), isTrue);
     expect(shouldAutoAdvance(isCompleted: true, hasNext: false), isFalse);
