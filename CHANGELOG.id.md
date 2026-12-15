@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.112.0
+
+Actions CI berpindah dari runtime Node 20 yang deprecated, dan bar penyiapan engine mengumumkan persennya ke pembaca layar.
+
+### Peningkatan
+
+- **Actions di Node 24.** checkout v4 ke v5, upload-artifact dan download-artifact v4 ke v5, dan setup-python v5 ke v6. Setiap major diperiksa release notes-nya lebih dulu: keempatnya hanya memindahkan runtime ke Node 24 untuk pemakaian kami, dan satu breaking change download-artifact yang terdokumentasi hanya berdampak pada unduhan tunggal by-ID, yang tidak dipakai job release (job itu mengunduh semua artifact berdasarkan path). Izin tetap paling minimal: workflow utama tetap read-only, dan hanya job release yang ter-gate tag yang boleh menulis.
+- **Semantics progres penyiapan engine.** Bar progres banner engine di Home kini mengekspos nilai persennya saat fase unduhan berjalan, sama seperti kartu tugas, gauge penyimpanan, dan bar share.
+- **221 test lulus**, analyzer bersih, dan nol em/en dash. Audit menyeluruh IconButton juga memastikan setiap tombol ikon di layar membawa tooltip.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.112.0-windows-x64.zip`. Linux: `Talos-v0.112.0-linux-x64.tar.gz`. macOS: `Talos-v0.112.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.111.0
 
 Impor backup kini menampilkan langkah tinjauan: tanggal ekspor, hitungan bagian, dan peringatan khusus-pengaturan muncul sebelum apa pun diganti.
