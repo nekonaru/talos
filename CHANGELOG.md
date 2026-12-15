@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.107.0
+
+Embedded subtitle tracks join sidecars in the caption menu: the player now lists streams inside the media file and extracts the chosen one on demand.
+
+### New features
+
+- **Embedded tracks listed.** When a finished file is opened, the engine probes its subtitle streams (ffprobe on desktop, FFmpegKit MediaInformation on Android) and the CC menu gains an embedded section next to sidecar tracks.
+- **Extract on pick.** Choosing an embedded track extracts just that stream to a cache sidecar and reloads playback at the same position, so the existing overlay, language default, and per-file memory all apply unchanged. Local paths only; content URIs skip probing.
+
+### Improvements
+
+- **214 tests passing**, analyzer clean and zero em/en dashes, including pure-parser tests for both ffprobe JSON and the Android track list.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.107.0-windows-x64.zip`. Linux: `Talos-v0.107.0-linux-x64.tar.gz`. macOS: `Talos-v0.107.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.106.0
 
 Release pipeline fix and documentation guard: the automated release job no longer sweeps up stray repo files, and the READMEs are locked in parity by a test.

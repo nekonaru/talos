@@ -90,7 +90,7 @@
 | **Built-in player** | Plays finished video and audio in-app and resumes where you stopped |
 | **Playback queue** | Next and previous transport (plus N and P keys on desktop), auto-advance with an up-next countdown card, and a play-queue sheet to jump to any item |
 | **Gestures** | Double-tap the sides to seek 10 seconds, the center to play or pause; vertical drag on the right half changes volume with an on-screen label; horizontal drag scrubs with a time preview |
-| **Closed captions** | Same-stem .srt/.vtt sidecars (including stem.lang variants) next to the media file are discovered as caption tracks; pick one from the CC menu, or keep the single toggle for one track. Choice is remembered per file. Local paths only |
+| **Closed captions** | Sidecar .srt/.vtt files (including stem.lang variants) and subtitle streams embedded in the media file are both offered in the CC menu; embedded tracks are extracted on demand. Choice is remembered per file. Local paths only |
 | **Auto-hide controls** | Controls fade after 3 seconds while playing and the system bars hide (immersive); tap to bring them back |
 | **Sleep timer and A-B repeat** | Pause after 5 to 60 minutes, or loop a marked section until you clear it |
 | **Fullscreen** | Fullscreen button locks landscape with immersive bars on mobile and restores everything on exit |
@@ -250,9 +250,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.106.0-windows-x64.zip`
-   - Linux: `Talos-v0.106.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.106.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.107.0-windows-x64.zip`
+   - Linux: `Talos-v0.107.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.107.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

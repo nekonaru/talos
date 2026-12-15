@@ -51,6 +51,18 @@ class UnsupportedEngine implements TalosEngine {
 
   @override
   Future<void> cancelCustomCommand() async {}
+
+  @override
+  Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
+    String filePath,
+  ) async => const [];
+
+  @override
+  Future<bool> extractEmbeddedSubtitle({
+    required String mediaPath,
+    required int streamIndex,
+    required String outputPath,
+  }) async => false;
 }
 
 class _UnsupportedSession implements TalosDownloadSession {

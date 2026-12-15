@@ -10,6 +10,28 @@ class SessionOutcome {
   bool get success => error == null;
 }
 
+/// One subtitle stream embedded inside a finished media file.
+class EmbeddedSubtitleTrack {
+  const EmbeddedSubtitleTrack({
+    required this.index,
+    required this.language,
+    required this.codec,
+    required this.codecName,
+  });
+
+  /// Stream index inside the container (ffmpeg/ffprobe numbering).
+  final int index;
+
+  /// Language tag from the container, '' when the stream has none.
+  final String language;
+
+  /// Codec name such as 'subrip', 'mov_text', 'ass', or '' when unknown.
+  final String codec;
+
+  /// Human title from the container, '' when the stream has none.
+  final String codecName;
+}
+
 /// A running download, streaming progress events.
 abstract class TalosDownloadSession {
   Stream<EngineProgress> get events;
@@ -31,16 +53,45 @@ abstract class TalosEngine {
   /// Downloads or repairs the managed engine if needed. [force] re-downloads
   /// even when a working engine is already present (desktop only).
   /// [channel] picks the yt-dlp release channel: `stable` or `nightly`.
-  Future<void> ensureReady({void Function(String phase, double fraction)? onPhase, bool force = false, String channel = 'stable'});
+  Future<void> ensureReady({
+    void Function(String phase, double fraction)? onPhase,
+    bool force = false,
+    String channel = 'stable',
+  });
 
   Future<MediaProbe> probe(String url, {String proxy = ''});
 
-  TalosDownloadSession download(DownloadRequest request, {required bool ffmpegAvailable});
+  TalosDownloadSession download(
+    DownloadRequest request, {
+    required bool ffmpegAvailable,
+  });
 
   /// Runs a user template and yields raw log lines.
-  Stream<String> runCustomCommand(String template, String url, {String? workingDir});
+  Stream<String> runCustomCommand(
+    String template,
+    String url, {
+    String? workingDir,
+  });
 
   /// Stops a running custom command when the platform can reach it. Desktop
   /// stops it by cancelling the stream; Android needs this explicit call.
   Future<void> cancelCustomCommand() async {}
+
+  /// Lists subtitle streams embedded in a finished local media file, so
+  /// the player can offer them next to sidecar tracks. Empty when the
+  /// file has none, the platform cannot inspect it (content URIs), or
+  /// probing fails. Implementations must never throw.
+  Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
+    String filePath,
+  ) async => const [];
+
+  /// Extracts one embedded subtitle stream to a caller-chosen output
+  /// path (an .srt sidecar the player can decode). Returns false when
+  /// extraction is unsupported or fails. Implementations must never
+  /// throw.
+  Future<bool> extractEmbeddedSubtitle({
+    required String mediaPath,
+    required int streamIndex,
+    required String outputPath,
+  }) async => false;
 }

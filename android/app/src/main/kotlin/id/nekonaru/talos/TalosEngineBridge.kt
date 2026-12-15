@@ -173,6 +173,43 @@ class TalosEngineBridge(private val application: Application) {
                     }
                     result.success(true)
                 }
+                "list_subtitle_tracks" -> {
+                    val filePath = call.argument<String>("filePath") ?: ""
+                    if (filePath.isNullOrEmpty()) {
+                        result.success("[]")
+                        return@setMethodCallHandler
+                    }
+                    workerPool.execute {
+                        val output = try {
+                            ensureStarted()
+                            Python.getInstance().getModule("talos_engine")
+                                .callAttr("list_subtitle_tracks", filePath)?.toString() ?: "[]"
+                        } catch (e: Exception) {
+                            "[]"
+                        }
+                        mainHandler.post { result.success(output) }
+                    }
+                }
+                "extract_subtitle" -> {
+                    val filePath = call.argument<String>("filePath") ?: ""
+                    val streamIndex = call.argument<Int>("streamIndex") ?: -1
+                    val outputPath = call.argument<String>("outputPath") ?: ""
+                    if (filePath.isEmpty() || outputPath.isEmpty() || streamIndex < 0) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+                    workerPool.execute {
+                        val ok = try {
+                            ensureStarted()
+                            val status = Python.getInstance().getModule("talos_engine")
+                                .callAttr("extract_subtitle", filePath, streamIndex, outputPath)?.toString()
+                            status == "ok"
+                        } catch (e: Exception) {
+                            false
+                        }
+                        mainHandler.post { result.success(ok) }
+                    }
+                }
                 "cancel_custom" -> {
                     controlPool.execute {
                         try {

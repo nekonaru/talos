@@ -4,9 +4,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:open_file/open_file.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../app_scope.dart';
+import '../core/engine/engine.dart' show EmbeddedSubtitleTrack;
 import '../core/history_store.dart';
 import '../core/resume_store.dart';
 import '../core/storage_bridge.dart';
@@ -101,24 +103,35 @@ bool isSubtitleSidecarFor(String fileName, String mediaFileName) {
   return lower == '$stem.srt' || lower == '$stem.vtt';
 }
 
-/// One subtitle sidecar found next to a media file.
+/// One subtitle track the player can show: either a sidecar file next
+/// to the media, or a stream embedded inside the media itself. Embedded
+/// tracks carry a synthetic [path] in the cache directory once extracted.
 class CaptionTrack {
   const CaptionTrack({
     required this.path,
     required this.fileName,
     required this.language,
     required this.isVtt,
+    this.embeddedIndex,
   });
 
   final String path;
   final String fileName;
 
-  /// Language code parsed from a `stem.lang.ext` name, or '' when the
-  /// file has no language segment.
+  /// Language code parsed from a `stem.lang.ext` name (or from the
+  /// container for embedded tracks), or '' when unknown.
   final String language;
   final bool isVtt;
 
-  String get label => language.isEmpty ? fileName : language;
+  /// Stream index when this track is embedded in the media file.
+  final int? embeddedIndex;
+
+  bool get isEmbedded => embeddedIndex != null;
+
+  String get label {
+    if (language.isNotEmpty) return language;
+    return fileName;
+  }
 }
 
 /// Parses the sidecars for [mediaFileName] out of a directory listing.
@@ -250,6 +263,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _ccAvailable = false;
   List<CaptionTrack> _ccTracks = const [];
   CaptionTrack? _ccSelected;
+  List<EmbeddedSubtitleTrack> _embeddedTracks = const [];
   final Map<String, String> _ccChoiceByEntry = {};
   DateTime? _lastMediaPush;
   bool? _lastMediaPlaying;
@@ -317,6 +331,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
           ]);
           final remembered = _ccChoiceByEntry[entry.id];
           final settings = TalosScope.read(context).settings.value;
+          // Embedded streams are offered next to sidecars. Probing is
+          // best-effort and cached in state for the menu; nothing is
+          // extracted until the user picks one.
+          List<EmbeddedSubtitleTrack> embedded = const [];
+          try {
+            embedded = await TalosScope.read(context).engine
+                .embeddedSubtitleTracks(path);
+          } catch (_) {
+            embedded = const [];
+          }
           final chosen = remembered != null
               ? (tracks.where((t) => t.path == remembered).firstOrNull ??
                     pickCaptionTrack(
@@ -330,6 +354,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           if (mounted) {
             setState(() {
               _ccTracks = tracks;
+              _embeddedTracks = embedded;
               _ccSelected = chosen;
             });
           }
@@ -489,6 +514,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _captionText = '';
       _ccAvailable = false;
       _ccTracks = const [];
+      _embeddedTracks = const [];
       _ccSelected = null;
       _upNext = null;
       _controlsVisible = true;
@@ -862,7 +888,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
   Future<void> _selectCaptionTrack(CaptionTrack track) async {
     if (identical(_ccSelected, track) || _switching) return;
     _ccChoiceByEntry[_entry.id] = track.path;
-    setState(() => _ccSelected = track);
+    var effective = track;
+    if (track.isEmbedded) {
+      final extracted = await _extractEmbeddedTrack(track);
+      if (extracted == null) return;
+      effective = extracted;
+    }
+    setState(() => _ccSelected = effective);
     final controller = _controller;
     if (controller == null) return;
     controller.removeListener(_onTick);
@@ -879,6 +911,45 @@ class _PlayerScreenState extends State<PlayerScreen> {
     // _load seeds the changed position through the resume store, which
     // _persistPosition just wrote, so playback continues in place.
     unawaited(_load(_entry));
+  }
+
+  /// Extracts an embedded subtitle stream to a cache sidecar named
+  /// after its entry and stream index, then returns it as a track.
+  /// Returns null (and leaves the current track untouched) on failure.
+  Future<CaptionTrack?> _extractEmbeddedTrack(CaptionTrack track) async {
+    final index = track.embeddedIndex;
+    final entry = _entry;
+    if (index == null || entry.filePath.startsWith('content://')) {
+      return null;
+    }
+    try {
+      final engine = TalosScope.read(context).engine;
+      final cache = await getTemporaryDirectory();
+      final dir = Directory(
+        '${cache.path}${Platform.pathSeparator}talos-captions',
+      );
+      await dir.create(recursive: true);
+      final stem = entry.filePath
+          .split(RegExp(r'[/\\]'))
+          .last
+          .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      final outputPath = '${dir.path}${Platform.pathSeparator}$stem.$index.srt';
+      final ok = await engine.extractEmbeddedSubtitle(
+        mediaPath: entry.filePath,
+        streamIndex: index,
+        outputPath: outputPath,
+      );
+      if (!ok) return null;
+      return CaptionTrack(
+        path: outputPath,
+        fileName: outputPath.split(RegExp(r'[/\\]')).last,
+        language: track.language,
+        isVtt: false,
+        embeddedIndex: index,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   void _setRepeatStart() {
@@ -1110,6 +1181,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                   ccSelected: _ccSelected,
                   onSelectCcTrack: (track) =>
                       unawaited(_selectCaptionTrack(track)),
+                  embeddedTracks: _embeddedTracks,
+                  entryId: entry.id,
                 ),
               ),
             ),
@@ -1345,6 +1418,8 @@ class _PlayerControls extends StatefulWidget {
     required this.ccTracks,
     required this.ccSelected,
     required this.onSelectCcTrack,
+    required this.embeddedTracks,
+    required this.entryId,
   });
 
   final VideoPlayerController controller;
@@ -1366,6 +1441,8 @@ class _PlayerControls extends StatefulWidget {
   final List<CaptionTrack> ccTracks;
   final CaptionTrack? ccSelected;
   final void Function(CaptionTrack track) onSelectCcTrack;
+  final List<EmbeddedSubtitleTrack> embeddedTracks;
+  final String entryId;
 
   @override
   State<_PlayerControls> createState() => _PlayerControlsState();
@@ -1671,7 +1748,8 @@ class _PlayerControlsState extends State<_PlayerControls> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (widget.ccTracks.length > 1)
+                      if (widget.ccTracks.length > 1 ||
+                          widget.embeddedTracks.isNotEmpty)
                         PopupMenuButton<String>(
                           tooltip: l.ccTrack,
                           icon: Icon(
@@ -1682,11 +1760,38 @@ class _PlayerControlsState extends State<_PlayerControls> {
                                 ? Theme.of(context).colorScheme.primary
                                 : Colors.white,
                           ),
-                          onSelected: (path) {
+                          onSelected: (value) {
+                            if (value.startsWith('embedded:')) {
+                              final index = int.tryParse(
+                                value.substring('embedded:'.length),
+                              );
+                              final embedded = widget.embeddedTracks
+                                  .cast<EmbeddedSubtitleTrack?>()
+                                  .firstWhere(
+                                    (t) => t?.index == index,
+                                    orElse: () => null,
+                                  );
+                              if (embedded != null) {
+                                widget.onSelectCcTrack(
+                                  CaptionTrack(
+                                    path: 'embedded:$index',
+                                    fileName: embedded.codecName.isNotEmpty
+                                        ? embedded.codecName
+                                        : (embedded.language.isNotEmpty
+                                              ? embedded.language
+                                              : '#${embedded.index}'),
+                                    language: embedded.language,
+                                    isVtt: false,
+                                    embeddedIndex: embedded.index,
+                                  ),
+                                );
+                              }
+                              return;
+                            }
                             final track = widget.ccTracks
                                 .cast<CaptionTrack?>()
                                 .firstWhere(
-                                  (t) => t?.path == path,
+                                  (t) => t?.path == value,
                                   orElse: () => null,
                                 );
                             if (track != null) widget.onSelectCcTrack(track);
@@ -1711,6 +1816,38 @@ class _PlayerControlsState extends State<_PlayerControls> {
                                   ],
                                 ),
                               ),
+                            if (widget.embeddedTracks.isNotEmpty) ...[
+                              const PopupMenuDivider(),
+                              for (final embedded in widget.embeddedTracks)
+                                PopupMenuItem(
+                                  value: 'embedded:${embedded.index}',
+                                  child: Row(
+                                    children: [
+                                      if (widget.ccSelected?.embeddedIndex ==
+                                          embedded.index)
+                                        const Icon(Icons.check, size: 18)
+                                      else
+                                        const SizedBox(width: 26),
+                                      const Icon(
+                                        Icons.movie_outlined,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          embedded.codecName.isNotEmpty
+                                              ? embedded.codecName
+                                              : (embedded.language.isNotEmpty
+                                                    ? embedded.language
+                                                    : '#${embedded.index}'),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
                           ],
                         )
                       else if (widget.ccAvailable)

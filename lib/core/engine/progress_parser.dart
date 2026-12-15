@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'engine.dart';
 import 'models.dart';
 
 final RegExp _percent = RegExp(r'(\d{1,3}(?:\.\d+)?)%');
@@ -298,4 +299,76 @@ MediaProbe parseProbeJson(String body) {
     formats: formats,
     subtitleLangs: subtitleLangs,
   );
+}
+
+/// Parses the Android engine's subtitle track list (a JSON array of
+/// {index, language, codec, title} objects from FFmpegKit's
+/// MediaInformation). Total by design: bad payloads yield an empty
+/// list, matching the desktop probe behavior.
+List<EmbeddedSubtitleTrack> parseEmbeddedSubtitleTracks(String body) {
+  Object? decoded;
+  try {
+    decoded = jsonDecode(body);
+  } catch (_) {
+    return const [];
+  }
+  if (decoded is! List) return const [];
+  final tracks = <EmbeddedSubtitleTrack>[];
+  for (final item in decoded) {
+    if (item is! Map<String, dynamic>) continue;
+    final index = item['index'];
+    if (index is! int || index < 0) continue;
+    tracks.add(
+      EmbeddedSubtitleTrack(
+        index: index,
+        language: item['language']?.toString().trim() ?? '',
+        codec: item['codec']?.toString() ?? '',
+        codecName: item['title']?.toString().trim() ?? '',
+      ),
+    );
+  }
+  tracks.sort((a, b) => a.index.compareTo(b.index));
+  return tracks;
+}
+
+/// Parses `ffprobe -show_streams -of json` output into the subtitle
+/// streams it contains. Pure and total: malformed payloads, missing
+/// fields, and non-subtitle streams are skipped, never thrown. The
+/// result is sorted by stream index so menu order is stable.
+List<EmbeddedSubtitleTrack> parseFfprobeSubtitleTracks(String body) {
+  Object? decoded;
+  try {
+    decoded = jsonDecode(body);
+  } catch (_) {
+    return const [];
+  }
+  if (decoded is! Map<String, dynamic>) return const [];
+  final rawStreams = decoded['streams'];
+  if (rawStreams is! List) return const [];
+  final tracks = <EmbeddedSubtitleTrack>[];
+  for (final item in rawStreams) {
+    if (item is! Map<String, dynamic>) continue;
+    if (item['codec_type']?.toString() != 'subtitle') continue;
+    final index = item['index'];
+    if (index is! int) continue;
+    String tag(String key) {
+      final tags = item['tags'];
+      if (tags is Map<String, dynamic>) {
+        final value = tags[key];
+        if (value != null) return value.toString().trim();
+      }
+      return '';
+    }
+
+    tracks.add(
+      EmbeddedSubtitleTrack(
+        index: index,
+        language: tag('language'),
+        codec: item['codec_name']?.toString() ?? '',
+        codecName: tag('title'),
+      ),
+    );
+  }
+  tracks.sort((a, b) => a.index.compareTo(b.index));
+  return tracks;
 }
