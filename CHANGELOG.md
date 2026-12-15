@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.113.0
+
+Smoother lists and motion that respects your settings everywhere: entrances play once per item, the player fade honors reduce-motion, and the intro follows the in-app switch.
+
+### Improvements
+
+- **List entrances play once.** Finished downloads (list and grid) reused the entrance animation every time an item scrolled back into view, because lazy lists recycle their children. They now use the same first-appearance guard as the task list: fade and rise on first display only, then render instantly. Home recent cards gain the same entrance, so all three lists settle in consistently.
+- **Player controls respect reduce-motion.** The controls fade ignored the setting and always animated over 150 ms. It now drops to zero duration when motion is off and uses the emphasized curve otherwise, matching tab transitions.
+- **Intro follows the in-app switch.** The intro read only the system animation flag. It now checks the in-app reduce-motion override first (negated correctly: the override is an enabled flag), so the switch the user set in Settings is honored from the very first frame.
+- **Skeleton pulse stops cleanly.** Turning motion off while a skeleton pulses left the ticker running behind a static box. The controller now stops (deferred past the build phase, where mutating it would be unsafe).
+- **224 tests passing**, analyzer clean and zero em/en dashes, including widget tests for the stagger instant-render path and the intro override fast path.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.113.0-windows-x64.zip`. Linux: `Talos-v0.113.0-linux-x64.tar.gz`. macOS: `Talos-v0.113.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.112.0
 
 CI actions move off deprecated Node 20 runtimes, and the engine-setup bar announces its percent to screen readers.

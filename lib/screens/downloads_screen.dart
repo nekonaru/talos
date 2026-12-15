@@ -71,6 +71,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
   String _collectionFilter = '';
   final Set<String> _selectedIds = <String>{};
   final Set<String> _animatedTaskIds = <String>{};
+  final Set<String> _animatedFinishedIds = <String>{};
   bool _selectionMode = false;
 
   @override
@@ -768,6 +769,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     // Entrance animation bookkeeping stays bounded across a long session.
     if (tasks.isEmpty) _animatedTaskIds.clear();
     final history = manager.history.entries;
+    if (history.isEmpty) _animatedFinishedIds.clear();
     // This screen rebuilds on every throttled progress tick. Sorting up to 300
     // history rows each time is wasted work, so cache by store revision and
     // the active filter values.
@@ -1266,8 +1268,12 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                       itemCount: finished.length,
                       itemBuilder: (context, index) {
                         final entry = finished[index];
+                        // Same first-appear rule as the task list: grid
+                        // cells recycle on scroll and must not replay.
+                        final firstBuild = _animatedFinishedIds.add(entry.id);
                         return TalosStaggerItem(
                           index: index,
+                          animate: firstBuild,
                           child: _HistoryGridCard(
                             entry: entry,
                             selectionMode: _selectionMode,
@@ -1293,6 +1299,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                       separatorBuilder: (_, _) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         final entry = finished[index];
+                        final firstBuild = _animatedFinishedIds.add(entry.id);
                         return Dismissible(
                           key: ValueKey('history-${entry.id}'),
                           // A swipe would delete a row the user is selecting.
@@ -1318,6 +1325,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                           ),
                           child: TalosStaggerItem(
                             index: index,
+                            animate: firstBuild,
                             child: _HistoryCard(
                               entry: entry,
                               compact: manager.settings.value.compactCards,
