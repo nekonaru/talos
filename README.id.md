@@ -156,7 +156,7 @@
 | **Folder penyimpanan** | Wawasan mengelompokkan unduhan selesai per folder beserta jumlah dan ukuran |
 | **Jaga penyimpanan** | Tahan unduhan baru saat ruang kosong di bawah ambang pilihan |
 | **Chip status** | Beranda menampilkan WiFi, pengisian daya, dan baterai rendah di Android |
-| **Kepadatan adaptif** | Pilih kartu ringkas atau nyaman, dengan getar opsional |
+| **Kepadatan adaptif** | Pilih kartu ringkas atau nyaman, dengan getar opsional pada aksi utama |
 | **Warna aksen** | Lima warna aksen: bronze, laurel, aegean, oxblood, marble |
 | **Antarmuka dwibahasa** | English (bawaan) dan Bahasa Indonesia, dapat diganti di dalam aplikasi di Pengaturan atau dari bahasa sistem |
 | **Kurangi motion** | Sakelar dalam aplikasi yang mematikan animasi walau sistem mengizinkannya |
@@ -179,7 +179,7 @@
 | **Pintasan aplikasi** | Tahan ikon Android untuk Cari tautan, Unduhan, dan Jeda antrean |
 | **Pencarian terpadu** | Cari tautan tersimpan dan unduhan terbaru dari Beranda |
 | **Grafik kecepatan** | Sparkline kecepatan langsung pada kartu tugas yang berjalan |
-| **Diagnostik** | Status engine dan antrean hanya-baca, plus penampil log crash dengan salin dan bersihkan |
+| **Diagnostik** | Status engine dan antrean hanya-baca, ringkasan sesi berisi versi aplikasi dan hitungan antrean, plus penampil log crash dengan salin dan bersihkan |
 | **Impor riwayat CSV** | Pulihkan baris riwayat dari CSV yang pernah diekspor |
 | **Ukuran teks** | Pilih skala teks minimum terpisah dari pengaturan sistem |
 | **Ekspor M3U** | Ekspor entri playlist terpilih sebagai file M3U |
@@ -250,9 +250,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.107.0-windows-x64.zip`
-   - Linux: `Talos-v0.107.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.107.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.108.0-windows-x64.zip`
+   - Linux: `Talos-v0.108.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.108.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]

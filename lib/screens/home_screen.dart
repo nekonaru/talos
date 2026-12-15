@@ -13,6 +13,7 @@ import '../core/format.dart';
 import '../core/design_tokens.dart';
 import '../core/download_manager.dart' show requestFromSettings;
 import '../core/history_store.dart';
+import '../core/motion.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
 import 'configure_screen.dart';
@@ -473,6 +474,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// per-download choices; this is the fast lane for "just download it".
   Future<void> _quickDownload() async {
     if (_busy) return;
+    feedbackTapAt(context);
     final combined = mergeLinkStack(_linkStack, _urlController.text);
     final l = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
@@ -489,6 +491,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       if (!mounted) return;
       if (result.queued > 0) {
+        feedbackTapAt(context);
         setState(() {
           _linkStack.clear();
           _urlController.clear();
@@ -520,6 +523,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _handleFetch() {
+    feedbackTapAt(context);
     // A non-empty stack wins: Fetch queues the whole stack (plus anything
     // still typed in the field) through the batch path, one by one.
     if (_linkStack.isNotEmpty) {
@@ -741,6 +745,7 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
       if (!mounted) return;
+      if (queued > 0) feedbackTapAt(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l.batchQueued(queued, urls.length))),
       );

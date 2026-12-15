@@ -10,6 +10,7 @@ import 'package:video_player/video_player.dart';
 import '../app_scope.dart';
 import '../core/engine/engine.dart' show EmbeddedSubtitleTrack;
 import '../core/history_store.dart';
+import '../core/motion.dart';
 import '../core/resume_store.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
@@ -525,11 +526,13 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _next() {
+    feedbackTapAt(context);
     final next = nextQueueIndex(_index, _queue.length);
     if (next != null) unawaited(_switchTo(next));
   }
 
   void _previous() {
+    feedbackTapAt(context);
     final controller = _controller;
     // Well into a track, Previous restarts it (common player behavior).
     // Without a controller (a failed item on the error screen) there is
@@ -632,6 +635,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _togglePlay() {
+    feedbackTapAt(context);
     final controller = _controller;
     if (controller == null) return;
     final value = controller.value;
@@ -646,6 +650,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
   }
 
   void _seekBy(Duration delta) {
+    feedbackTapAt(context);
     final controller = _controller;
     if (controller == null) return;
     final value = controller.value;

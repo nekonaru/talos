@@ -1166,29 +1166,37 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                             compact: manager.settings.value.compactCards,
                             task: task,
                             onCancel: () {
-                              feedbackImpact(
-                                TalosScope.read(context)
-                                    .settings
-                                    .value
-                                    .hapticsEnabled,
-                              );
+                              feedbackImpactAt(context);
                               unawaited(manager.cancel(task));
                             },
                             onRetry: () {
-                              feedbackImpact(
-                                TalosScope.read(context)
-                                    .settings
-                                    .value
-                                    .hapticsEnabled,
-                              );
+                              feedbackImpactAt(context);
                               unawaited(manager.retry(task));
                             },
-                            onRemove: () => manager.removeTask(task),
-                            onPause: () => unawaited(manager.pauseTask(task)),
-                            onResume: () => unawaited(manager.resumeTask(task)),
-                            onMoveUp: () => manager.moveTask(task, -1),
-                            onMoveDown: () => manager.moveTask(task, 1),
-                            onRunNext: () => manager.promoteTask(task),
+                            onRemove: () {
+                              feedbackTapAt(context);
+                              manager.removeTask(task);
+                            },
+                            onPause: () {
+                              feedbackTapAt(context);
+                              unawaited(manager.pauseTask(task));
+                            },
+                            onResume: () {
+                              feedbackTapAt(context);
+                              unawaited(manager.resumeTask(task));
+                            },
+                            onMoveUp: () {
+                              feedbackTapAt(context);
+                              manager.moveTask(task, -1);
+                            },
+                            onMoveDown: () {
+                              feedbackTapAt(context);
+                              manager.moveTask(task, 1);
+                            },
+                            onRunNext: () {
+                              feedbackTapAt(context);
+                              manager.promoteTask(task);
+                            },
                             onTap: () =>
                                 unawaited(_showTaskDetail(context, task)),
                             onShowLog: () => _showLog(context, task),
@@ -1900,9 +1908,15 @@ class _TaskCard extends StatelessWidget {
               const SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: task.progress.clamp(0.0, 1.0),
-                  minHeight: 6,
+                child: Semantics(
+                  label: statusLabel,
+                  value: '${pct.round()}%',
+                  child: ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: task.progress.clamp(0.0, 1.0),
+                      minHeight: 6,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 8),

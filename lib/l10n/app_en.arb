@@ -545,6 +545,24 @@
   "ffmpeg": "FFmpeg",
   "activeTasks": "Queue state",
   "pendingTasks": "Tasks in list",
+  "sessionSummary": "Session summary",
+  "appVersion": "App version",
+  "historyCount": "Finished downloads",
+  "queueCounts": "Queue by status",
+  "queueCountsValue": "{running} running, {queued} queued, {paused} paused",
+  "@queueCountsValue": {
+    "placeholders": {
+      "running": {
+        "type": "int"
+      },
+      "queued": {
+        "type": "int"
+      },
+      "paused": {
+        "type": "int"
+      }
+    }
+  },
   "searchSavedAndRecent": "Search saved links and recent downloads",
   "searchResults": "Search results",
   "setupTitle": "Quick setup",

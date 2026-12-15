@@ -551,6 +551,24 @@
   "ffmpeg": "FFmpeg",
   "activeTasks": "Status antrean",
   "pendingTasks": "Jumlah tugas",
+  "sessionSummary": "Ringkasan sesi",
+  "appVersion": "Versi aplikasi",
+  "historyCount": "Unduhan selesai",
+  "queueCounts": "Antrean per status",
+  "queueCountsValue": "{running} berjalan, {queued} antre, {paused} jeda",
+  "@queueCountsValue": {
+    "placeholders": {
+      "running": {
+        "type": "int"
+      },
+      "queued": {
+        "type": "int"
+      },
+      "paused": {
+        "type": "int"
+      }
+    }
+  },
   "searchSavedAndRecent": "Cari tautan tersimpan dan unduhan terbaru",
   "searchResults": "Hasil pencarian",
   "setupTitle": "Penyiapan cepat",

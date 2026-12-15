@@ -18,6 +18,7 @@ import '../core/playlist_export.dart';
 import '../core/format.dart';
 import '../core/app_events.dart';
 import '../core/history_store.dart';
+import '../core/motion.dart';
 import '../core/preset_store.dart';
 import '../gen/app_localizations.dart';
 
@@ -387,6 +388,7 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
     );
 
     if (!mounted) return;
+    feedbackTapAt(context);
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     navigator.maybePop();
