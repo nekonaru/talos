@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/app_info.dart';
+import '../core/motion.dart' show motionOverride;
 import '../core/theme.dart';
 import '../gen/app_localizations.dart';
 
@@ -40,8 +41,12 @@ class _IntroScreenState extends State<IntroScreen> with TickerProviderStateMixin
     super.initState();
     // Read the setting before starting the animation. didChangeDependencies
     // runs after initState, which would be too late to gate the entrance.
-    _reducedMotion =
-        WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+    // The in-app reduce-motion override wins over the system flag,
+    // like everywhere else; motionOverride is an "enabled" flag, so
+    // it is negated here. Null means follow the system.
+    _reducedMotion = motionOverride != null
+        ? !motionOverride!
+        : WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
     _entrance = AnimationController(vsync: this, duration: TalosIntroMotion.introEntrance);
     _exit = AnimationController(vsync: this, duration: TalosIntroMotion.introExit);
 

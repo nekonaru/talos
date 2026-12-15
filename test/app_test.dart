@@ -51,6 +51,9 @@ import 'package:talos/screens/configure_screen.dart';
 import 'package:talos/screens/diagnostics_screen.dart';
 import 'package:talos/screens/error_message.dart';
 import 'package:talos/screens/settings_screen.dart' show SettingsScreen;
+import 'package:talos/widgets/motion_widgets.dart';
+import 'package:talos/core/motion.dart';
+import 'package:talos/screens/intro_screen.dart';
 import 'package:talos/screens/player_screen.dart';
 import 'package:talos/core/storage_bridge.dart';
 import 'package:talos/core/storage_cleanup.dart';
@@ -522,6 +525,66 @@ void main() {
     // Dialog shows the same title plus a Close action.
     expect(find.text('Close'), findsWidgets);
     await tester.runAsync(() async => manager.resetAll());
+  });
+
+  testWidgets('stagger item renders instantly when animate is false', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: TalosStaggerItem(
+          index: 3,
+          animate: false,
+          child: Text('settled'),
+        ),
+      ),
+    );
+    // No entrance tween at all: lists pass animate=false on recycle so
+    // scrolling back into view cannot replay the fade.
+    expect(
+      find.byWidgetPredicate((w) => w is TweenAnimationBuilder<double>),
+      findsNothing,
+    );
+    expect(find.text('settled'), findsOneWidget);
+  });
+
+  testWidgets('stagger item animates in by default', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: TalosStaggerItem(index: 0, child: Text('entering')),
+      ),
+    );
+    expect(
+      find.byWidgetPredicate((w) => w is TweenAnimationBuilder<double>),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle();
+    final opacity = tester.widget<Opacity>(find.byType(Opacity));
+    expect(opacity.opacity, 1);
+    expect(find.text('entering'), findsOneWidget);
+  });
+
+  testWidgets('intro honors the in-app reduce-motion override', (tester) async {
+    // motionOverride is an "enabled" flag: false forces motion off even
+    // though the test platform reports animations allowed. The intro
+    // must finish on the fast path, not after entrance plus hold.
+    motionOverride = false;
+    addTearDown(() => motionOverride = null);
+    var done = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('en')],
+        home: IntroScreen(onDone: () => done = true),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(done, isTrue);
   });
 
   testWidgets('section label exposes header semantics', (tester) async {

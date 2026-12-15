@@ -7,15 +7,24 @@ import '../core/motion.dart';
 ///
 /// The delay grows with [index] up to a cap, so a long list settles quickly
 /// instead of cascading forever. Reduced motion renders the child as-is.
+/// Callers in lazy lists pass [animate] as false after an item's first
+/// appearance, so scrolling an item off-screen and back does not replay
+/// the entrance every time ListView recycles it.
 class TalosStaggerItem extends StatelessWidget {
-  const TalosStaggerItem({super.key, required this.index, required this.child});
+  const TalosStaggerItem({
+    super.key,
+    required this.index,
+    required this.child,
+    this.animate = true,
+  });
 
   final int index;
   final Widget child;
+  final bool animate;
 
   @override
   Widget build(BuildContext context) {
-    if (!motionEnabled(context)) return child;
+    if (!animate || !motionEnabled(context)) return child;
     final delay = staggerDelay(context, index);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
@@ -75,7 +84,17 @@ class _TalosSkeletonState extends State<TalosSkeleton>
         borderRadius: BorderRadius.circular(widget.radius),
       ),
     );
-    if (!motionEnabled(context)) return box;
+    if (!motionEnabled(context)) {
+      // Stop the pulse instead of leaving the ticker running behind a
+      // static box. Deferred: mutating the controller during build is
+      // not safe.
+      if (_controller.isAnimating) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _controller.stop();
+        });
+      }
+      return box;
+    }
     if (!_controller.isAnimating) _controller.repeat(reverse: true);
     return ExcludeSemantics(
       child: FadeTransition(

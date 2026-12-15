@@ -1159,7 +1159,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
               ),
             AnimatedOpacity(
               opacity: _controlsVisible ? 1 : 0,
-              duration: const Duration(milliseconds: 150),
+              // Honors reduced motion like every other fade in the app.
+              duration: motionDuration(
+                context,
+                const Duration(milliseconds: 150),
+              ),
+              curve: TalosMotion.emphasizedCurve,
               child: IgnorePointer(
                 ignoring: !_controlsVisible,
                 child: _PlayerControls(

@@ -1206,27 +1206,33 @@ class _HomeScreenState extends State<HomeScreen> {
                           onUndo: () => manager.history.restore(entry),
                         );
                       },
-                      child: Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: ListTile(
-                          leading: Hero(
-                            tag: historyHeroTag(entry.id, source: 'home'),
-                            child: HistoryThumbnail(entry: entry),
+                      // Entrance matches Downloads/Finished. The
+                      // Dismissible key keeps the element (and its
+                      // finished entrance) stable across rebuilds.
+                      child: TalosStaggerItem(
+                        index: recent.indexOf(entry),
+                        child: Card(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            leading: Hero(
+                              tag: historyHeroTag(entry.id, source: 'home'),
+                              child: HistoryThumbnail(entry: entry),
+                            ),
+                            title: Text(
+                              entry.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              [
+                                formatDate(entry.dateMs),
+                                formatBytes(entry.sizeBytes),
+                              ].where((s) => s.isNotEmpty).join('  ·  '),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                            trailing: const Icon(Icons.open_in_new, size: 18),
+                            onTap: () => _openFile(entry),
                           ),
-                          title: Text(
-                            entry.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            [
-                              formatDate(entry.dateMs),
-                              formatBytes(entry.sizeBytes),
-                            ].where((s) => s.isNotEmpty).join('  ·  '),
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          trailing: const Icon(Icons.open_in_new, size: 18),
-                          onTap: () => _openFile(entry),
                         ),
                       ),
                     ),
