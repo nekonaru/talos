@@ -49,6 +49,7 @@ import 'package:talos/app_scope.dart' show TalosScope;
 import 'package:talos/gen/app_localizations.dart';
 import 'package:talos/screens/configure_screen.dart';
 import 'package:talos/screens/diagnostics_screen.dart';
+import 'package:talos/screens/error_message.dart';
 import 'package:talos/screens/player_screen.dart';
 import 'package:talos/core/storage_bridge.dart';
 import 'package:talos/core/storage_cleanup.dart';
@@ -1064,6 +1065,67 @@ void main() {
     );
     expect(missing, contains('yt-dlp version: -'));
     expect(missing, contains('FFmpeg: -'));
+  });
+
+  test(
+    'localizeEngineError maps common failures and passes unknown through',
+    () async {
+      final l = await AppLocalizations.delegate.load(const Locale('en'));
+      String? map(String text) => localizeEngineError(l, text);
+      expect(map('stalled'), contains('stopped by the watchdog'));
+      expect(map('ERROR: HTTP Error 429: Too Many Requests'), contains('429'));
+      expect(
+        map('ERROR: Unsupported URL: https://example.com/x'),
+        contains('not a supported'),
+      );
+      expect(
+        map('Requested format is not available'),
+        contains('No downloadable format'),
+      );
+      expect(
+        map('urlopen error [Errno 104] Connection reset by peer'),
+        contains('Network problem'),
+      );
+      expect(map('HTTP Error 410: Gone'), contains('video is unavailable'));
+      // Pre-existing mappings keep working after the refactor.
+      expect(map('HTTP Error 403: Forbidden'), contains('403'));
+      expect(map('This video is unavailable'), contains('unavailable'));
+      expect(map('ERROR: Private video'), contains('private'));
+      expect(map('some totally unknown failure'), isNull);
+    },
+  );
+
+  testWidgets('failed task card shows unrecognized errors unchanged', (
+    tester,
+  ) async {
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: BrokenStreamEngine());
+      await manager.settings.mutate((s) => s.copyWith(autoRetryAttempts: 0));
+      await manager.enqueue(
+        DownloadRequest(
+          url: 'https://example.invalid/broken',
+          videoMode: true,
+          outputDir: 'out',
+        ),
+        title: 'Broken card video',
+        kind: HistoryKind.video,
+      );
+      for (var i = 0; i < 300; i++) {
+        if (manager.tasks.isNotEmpty &&
+            manager.tasks.first.status == TaskStatus.failed) {
+          break;
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    expect(manager.tasks.first.status, TaskStatus.failed);
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Downloads'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('event stream'), findsWidgets);
+    await tester.runAsync(() async => manager.resetAll());
   });
 
   test('site breakdown groups by host largest first', () {

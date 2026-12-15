@@ -844,11 +844,17 @@ class _TypeRow extends StatelessWidget {
         const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: share.clamp(0.0, 1.0),
-            minHeight: 8,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            color: color,
+          child: Semantics(
+            label: label,
+            value: '${(share.clamp(0.0, 1.0) * 100).round()}%',
+            child: ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: share.clamp(0.0, 1.0),
+                minHeight: 8,
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                color: color,
+              ),
+            ),
           ),
         ),
       ],
