@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.114.0
+
+Bottom sheets join the shared radius scale, a dead design token is removed, and the last CI action moves to a supported runtime.
+
+### Improvements
+
+- **Sheet radius from tokens.** Bottom sheets were the one surface still using the platform default corner radius (28). They now use the shared sheet token (top corners at 20, matching dialogs), so sheets, dialogs, and cards follow one radius scale.
+- **Dead elevation token removed.** The hand-rolled shadow scale had no callers: surfaces are flat (outlined cards, tonal containers) and Material elevation handles the little shadow there is. Removing it keeps the token file to values the app actually uses.
+- **download-artifact v7.** The release job was the last step still flagged for a deprecated Node 20 runtime. v7 was checked against its release notes first: it only defaults to Node 24 (v6 still defaulted to Node 20, and v8 changes download behavior for direct uploads, which this pipeline does not use). Uploads stay on v5 and permissions are unchanged.
+- **225 tests passing**, analyzer clean and zero em/en dashes, including a theme test that pins sheet and dialog radii to the tokens.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.114.0-windows-x64.zip`. Linux: `Talos-v0.114.0-linux-x64.tar.gz`. macOS: `Talos-v0.114.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.113.0
 
 Smoother lists and motion that respects your settings everywhere: entrances play once per item, the player fade honors reduce-motion, and the intro follows the in-app switch.

@@ -5,6 +5,21 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.114.0
+
+Bottom sheet bergabung ke skala radius bersama, token desain mati dihapus, dan action CI terakhir berpindah ke runtime yang didukung.
+
+### Peningkatan
+
+- **Radius sheet dari token.** Bottom sheet adalah satu-satunya permukaan yang masih memakai radius sudut default platform (28). Kini memakai token sheet bersama (sudut atas 20, sama dengan dialog), sehingga sheet, dialog, dan kartu mengikuti satu skala radius.
+- **Token elevation mati dihapus.** Skala shadow buatan tangan tidak punya pemanggil: permukaan datar (kartu beroutline, container tonal) dan elevation Material menangani shadow yang ada. Menghapusnya menjaga file token hanya berisi nilai yang benar-benar dipakai aplikasi.
+- **download-artifact v7.** Job release adalah langkah terakhir yang masih ditandai runtime Node 20 deprecated. v7 diperiksa release notes-nya lebih dulu: hanya menjadikan Node 24 sebagai default (v6 masih default Node 20, dan v8 mengubah perilaku unduhan untuk direct upload yang tidak dipakai pipeline ini). Upload tetap di v5 dan izin tidak berubah.
+- **225 test lulus**, analyzer bersih, dan nol em/en dash, termasuk test theme yang mengunci radius sheet dan dialog ke token.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.114.0-windows-x64.zip`. Linux: `Talos-v0.114.0-linux-x64.tar.gz`. macOS: `Talos-v0.114.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.113.0
 
 Daftar yang lebih halus dan gerak yang menghormati pengaturanmu di mana-mana: animasi masuk hanya bermain sekali per item, fade player menghormati kurangi motion, dan intro mengikuti sakelar dalam aplikasi.

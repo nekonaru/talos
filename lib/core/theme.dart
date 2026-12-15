@@ -264,6 +264,13 @@ class TalosTheme {
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: palette.surface,
         surfaceTintColor: Colors.transparent,
+        // Matches the dialog radius token; the platform default (28)
+        // was the one surface not following the shared radius scale.
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(TalosRadius.sheet),
+          ),
+        ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: accentMain),
     );
