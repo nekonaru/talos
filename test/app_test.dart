@@ -50,6 +50,7 @@ import 'package:talos/gen/app_localizations.dart';
 import 'package:talos/screens/configure_screen.dart';
 import 'package:talos/screens/diagnostics_screen.dart';
 import 'package:talos/screens/error_message.dart';
+import 'package:talos/screens/settings_screen.dart' show SettingsScreen;
 import 'package:talos/screens/player_screen.dart';
 import 'package:talos/core/storage_bridge.dart';
 import 'package:talos/core/storage_cleanup.dart';
@@ -562,6 +563,103 @@ void main() {
     expect(find.text('0 running, 0 queued, 0 paused'), findsOneWidget);
     expect(find.text('Copy summary'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('backup preview parses header facts and rejects bad payloads', () {
+    final preview = TalosBackup.previewJson(
+      '{"format":"talos-backup","version":1,'
+      '"exportedAt":"2026-12-01T10:00:00.000Z","settings":{},'
+      '"history":[{},{}],"savedLinks":[{}],"presets":[],'
+      '"commands":[{}],"queue":[]}',
+    );
+    expect(preview, isNotNull);
+    expect(preview!.version, 1);
+    expect(preview.exportedAt?.year, 2026);
+    expect(preview.hasSettings, isTrue);
+    expect(preview.history, 2);
+    expect(preview.links, 1);
+    expect(preview.presets, 0);
+    expect(preview.commands, 1);
+    expect(preview.queue, 0);
+    expect(preview.settingsOnly, isFalse);
+
+    final settingsOnly = TalosBackup.previewJson(
+      '{"format":"talos-backup","version":1,"settings":{}}',
+    );
+    expect(settingsOnly!.settingsOnly, isTrue);
+    expect(settingsOnly.exportedAt, isNull);
+
+    expect(TalosBackup.previewJson('not json'), isNull);
+    expect(TalosBackup.previewJson('[]'), isNull);
+    expect(TalosBackup.previewJson('{"format":"other","version":1}'), isNull);
+    expect(
+      TalosBackup.previewJson('{"format":"talos-backup","version":99}'),
+      isNull,
+    );
+    expect(TalosBackup.previewJson('{"format":"talos-backup"}'), isNull);
+    // A non-list section counts as zero instead of failing the preview.
+    final odd = TalosBackup.previewJson(
+      '{"format":"talos-backup","version":1,"history":"nope"}',
+    );
+    expect(odd!.history, 0);
+    expect(odd.settingsOnly, isFalse);
+  });
+
+  testWidgets('backup import previews content before restoring', (
+    tester,
+  ) async {
+    const payload =
+        '{"format":"talos-backup","version":1,'
+        '"exportedAt":"2026-12-01T10:00:00.000Z","settings":{},'
+        '"history":[{"id":"h1","title":"Restored video",'
+        '"url":"https://example.com/r","filePath":"/tmp/r.mp4",'
+        '"kind":"video","dateMs":1700000000000}],'
+        '"savedLinks":[],"presets":[],"commands":[],"queue":[]}';
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+    });
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    final importTile = find.descendant(
+      of: find.byType(SettingsScreen),
+      matching: find.text('Import backup'),
+    );
+    await tester.scrollUntilVisible(
+      importTile,
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(SettingsScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(importTile);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), payload);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    // Preview step: export date and section counts before anything applies.
+    expect(find.text('Review backup before restoring'), findsOneWidget);
+    expect(find.text('Exported on 2026-12-01'), findsOneWidget);
+    expect(
+      find.text('History: 1, links: 0, presets: 0, commands: 0, queue: 0'),
+      findsOneWidget,
+    );
+    // Cancelling the preview restores nothing.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Cancel'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Backup restored'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(() async => manager.resetAll());
   });
 
   testWidgets('configure screen survives 2.0 text scale', (tester) async {

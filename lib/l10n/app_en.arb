@@ -57,6 +57,15 @@
   "backupImportHint": "Paste a Talos backup to restore your data",
   "backupPasteHint": "Paste backup JSON here",
   "backupImportConfirmBody": "Existing settings, history, saved links, presets, commands and the pending queue will be replaced. Downloaded files are not touched.",
+  "backupContinue": "Continue",
+  "backupPreviewTitle": "Review backup before restoring",
+  "backupPreviewExported": "Exported on {date}",
+  "@backupPreviewExported": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "backupPreviewSettingsOnly": "Settings only (no history, links, presets, commands, or queue)",
   "backupExported": "Backup copied to clipboard",
   "backupImported": "Backup restored",
   "backupInvalid": "This is not a valid Talos backup",

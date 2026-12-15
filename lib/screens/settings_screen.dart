@@ -538,12 +538,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.backupImport),
+            child: Text(l.backupContinue),
           ),
         ],
       ),
     );
     if (confirmed != true) return;
+    // Review step: show what the payload actually contains (counts,
+    // export date, settings-only) before anything is replaced. An
+    // unparseable paste gets the same invalid-backup message as before.
+    final preview = TalosBackup.previewJson(pasted.trim());
+    if (!mounted) return;
+    if (preview == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.backupInvalid)),
+      );
+      return;
+    }
+    final exported = preview.exportedAt;
+    final exportedLine = exported == null
+        ? null
+        : l.backupPreviewExported(
+            '${exported.year}-'
+            '${exported.month.toString().padLeft(2, '0')}-'
+            '${exported.day.toString().padLeft(2, '0')}',
+          );
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.backupPreviewTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (exportedLine != null) ...[
+              Text(exportedLine),
+              const SizedBox(height: 8),
+            ],
+            Text(
+              preview.settingsOnly
+                  ? l.backupPreviewSettingsOnly
+                  : l.backupSummary(
+                      preview.history,
+                      preview.links,
+                      preview.presets,
+                      preview.commands,
+                      preview.queue,
+                    ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l.backupImportConfirmBody,
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.backupImport),
+          ),
+        ],
+      ),
+    );
+    if (approved != true) return;
     try {
       await TalosBackup.restoreJson(manager, pasted.trim());
       await manager.refreshOutputDirectory();

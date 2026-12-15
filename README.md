@@ -177,7 +177,7 @@
 | **History retention** | Optionally drop old history rows on startup while keeping files on disk |
 | **Temporary file cleanup** | Remove stale partial downloads and atomic-write temp files to keep storage lean |
 | **Runtime licenses** | An explicit inventory of the licenses of the engine and native components Talos uses |
-| **Backup and restore** | Export settings, history, saved links, presets, commands and the pending queue as portable JSON, then restore them on the same device or a new one |
+| **Backup and restore** | Export settings, history, saved links, presets, commands and the pending queue as portable JSON, then restore them on the same device or a new one, after a review dialog shows export date and section counts |
 | **CSV export** | Export the finished download history as a spreadsheet-friendly CSV file |
 | **File actions** | Rename or move a finished file and manage subtitle sidecars from history |
 | **Swipe to remove** | Swipe a finished entry (or a Home recent item) to remove its history row, with Undo |
@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.110.0-windows-x64.zip`
-   - Linux: `Talos-v0.110.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.110.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.111.0-windows-x64.zip`
+   - Linux: `Talos-v0.111.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.111.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]
