@@ -172,6 +172,18 @@ class FakeEngine implements TalosEngine {
   FakeSession? lastSession;
 
   @override
+  Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
+    String filePath,
+  ) async => const [];
+
+  @override
+  Future<bool> extractEmbeddedSubtitle({
+    required String mediaPath,
+    required int streamIndex,
+    required String outputPath,
+  }) async => false;
+
+  @override
   TalosDownloadSession download(
     DownloadRequest request, {
     required bool ffmpegAvailable,
@@ -1388,6 +1400,38 @@ void main() {
     expect(tracks[3].isVtt, isTrue);
     // The old single-track matcher still agrees on the plain name.
     expect(isSubtitleSidecarFor('Movie.srt', 'Movie.mp4'), isTrue);
+  });
+
+  test('ffprobe parser keeps subtitle streams sorted by index', () {
+    final tracks = parseFfprobeSubtitleTracks('''
+{"streams":[
+  {"index": 2, "codec_type": "subtitle", "codec_name": "mov_text",
+   "tags": {"language": "ind", "title": "Bahasa"}},
+  {"index": 0, "codec_type": "video", "codec_name": "h264"},
+  {"index": 3, "codec_type": "subtitle", "codec_name": "subrip",
+   "tags": {"language": "eng"}},
+  {"index": 1, "codec_type": "audio", "codec_name": "aac"}
+]}
+''');
+    expect(tracks.map((t) => t.index).toList(), [2, 3]);
+    expect(tracks.first.language, 'ind');
+    expect(tracks.first.codec, 'mov_text');
+    expect(tracks.first.codecName, 'Bahasa');
+    expect(parseFfprobeSubtitleTracks('not json'), isEmpty);
+    expect(parseFfprobeSubtitleTracks('{}'), isEmpty);
+    expect(parseFfprobeSubtitleTracks('{"streams": "nope"}'), isEmpty);
+  });
+
+  test('android track list parser is total on bad payloads', () {
+    final tracks = parseEmbeddedSubtitleTracks(
+      '[{"index": 4, "language": "jpn", "codec": "ass", "title": "JP"},'
+      '{"index": -1, "language": "x"}, {"nope": true}]',
+    );
+    expect(tracks, hasLength(1));
+    expect(tracks.single.index, 4);
+    expect(tracks.single.language, 'jpn');
+    expect(parseEmbeddedSubtitleTracks('oops'), isEmpty);
+    expect(parseEmbeddedSubtitleTracks('{}'), isEmpty);
   });
 
   test('pickCaptionTrack prefers the global subtitle language', () {

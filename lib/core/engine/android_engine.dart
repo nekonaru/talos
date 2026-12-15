@@ -45,16 +45,35 @@ class AndroidEngine implements TalosEngine {
         managed: true,
       );
     } on PlatformException {
-      return EngineStatus(ready: false, version: null, ffmpegPath: null, managed: true);
+      return EngineStatus(
+        ready: false,
+        version: null,
+        ffmpegPath: null,
+        managed: true,
+      );
     } on MissingPluginException {
-      return EngineStatus(ready: false, version: null, ffmpegPath: null, managed: true);
+      return EngineStatus(
+        ready: false,
+        version: null,
+        ffmpegPath: null,
+        managed: true,
+      );
     } on TimeoutException {
-      return EngineStatus(ready: false, version: null, ffmpegPath: null, managed: true);
+      return EngineStatus(
+        ready: false,
+        version: null,
+        ffmpegPath: null,
+        managed: true,
+      );
     }
   }
 
   @override
-  Future<void> ensureReady({void Function(String phase, double fraction)? onPhase, bool force = false, String channel = 'stable'}) async {
+  Future<void> ensureReady({
+    void Function(String phase, double fraction)? onPhase,
+    bool force = false,
+    String channel = 'stable',
+  }) async {
     onPhase?.call('setup', 0);
     var ready = await _invoke<bool>('setup') ?? false;
     if (!ready) {
@@ -63,7 +82,10 @@ class AndroidEngine implements TalosEngine {
       ready = await _invoke<bool>('setup') ?? false;
     }
     if (!ready) {
-      throw PlatformException(code: 'engine_setup_failed', message: 'Engine failed to initialize');
+      throw PlatformException(
+        code: 'engine_setup_failed',
+        message: 'Engine failed to initialize',
+      );
     }
   }
 
@@ -82,27 +104,79 @@ class AndroidEngine implements TalosEngine {
   }
 
   @override
-  TalosDownloadSession download(DownloadRequest request, {required bool ffmpegAvailable}) {
+  TalosDownloadSession download(
+    DownloadRequest request, {
+    required bool ffmpegAvailable,
+  }) {
     // The embedded Android runtime merges separate streams with the bundled
     // FFmpegKit instead of a spawnable ffmpeg binary.
     final args = CommandBuilder.downloadArgs(request, ffmpegAvailable: false);
     // Always merge with the bundled FFmpegKit on Android. A user-entered
     // ffmpeg path is not a spawnable binary here, so it must not disable the
     // merge and leave two orphan stream files.
-    final session = _AndroidDownloadSession(this, args, merge: request.videoMode);
+    final session = _AndroidDownloadSession(
+      this,
+      args,
+      merge: request.videoMode,
+    );
     session.start();
     return session;
   }
 
+  /// Parses the Python-side track list. Shared with tests through
+  /// [parseEmbeddedSubtitleTracks] so the wire format stays in one place.
+  static List<EmbeddedSubtitleTrack> parseTrackList(String raw) {
+    return parseEmbeddedSubtitleTracks(raw);
+  }
+
   @override
-  Stream<String> runCustomCommand(String template, String url, {String? workingDir}) async* {
+  Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
+    String filePath,
+  ) async {
+    if (filePath.startsWith('content://')) return const [];
+    try {
+      final raw = await _invoke<String>('list_subtitle_tracks', {
+        'filePath': filePath,
+      }, const Duration(seconds: 30));
+      if (raw == null || raw.isEmpty) return const [];
+      return parseTrackList(raw);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<bool> extractEmbeddedSubtitle({
+    required String mediaPath,
+    required int streamIndex,
+    required String outputPath,
+  }) async {
+    if (mediaPath.startsWith('content://')) return false;
+    try {
+      final ok = await _invoke<bool>('extract_subtitle', {
+        'filePath': mediaPath,
+        'streamIndex': streamIndex,
+        'outputPath': outputPath,
+      }, const Duration(seconds: 60));
+      return ok ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Stream<String> runCustomCommand(
+    String template,
+    String url, {
+    String? workingDir,
+  }) async* {
     // A command can legitimately run for many minutes (playlist, archive), so
     // it gets a much longer bound than a metadata call.
-    final output = await _invoke<String>(
-      'custom',
-      {'template': template, 'url': url, 'workingDir': workingDir},
-      const Duration(minutes: 30),
-    );
+    final output = await _invoke<String>('custom', {
+      'template': template,
+      'url': url,
+      'workingDir': workingDir,
+    }, const Duration(minutes: 30));
     // Split the buffered output into real lines: the dialog caps and renders
     // per line, and one huge string would defeat that.
     for (final line in (output ?? '').split('\n')) {
@@ -113,8 +187,7 @@ class AndroidEngine implements TalosEngine {
   @override
   Future<void> cancelCustomCommand() async {
     try {
-      await _invoke<void>('cancel_custom')
-          .timeout(const Duration(seconds: 5));
+      await _invoke<void>('cancel_custom').timeout(const Duration(seconds: 5));
     } catch (_) {
       // The command may already be gone.
     }
@@ -155,10 +228,12 @@ class _AndroidDownloadSession implements TalosDownloadSession {
       _subscription = _engine._events.listen(
         _handleEvent,
         onError: (Object error) {
-          _finish(SessionOutcome(
-            error: 'Engine event stream failed: $error',
-            outputPath: _lastOutputPath,
-          ));
+          _finish(
+            SessionOutcome(
+              error: 'Engine event stream failed: $error',
+              outputPath: _lastOutputPath,
+            ),
+          );
         },
       );
       await AndroidEngine._invoke<void>('start', {
@@ -211,10 +286,13 @@ class _AndroidDownloadSession implements TalosDownloadSession {
           _finish(SessionOutcome(outputPath: _lastOutputPath));
         }
       case 'error':
-        final message = (event['message'] as String?) ?? _lastError ?? 'Download failed';
+        final message =
+            (event['message'] as String?) ?? _lastError ?? 'Download failed';
         _finish(SessionOutcome(error: message, outputPath: _lastOutputPath));
       case 'cancelled':
-        _finish(SessionOutcome(error: 'cancelled', outputPath: _lastOutputPath));
+        _finish(
+          SessionOutcome(error: 'cancelled', outputPath: _lastOutputPath),
+        );
     }
   }
 
@@ -228,8 +306,9 @@ class _AndroidDownloadSession implements TalosDownloadSession {
   @override
   Future<void> cancel() async {
     try {
-      await AndroidEngine._invoke<void>('cancel', {'taskId': _taskId})
-          .timeout(const Duration(seconds: 15));
+      await AndroidEngine._invoke<void>('cancel', {
+        'taskId': _taskId,
+      }).timeout(const Duration(seconds: 15));
     } catch (_) {
       // The native side may be gone; finalizing locally below is enough.
     }

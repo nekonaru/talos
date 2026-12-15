@@ -314,6 +314,80 @@ _custom_generation = 0
 _custom_cancelled = set()
 
 
+def list_subtitle_tracks(path):
+    """Subtitle streams embedded in a local media file, as JSON.
+
+    Uses FFmpegKit's MediaInformation (the same ffprobe data the desktop
+    path parses), so the Dart side gets one format on both platforms.
+    Returns '[]' on any failure: the player simply offers no embedded
+    tracks, exactly like a file without subtitles.
+    """
+    try:
+        from com.arthenica.ffmpegkit import FFmpegKit
+        info = FFmpegKit.getMediaInformation(str(path))
+        if info is None:
+            return '[]'
+        streams = info.getStreams()
+        if streams is None:
+            return '[]'
+        out = []
+        for stream in streams:
+            try:
+                if str(stream.getType()).lower() != 'subtitle':
+                    continue
+                index = stream.getIndex()
+                try:
+                    language = stream.getLanguage() or ''
+                except Exception:
+                    language = ''
+                try:
+                    title = stream.getTitle() or ''
+                except Exception:
+                    title = ''
+                out.append({
+                    'index': index,
+                    'language': language,
+                    'codec': stream.getCodec() or '',
+                    'title': title,
+                })
+            except Exception:
+                continue
+        return json.dumps(out)
+    except Exception:
+        return '[]'
+
+
+def extract_subtitle(path, stream_index, output_path):
+    """Extracts one embedded subtitle stream to an .srt sidecar file.
+
+    Returns 'ok' or an error string; never raises, so the Dart side can
+    treat every failure as "no captions from this track".
+    """
+    try:
+        from com.arthenica.ffmpegkit import FFmpegKit, ReturnCode
+        parent = os.path.dirname(str(output_path))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        args = [
+            '-y', '-v', 'error',
+            '-i', str(path),
+            '-map', '0:%s' % int(stream_index),
+            '-c:s', 'srt',
+            str(output_path),
+        ]
+        session = FFmpegKit.executeWithArguments(args)
+        return_code = session.getReturnCode()
+        if ReturnCode.isSuccess(return_code) and os.path.isfile(str(output_path)) and os.path.getsize(str(output_path)) > 0:
+            return 'ok'
+        try:
+            os.remove(str(output_path))
+        except OSError:
+            pass
+        return 'extract failed'
+    except Exception:
+        return 'extract failed'
+
+
 def cancel_custom():
     """Ask the running custom command to stop at its next output line."""
     with _custom_lock:

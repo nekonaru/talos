@@ -626,6 +626,74 @@ class DesktopEngine implements TalosEngine {
     _customProcess = null;
     if (process != null) await killProcessTree(process);
   }
+
+  /// ffprobe sits next to ffmpeg in every bundle Talos manages, and on
+  /// PATH it is found the same way. Null when neither exists.
+  Future<String?> _ffprobePath() async {
+    final ffmpeg = await ffmpegPath('');
+    if (ffmpeg != null) {
+      final sep = Platform.pathSeparator;
+      final sibling = Platform.isWindows ? 'ffprobe.exe' : 'ffprobe';
+      final candidate = '${File(ffmpeg).parent.path}$sep$sibling';
+      if (File(candidate).existsSync()) return candidate;
+    }
+    return _onPath('ffprobe');
+  }
+
+  @override
+  Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
+    String filePath,
+  ) async {
+    if (filePath.startsWith('content://')) return const [];
+    try {
+      final ffprobe = await _ffprobePath();
+      if (ffprobe == null) return const [];
+      final result = await _runWithTimeout(ffprobe, [
+        '-v',
+        'error',
+        '-show_streams',
+        '-of',
+        'json',
+        filePath,
+      ], const Duration(seconds: 30));
+      if (result.exitCode != 0) return const [];
+      return parseFfprobeSubtitleTracks(result.stdout.toString());
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<bool> extractEmbeddedSubtitle({
+    required String mediaPath,
+    required int streamIndex,
+    required String outputPath,
+  }) async {
+    if (mediaPath.startsWith('content://')) return false;
+    try {
+      final ffmpeg = await ffmpegPath('');
+      if (ffmpeg == null) return false;
+      final output = File(outputPath);
+      await output.parent.create(recursive: true);
+      final result = await _runWithTimeout(ffmpeg, [
+        '-y',
+        '-v',
+        'error',
+        '-i',
+        mediaPath,
+        '-map',
+        '0:$streamIndex',
+        '-c:s',
+        'srt',
+        outputPath,
+      ], const Duration(seconds: 60));
+      return result.exitCode == 0 &&
+          await output.exists() &&
+          await output.length() > 0;
+    } catch (_) {
+      return false;
+    }
+  }
 }
 
 class _DesktopDownloadSession implements TalosDownloadSession {
