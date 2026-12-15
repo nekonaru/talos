@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.112.0
+
+CI actions move off deprecated Node 20 runtimes, and the engine-setup bar announces its percent to screen readers.
+
+### Improvements
+
+- **Actions on Node 24.** checkout v4 to v5, upload-artifact and download-artifact v4 to v5, and setup-python v5 to v6. Each major was checked against its release notes first: all four only move the runtime to Node 24 for our usage, and the one documented download-artifact breaking change affects single-artifact downloads by ID, which the release job does not use (it downloads all artifacts by path). Permissions stay least-privilege: the main workflow remains read-only, and only the tag-gated release job can write.
+- **Engine-setup progress semantics.** The Home engine banner progress bar now exposes its percent value while the download phase runs, matching task cards, the storage gauge, and the share bars.
+- **221 tests passing**, analyzer clean and zero em/en dashes. An IconButton-wide audit also confirmed every icon button in the screens carries a tooltip.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.112.0-windows-x64.zip`. Linux: `Talos-v0.112.0-linux-x64.tar.gz`. macOS: `Talos-v0.112.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.111.0
 
 Backup import now shows a review step: export date, section counts, and a settings-only warning appear before anything is replaced.

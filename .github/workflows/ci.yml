@@ -17,7 +17,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: subosito/flutter-action@v2
         with:
@@ -48,9 +48,9 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
 
@@ -108,7 +108,7 @@ jobs:
 
       - name: Upload release APK (arm64-v8a)
         if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: talos-release-apk-arm64
           path: |
@@ -118,7 +118,7 @@ jobs:
             build/symbols/**
 
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: talos-debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
@@ -127,7 +127,7 @@ jobs:
     needs: verify
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Some Windows runner images no longer ship unzip, and the Flutter
       # action unpacks its SDK with it.
@@ -153,7 +153,7 @@ jobs:
           flutter build windows --release
 
       - name: Upload Windows build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: talos-windows-x64
           path: build/windows/x64/runner/Release/
@@ -162,7 +162,7 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install Linux build dependencies
         run: |
@@ -186,7 +186,7 @@ jobs:
         run: tar -czf talos-linux-x64.tar.gz -C build/linux/x64/release/bundle .
 
       - name: Upload Linux build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: talos-linux-x64
           path: talos-linux-x64.tar.gz
@@ -195,7 +195,7 @@ jobs:
     needs: verify
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: subosito/flutter-action@v2
         with:
@@ -213,7 +213,7 @@ jobs:
         run: ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/talos.app talos-macos.zip
 
       - name: Upload macOS build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: talos-macos
           path: talos-macos.zip
@@ -230,10 +230,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Download all build artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           path: packaged
 

@@ -1674,8 +1674,16 @@ class _EngineBanner extends StatelessWidget {
                 ),
                 if (settingUp) ...[
                   const SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    value: phase == 'download' ? fraction : null,
+                  Semantics(
+                    label: l.updatingEngine,
+                    value: phase == 'download'
+                        ? '${(fraction.clamp(0.0, 1.0) * 100).round()}%'
+                        : null,
+                    child: ExcludeSemantics(
+                      child: LinearProgressIndicator(
+                        value: phase == 'download' ? fraction : null,
+                      ),
+                    ),
                   ),
                 ],
               ],
