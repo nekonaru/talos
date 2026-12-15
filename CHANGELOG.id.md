@@ -5,6 +5,22 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.113.0
+
+Daftar yang lebih halus dan gerak yang menghormati pengaturanmu di mana-mana: animasi masuk hanya bermain sekali per item, fade player menghormati kurangi motion, dan intro mengikuti sakelar dalam aplikasi.
+
+### Peningkatan
+
+- **Animasi masuk daftar bermain sekali.** Unduhan selesai (daftar dan grid) memakai ulang animasi masuk setiap kali item kembali masuk layar, karena daftar lazy mendaur ulang child-nya. Kini memakai guard penampilan pertama yang sama dengan daftar tugas: memudar dan naik hanya saat pertama tampil, lalu langsung render. Kartu recent di Home mendapat animasi masuk yang sama, sehingga ketiga daftar menetap secara konsisten.
+- **Kontrol player menghormati kurangi motion.** Fade kontrol sebelumnya mengabaikan pengaturan dan selalu menganimasikan selama 150 ms. Kini durasinya nol saat motion mati dan memakai kurva emphasized sebaliknya, sama seperti transisi tab.
+- **Intro mengikuti sakelar dalam aplikasi.** Intro sebelumnya hanya membaca flag animasi sistem. Kini memeriksa override kurangi motion dalam aplikasi lebih dulu (dinegasikan dengan benar: override adalah flag enabled), sehingga sakelar yang diatur pengguna di Pengaturan dihormati sejak frame pertama.
+- **Pulse skeleton berhenti dengan bersih.** Mematikan motion saat skeleton berdenyut membuat ticker tetap berjalan di belakang box statis. Controller kini berhenti (ditunda melewati fase build, saat mengubahnya tidak aman).
+- **224 test lulus**, analyzer bersih, dan nol em/en dash, termasuk test widget untuk jalur render instan stagger dan jalur cepat override intro.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.113.0-windows-x64.zip`. Linux: `Talos-v0.113.0-linux-x64.tar.gz`. macOS: `Talos-v0.113.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.112.0
 
 Actions CI berpindah dari runtime Node 20 yang deprecated, dan bar penyiapan engine mengumumkan persennya ke pembaca layar.

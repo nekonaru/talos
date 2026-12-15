@@ -165,7 +165,7 @@
 | **Adaptive density** | Choose compact or comfortable cards, with optional haptic feedback on primary actions |
 | **Accent colors** | Five accent hues: bronze, laurel, aegean, oxblood, marble |
 | **Bilingual UI** | English (default) and Bahasa Indonesia, switchable in-app in Settings or from the system language |
-| **Reduce motion** | In-app switch that disables animations even when the system allows them |
+| **Reduce motion** | In-app switch that disables animations even when the system allows them, honored by lists, the player, skeletons, and the intro alike; list entrances also play only once per item |
 | **AMOLED theme** | Pure black backgrounds in dark mode for OLED screens |
 
 ### Other
@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.112.0-windows-x64.zip`
-   - Linux: `Talos-v0.112.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.112.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.113.0-windows-x64.zip`
+   - Linux: `Talos-v0.113.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.113.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

@@ -159,7 +159,7 @@
 | **Kepadatan adaptif** | Pilih kartu ringkas atau nyaman, dengan getar opsional pada aksi utama |
 | **Warna aksen** | Lima warna aksen: bronze, laurel, aegean, oxblood, marble |
 | **Antarmuka dwibahasa** | English (bawaan) dan Bahasa Indonesia, dapat diganti di dalam aplikasi di Pengaturan atau dari bahasa sistem |
-| **Kurangi motion** | Sakelar dalam aplikasi yang mematikan animasi walau sistem mengizinkannya |
+| **Kurangi motion** | Sakelar dalam aplikasi yang mematikan animasi walau sistem mengizinkannya, dihormati daftar, player, skeleton, dan intro; animasi masuk daftar juga hanya bermain sekali per item |
 | **Tema AMOLED** | Latar hitam pekat di mode gelap untuk layar OLED |
 
 ### Lainnya
@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.112.0-windows-x64.zip`
-   - Linux: `Talos-v0.112.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.112.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.113.0-windows-x64.zip`
+   - Linux: `Talos-v0.113.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.113.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]
