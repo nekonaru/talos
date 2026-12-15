@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../app_scope.dart';
+
 /// Motion constants for Talos. Personality: Premium with a Corporate base.
 /// Reduced motion is honored everywhere through [motionEnabled].
 abstract final class TalosMotion {
@@ -62,4 +64,19 @@ void feedbackTap(bool enabled) {
 void feedbackImpact(bool enabled) {
   if (!enabled) return;
   unawaited(HapticFeedback.mediumImpact().then((_) {}, onError: (Object _) {}));
+}
+
+/// Context-aware variants: read the haptics setting from the inherited
+/// scope so call sites stay one-liners and cannot forget the gate.
+/// A missing scope (bare widget tests) simply means no feedback.
+void feedbackTapAt(BuildContext context) {
+  feedbackTap(
+    TalosScope.tryRead(context)?.settings.value.hapticsEnabled ?? false,
+  );
+}
+
+void feedbackImpactAt(BuildContext context) {
+  feedbackImpact(
+    TalosScope.tryRead(context)?.settings.value.hapticsEnabled ?? false,
+  );
 }

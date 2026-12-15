@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.108.0
+
+Consistent haptic feedback on primary actions, a session summary in Diagnostics, and screen-reader progress values on task cards.
+
+### New features
+
+- **Haptics on primary actions.** Fetch, quick download, batch queue, and Configure enqueue give a light tap; successful queueing confirms with another tap. Task actions (pause, resume, remove, reorder, run next) tap lightly, while cancel and retry keep the stronger impact. Player play/pause, seek, and next/previous tap as well. All of it follows the existing Haptic feedback setting through one context-aware helper, and a missing scope (bare previews and tests) simply stays silent.
+- **Session summary in Diagnostics.** The diagnostics screen now opens with the app version, the finished-download count, and running/queued/paused counts, so a support report starts from facts already on screen.
+
+### Improvements
+
+- **Screen-reader progress.** Task progress bars announce their status label and percent value instead of relying on nearby text alone.
+- **215 tests passing**, analyzer clean and zero em/en dashes, including a widget test for the Diagnostics session summary.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.108.0-windows-x64.zip`. Linux: `Talos-v0.108.0-linux-x64.tar.gz`. macOS: `Talos-v0.108.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.107.0
 
 Embedded subtitle tracks join sidecars in the caption menu: the player now lists streams inside the media file and extracts the chosen one on demand.

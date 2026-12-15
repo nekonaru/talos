@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app_scope.dart';
+import '../core/app_info.dart';
 import '../core/crash_log.dart';
 import '../core/engine/models.dart';
 import '../gen/app_localizations.dart';
@@ -58,6 +59,16 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
     final settings = manager.settings.value;
     final status = _status;
 
+    final runningCount = manager.tasks
+        .where((t) => t.status == TaskStatus.running)
+        .length;
+    final queuedCount = manager.tasks
+        .where((t) => t.status == TaskStatus.queued)
+        .length;
+    final pausedCount = manager.tasks
+        .where((t) => t.status == TaskStatus.paused)
+        .length;
+
     return Scaffold(
       appBar: AppBar(title: Text(l.diagnostics)),
       floatingActionButton: FloatingActionButton.small(
@@ -68,6 +79,30 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
+          SectionLabel(l.sessionSummary),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  title: Text(l.appVersion),
+                  subtitle: Text(
+                    'Talos ${TalosInfo.appVersion} (${TalosInfo.buildNumber})',
+                  ),
+                ),
+                ListTile(
+                  title: Text(l.historyCount),
+                  subtitle: Text('${manager.history.entries.length}'),
+                ),
+                ListTile(
+                  title: Text(l.queueCounts),
+                  subtitle: Text(
+                    l.queueCountsValue(runningCount, queuedCount, pausedCount),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
           SectionLabel(l.engine),
           Card(
             child: Column(

@@ -48,6 +48,7 @@ import 'package:talos/screens/home_screen.dart'
 import 'package:talos/app_scope.dart' show TalosScope;
 import 'package:talos/gen/app_localizations.dart';
 import 'package:talos/screens/configure_screen.dart';
+import 'package:talos/screens/diagnostics_screen.dart';
 import 'package:talos/screens/player_screen.dart';
 import 'package:talos/core/storage_bridge.dart';
 import 'package:talos/core/storage_cleanup.dart';
@@ -532,6 +533,33 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('diagnostics shows the session summary counts', (tester) async {
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+    });
+    await tester.pumpWidget(
+      TalosScope(
+        manager: manager,
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: [Locale('en')],
+          home: DiagnosticsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('SESSION SUMMARY'), findsOneWidget);
+    expect(find.text('App version'), findsOneWidget);
+    expect(find.text('0 running, 0 queued, 0 paused'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('configure screen survives 2.0 text scale', (tester) async {

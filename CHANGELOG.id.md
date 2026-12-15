@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.108.0
+
+Umpan balik getar yang konsisten pada aksi utama, ringkasan sesi di Diagnostik, dan nilai progres untuk pembaca layar pada kartu tugas.
+
+### Fitur baru
+
+- **Getar pada aksi utama.** Fetch, unduhan cepat, antrean batch, dan enqueue Configure memberi satu ketukan ringan; antrean yang berhasil dikonfirmasi dengan ketukan lain. Aksi tugas (jeda, lanjutkan, hapus, ubah urutan, jalankan berikutnya) mengetuk ringan, sedangkan batal dan coba lagi tetap memakai dampak yang lebih kuat. Play/jeda, seek, dan berikutnya/sebelumnya di player juga mengetuk. Semuanya mengikuti pengaturan Umpan balik getar yang sudah ada lewat satu helper berbasis konteks, dan scope yang hilang (preview polos dan test) tetap diam.
+- **Ringkasan sesi di Diagnostik.** Layar diagnostik kini dibuka dengan versi aplikasi, jumlah unduhan selesai, dan hitungan berjalan/antre/jeda, sehingga laporan dukungan mulai dari fakta yang sudah ada di layar.
+
+### Peningkatan
+
+- **Progres ramah pembaca layar.** Bar progres tugas mengumumkan label status dan nilai persennya, tidak hanya mengandalkan teks di sekitarnya.
+- **215 test lulus**, analyzer bersih, dan nol em/en dash, termasuk test widget untuk ringkasan sesi Diagnostik.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.108.0-windows-x64.zip`. Linux: `Talos-v0.108.0-linux-x64.tar.gz`. macOS: `Talos-v0.108.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.107.0
 
 Track subtitle tertanam bergabung dengan sidecar di menu caption: player kini menampilkan stream di dalam file media dan mengekstrak yang dipilih saat diminta.
