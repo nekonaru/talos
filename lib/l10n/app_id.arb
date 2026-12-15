@@ -373,6 +373,27 @@
   "downloadedWeek": "Minggu ini",
   "activity": "Aktivitas",
   "activityHint": "Unduhan 7 hari terakhir",
+  "activityHeatmapEmpty": "Tidak ada unduhan dalam 30 hari terakhir",
+  "activityHeatmapSemantics": "{total} unduhan dalam 30 hari terakhir pada {activeDays} hari aktif. Hari tersibuk: {day}/{month} dengan {count} unduhan",
+  "@activityHeatmapSemantics": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "activeDays": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "breakdown": "Menurut jenis",
   "storageFolders": "Folder penyimpanan",
   "largestDownloads": "Unduhan terbesar",
@@ -552,6 +573,7 @@
   "activeTasks": "Status antrean",
   "pendingTasks": "Jumlah tugas",
   "sessionSummary": "Ringkasan sesi",
+  "copySummary": "Salin ringkasan",
   "appVersion": "Versi aplikasi",
   "historyCount": "Unduhan selesai",
   "queueCounts": "Antrean per status",

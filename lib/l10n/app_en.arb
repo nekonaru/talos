@@ -367,6 +367,27 @@
   "downloadedWeek": "This week",
   "activity": "Activity",
   "activityHint": "Downloads in the last 7 days",
+  "activityHeatmapEmpty": "No downloads in the last 30 days",
+  "activityHeatmapSemantics": "{total} downloads in the last 30 days on {activeDays} active days. Busiest day: {day}/{month} with {count} downloads",
+  "@activityHeatmapSemantics": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "activeDays": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "breakdown": "By type",
   "storageFolders": "Storage folders",
   "largestDownloads": "Largest downloads",
@@ -546,6 +567,7 @@
   "activeTasks": "Queue state",
   "pendingTasks": "Tasks in list",
   "sessionSummary": "Session summary",
+  "copySummary": "Copy summary",
   "appVersion": "App version",
   "historyCount": "Finished downloads",
   "queueCounts": "Queue by status",

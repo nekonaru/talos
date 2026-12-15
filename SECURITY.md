@@ -4,8 +4,8 @@
 
 | Version | Supported |
 |---------|-----------|
-| 0.108.x  | Yes       |
-| < 0.108.x | No (upgrade recommended) |
+| 0.109.x  | Yes       |
+| < 0.109.x | No (upgrade recommended) |
 
 ## Reporting a Vulnerability
 

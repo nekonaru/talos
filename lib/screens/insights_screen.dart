@@ -366,10 +366,17 @@ class _InsightsScreenState extends State<InsightsScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 8),
-                                  LinearProgressIndicator(
-                                    value: fraction.clamp(0.0, 1.0),
-                                    minHeight: 8,
-                                    borderRadius: BorderRadius.circular(4),
+                                  Semantics(
+                                    label: l.storageGaugeLabel,
+                                    value:
+                                        '${(fraction.clamp(0.0, 1.0) * 100).round()}%',
+                                    child: ExcludeSemantics(
+                                      child: LinearProgressIndicator(
+                                        value: fraction.clamp(0.0, 1.0),
+                                        minHeight: 8,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
                                   ),
                                   const SizedBox(height: 16),
                                 ],
@@ -742,8 +749,9 @@ class _ActivityBars extends StatelessWidget {
 }
 
 /// Thirty small squares, one per day (oldest first). Intensity scales
-/// with the busiest day; zero days stay on the raised surface. Each cell
-/// carries a semantics label with its date and count.
+/// with the busiest day; zero days stay on the raised surface. The whole
+/// strip carries one semantics sentence (totals, active days, busiest
+/// day); per-cell detail stays available through the tooltips.
 class _ActivityHeatmap extends StatelessWidget {
   const _ActivityHeatmap({required this.days});
 
@@ -752,10 +760,26 @@ class _ActivityHeatmap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l = AppLocalizations.of(context)!;
     final max = days.isEmpty ? 1 : days.reduce((a, b) => a > b ? a : b);
     final now = DateTime.now();
+    // Screen readers get a sentence, not a bare list of numbers: totals,
+    // active days, and the busiest day with its date.
+    final summary = summarizeActivity(days);
+    final busiestDate = summary.busiestIndex >= 0
+        ? now.subtract(Duration(days: days.length - 1 - summary.busiestIndex))
+        : now;
+    final semanticsLabel = summary.total == 0
+        ? l.activityHeatmapEmpty
+        : l.activityHeatmapSemantics(
+            summary.total,
+            summary.activeDays,
+            busiestDate.day,
+            busiestDate.month,
+            summary.busiestCount,
+          );
     return Semantics(
-      label: days.join(', '),
+      label: semanticsLabel,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(

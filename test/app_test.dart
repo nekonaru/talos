@@ -559,6 +559,7 @@ void main() {
     expect(find.text('SESSION SUMMARY'), findsOneWidget);
     expect(find.text('App version'), findsOneWidget);
     expect(find.text('0 running, 0 queued, 0 paused'), findsOneWidget);
+    expect(find.text('Copy summary'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1007,6 +1008,62 @@ void main() {
     expect(stats.last30Days.last, 2);
     expect(stats.last30Days.first, 1);
     expect(stats.last30Days.fold<int>(0, (a, b) => a + b), 3);
+  });
+
+  test('summarizeActivity totals days and finds the busiest day', () {
+    final summary = summarizeActivity([0, 3, 1, 3, 0, 2]);
+    expect(summary.total, 9);
+    expect(summary.activeDays, 4);
+    // Earliest day wins ties, so the first 3-download day is busiest.
+    expect(summary.busiestIndex, 1);
+    expect(summary.busiestCount, 3);
+    final empty = summarizeActivity([]);
+    expect(empty.total, 0);
+    expect(empty.busiestIndex, -1);
+    final zeros = summarizeActivity([0, 0, 0]);
+    expect(zeros.activeDays, 0);
+    expect(zeros.busiestIndex, -1);
+    expect(zeros.busiestCount, 0);
+  });
+
+  test('diagnostics summary text carries version and queue counts', () async {
+    final l = await AppLocalizations.delegate.load(const Locale('en'));
+    final text = buildDiagnosticsSummary(
+      l,
+      engineReady: true,
+      engineVersion: '2026.10.26',
+      ffmpegPath: '/usr/bin/ffmpeg',
+      historyTotal: 42,
+      running: 1,
+      queued: 2,
+      paused: 0,
+      queuePaused: false,
+      wifiOnly: true,
+    );
+    expect(
+      text,
+      contains('Talos ${TalosInfo.appVersion} (${TalosInfo.buildNumber})'),
+    );
+    expect(text, contains('Engine status: Engine is ready'));
+    expect(text, contains('yt-dlp version: 2026.10.26'));
+    expect(text, contains('FFmpeg: /usr/bin/ffmpeg'));
+    expect(text, contains('Finished downloads: 42'));
+    expect(text, contains('1 running, 2 queued, 0 paused'));
+    expect(text, contains('Download on WiFi only: On'));
+    final missing = buildDiagnosticsSummary(
+      l,
+      engineReady: false,
+      engineVersion: null,
+      ffmpegPath: null,
+      historyTotal: 0,
+      running: 0,
+      queued: 0,
+      paused: 0,
+      queuePaused: true,
+      wifiOnly: false,
+    );
+    expect(missing, contains('yt-dlp version: -'));
+    expect(missing, contains('FFmpeg: -'));
   });
 
   test('site breakdown groups by host largest first', () {
