@@ -25,6 +25,19 @@ Duration skipTarget(Duration position, Duration delta, Duration duration) {
   return clamped;
 }
 
+/// Fraction of [duration] covered by the furthest buffered range, for
+/// the seek bar's secondary (buffered) track. Zero when nothing is
+/// buffered yet or the duration is unknown; clamped to 1 when a file
+/// reports buffered ranges past its own duration.
+double bufferedFraction(List<DurationRange> buffered, Duration duration) {
+  if (duration <= Duration.zero || buffered.isEmpty) return 0;
+  var end = Duration.zero;
+  for (final range in buffered) {
+    if (range.end > end) end = range.end;
+  }
+  return (end.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0);
+}
+
 /// Next queue position, or null at the end of the queue. No wrap-around:
 /// finishing the last item stops instead of looping the library.
 int? nextQueueIndex(int index, int length) =>
@@ -1585,10 +1598,21 @@ class _PlayerControlsState extends State<_PlayerControls> {
                   overlayShape: SliderComponentShape.noOverlay,
                   activeTrackColor: Colors.white,
                   inactiveTrackColor: Colors.white24,
+                  secondaryActiveTrackColor: Colors.white.withValues(
+                    alpha: 0.38,
+                  ),
                   thumbColor: Colors.white,
                 ),
                 child: Slider(
                   value: seeking,
+                  // Buffered portion ahead of the playhead, lighter than
+                  // the played track. Local files usually report the
+                  // whole file buffered, which renders as a full lighter
+                  // track behind the play indicator - that is correct.
+                  secondaryTrackValue: bufferedFraction(
+                    value.buffered,
+                    value.duration,
+                  ),
                   // Announce a real time instead of a percentage.
                   semanticFormatterCallback: (v) => total > 0
                       ? '${_label(Duration(milliseconds: (v * total).round()))} / ${_label(value.duration)}'

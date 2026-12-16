@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.115.0
+
+The player seek bar now shows how much of the file is buffered ahead of the playhead.
+
+### New features
+
+- **Buffered indicator.** The seek bar gains a lighter secondary track showing the buffered portion, computed from the furthest buffered range the player reports. For local finished files this usually covers the whole file, which renders as a full lighter track behind the playhead. Unknown durations and empty buffer reports safely show no buffered portion.
+
+### Improvements
+
+- **228 tests passing**, analyzer clean and zero em/en dashes, including unit tests for the buffered fraction (empty ranges, unknown duration, furthest end, clamping past the end).
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.115.0-windows-x64.zip`. Linux: `Talos-v0.115.0-linux-x64.tar.gz`. macOS: `Talos-v0.115.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.114.0
 
 Bottom sheets join the shared radius scale, a dead design token is removed, and the last CI action moves to a supported runtime.

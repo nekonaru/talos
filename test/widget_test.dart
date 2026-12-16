@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talos/core/format.dart';
 import 'package:talos/screens/player_screen.dart';
+import 'package:video_player/video_player.dart' show DurationRange;
 
 void main() {
   group('format helpers', () {
@@ -71,6 +72,36 @@ void main() {
       expect(
         skipTarget(const Duration(seconds: 30), const Duration(seconds: 30), Duration.zero),
         const Duration(seconds: 60),
+      );
+    });
+  });
+
+  group('bufferedFraction', () {
+    DurationRange range(int startS, int endS) => DurationRange(
+          Duration(seconds: startS),
+          Duration(seconds: endS),
+        );
+
+    test('is zero without ranges or a known duration', () {
+      expect(bufferedFraction(const [], const Duration(seconds: 100)), 0);
+      expect(bufferedFraction([range(0, 30)], Duration.zero), 0);
+    });
+
+    test('uses the furthest buffered end', () {
+      expect(
+        bufferedFraction([range(0, 30)], const Duration(seconds: 100)),
+        closeTo(0.3, 1e-9),
+      );
+      expect(
+        bufferedFraction([range(0, 10), range(20, 50)], const Duration(seconds: 100)),
+        closeTo(0.5, 1e-9),
+      );
+    });
+
+    test('clamps past the end of the file', () {
+      expect(
+        bufferedFraction([range(0, 120)], const Duration(seconds: 100)),
+        1.0,
       );
     });
   });
