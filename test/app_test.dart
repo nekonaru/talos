@@ -1188,6 +1188,19 @@ void main() {
     expect(zeros.busiestCount, 0);
   });
 
+  test('weekOverWeek compares the last seven days to the prior seven', () {
+    final days = List<int>.filled(30, 0);
+    days[29] = 2; // today
+    days[23] = 1; // 6 days ago
+    days[22] = 3; // 7 days ago, the previous week
+    final week = weekOverWeek(days);
+    expect(week.current, 3);
+    expect(week.previous, 3);
+    // A short series clamps the previous window instead of throwing.
+    expect(weekOverWeek(List<int>.filled(10, 1)), (current: 7, previous: 3));
+    expect(weekOverWeek(const []), (current: 0, previous: 0));
+  });
+
   test('diagnostics summary text carries version and queue counts', () async {
     final l = await AppLocalizations.delegate.load(const Locale('en'));
     final text = buildDiagnosticsSummary(

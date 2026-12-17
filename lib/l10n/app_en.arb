@@ -376,6 +376,19 @@
   "downloadedWeek": "This week",
   "activity": "Activity",
   "activityHint": "Downloads in the last 7 days",
+  "activityWeekUp": "{count} more than the previous week",
+  "@activityWeekUp": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "activityWeekDown": "{count} fewer than the previous week",
+  "@activityWeekDown": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "activityWeekSame": "Same as the previous week",
   "activityHeatmapEmpty": "No downloads in the last 30 days",
   "activityHeatmapSemantics": "{total} downloads in the last 30 days on {activeDays} active days. Busiest day: {day}/{month} with {count} downloads",
   "@activityHeatmapSemantics": {

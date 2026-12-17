@@ -5,6 +5,23 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.116.0
+
+Wawasan kini memberi tahu apakah minggu ini lebih ramai dari minggu lalu, dan action CI terakhir berpindah dari runtime yang deprecated.
+
+### Fitur baru
+
+- **Aktivitas minggu ke minggu.** Di bawah bar 7 hari, Wawasan membandingkan tujuh hari terakhir dengan tujuh hari sebelumnya: baris tren naik dengan selisihnya bila unduhanmu lebih banyak, tren turun bila lebih sedikit, dan garis datar bila sama. Baris ini tersembunyi selama kedua minggu kosong, dan riwayat pendek di-clamp alih-alih gagal.
+
+### Peningkatan
+
+- **upload-artifact v7.** Langkah CI terakhir yang masih ditandai runtime Node 20 deprecated. v6 hanya memindahkan runtime ke Node 24, dan v7 menambah mode direct-upload opt-in (archive: false) yang tidak dipakai pipeline ini, plus migrasi ESM yang menurut release notes transparan bagi pemanggil. download-artifact tetap v7, izin tidak berubah.
+- **229 test lulus**, analyzer bersih, dan nol em/en dash, termasuk test unit untuk jendela mingguan (seri 30 hari penuh, seri pendek, kosong).
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.116.0-windows-x64.zip`. Linux: `Talos-v0.116.0-linux-x64.tar.gz`. macOS: `Talos-v0.116.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.115.0
 
 Seek bar player kini menampilkan seberapa banyak file yang sudah ter-buffer di depan playhead.

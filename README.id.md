@@ -201,7 +201,7 @@
 | **Command palette** | Ctrl/Cmd+K mencari tindakan global: lompat tab, jeda antrean, retry semua, diagnostics |
 | **Koleksi** | Kelompokkan item selesai ke koleksi bernama, filter berdasarkan koleksi, dan tetapkan massal dari mode pilih |
 | **Tampilan grid** | Toggle daftar/grid tab Selesai, diingat antar peluncuran |
-| **Ekstra Wawasan** | Heatmap aktivitas 30 hari, streak unduhan, gauge penyimpanan, dan pemeriksaan file hilang |
+| **Ekstra Wawasan** | Heatmap aktivitas 30 hari, perbandingan aktivitas minggu ke minggu, streak unduhan, gauge penyimpanan, dan pemeriksaan file hilang |
 | **Hapus otomatis file lama** | Opsional menghapus file dan baris lewat 30, 90, atau 365 hari (default mati) |
 | **Cadangan otomatis** | Opsional menyimpan backup JSON lengkap ke folder unduhanmu sekali seminggu |
 | **Situs teratas** | Wawasan menampilkan situs unduhan terbanyakmu beserta jumlah dan ukurannya |
@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.115.0-windows-x64.zip`
-   - Linux: `Talos-v0.115.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.115.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.116.0-windows-x64.zip`
+   - Linux: `Talos-v0.116.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.116.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]

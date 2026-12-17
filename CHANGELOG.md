@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.116.0
+
+Insights now tells you whether this week is busier than the last, and the last CI action moves off a deprecated runtime.
+
+### New features
+
+- **Week-over-week activity.** Under the 7-day bars, Insights compares the last seven days with the seven before them: a trending-up line with the difference when you downloaded more, trending-down when fewer, and a flat line when it is the same. It stays hidden while both weeks are empty, and a short history clamps instead of failing.
+
+### Improvements
+
+- **upload-artifact v7.** The last CI step still flagged for a deprecated Node 20 runtime. v6 only moved the runtime to Node 24, and v7 adds an opt-in direct-upload mode (archive: false) that this pipeline does not use, plus an ESM migration the release notes call transparent to callers. download-artifact stays on v7, permissions are unchanged.
+- **229 tests passing**, analyzer clean and zero em/en dashes, including unit tests for the week windows (full 30-day series, short series, empty).
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.116.0-windows-x64.zip`. Linux: `Talos-v0.116.0-linux-x64.tar.gz`. macOS: `Talos-v0.116.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.115.0
 
 The player seek bar now shows how much of the file is buffered ahead of the playhead.
