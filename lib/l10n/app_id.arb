@@ -382,6 +382,19 @@
   "downloadedWeek": "Minggu ini",
   "activity": "Aktivitas",
   "activityHint": "Unduhan 7 hari terakhir",
+  "activityWeekUp": "{count} lebih banyak dari minggu sebelumnya",
+  "@activityWeekUp": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "activityWeekDown": "{count} lebih sedikit dari minggu sebelumnya",
+  "@activityWeekDown": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "activityWeekSame": "Sama dengan minggu sebelumnya",
   "activityHeatmapEmpty": "Tidak ada unduhan dalam 30 hari terakhir",
   "activityHeatmapSemantics": "{total} unduhan dalam 30 hari terakhir pada {activeDays} hari aktif. Hari tersibuk: {day}/{month} dengan {count} unduhan",
   "@activityHeatmapSemantics": {

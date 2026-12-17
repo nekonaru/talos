@@ -193,6 +193,8 @@ class _InsightsScreenState extends State<InsightsScreen> {
                         Text(l.activityHint, style: theme.textTheme.bodySmall),
                         const SizedBox(height: 16),
                         _ActivityBars(days: stats.last7Days),
+                        const SizedBox(height: 10),
+                        _WeekComparison(days: stats.last30Days),
                         const SizedBox(height: 16),
                         Text(l.last30Days, style: theme.textTheme.labelSmall),
                         const SizedBox(height: 8),
@@ -670,6 +672,51 @@ class _Stat extends StatelessWidget {
           label,
           style: theme.textTheme.bodySmall,
           textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+/// One-line comparison of the last seven days against the seven before
+/// them, shown under the 7-day bars. Hidden when both windows are empty,
+/// because there is nothing to compare yet.
+class _WeekComparison extends StatelessWidget {
+  const _WeekComparison({required this.days});
+
+  final List<int> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final week = weekOverWeek(days);
+    if (week.current == 0 && week.previous == 0) {
+      return const SizedBox.shrink();
+    }
+    final delta = week.current - week.previous;
+    final (IconData icon, String label) = delta > 0
+        ? (Icons.trending_up, l.activityWeekUp(delta))
+        : delta < 0
+        ? (Icons.trending_down, l.activityWeekDown(-delta))
+        : (Icons.trending_flat, l.activityWeekSame);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          icon,
+          size: 16,
+          color: delta > 0
+              ? theme.colorScheme.primary
+              : theme.colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            label,
+            style: theme.textTheme.bodySmall,
+            textAlign: TextAlign.center,
+          ),
         ),
       ],
     );

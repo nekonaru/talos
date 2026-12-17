@@ -207,7 +207,7 @@
 | **Command palette** | Ctrl/Cmd+K searches global actions: tab jumps, queue pause, retry all, diagnostics |
 | **Collections** | Group finished items into named collections, filter by collection, and assign in bulk from selection mode |
 | **Grid view** | Finished tab list/grid toggle, remembered across launches |
-| **Insights extras** | 30-day activity heatmap, download streak, storage gauge, and a missing-files check |
+| **Insights extras** | 30-day activity heatmap, week-over-week activity comparison, download streak, storage gauge, and a missing-files check |
 | **Auto-delete old files** | Optionally delete files and rows past 30, 90, or 365 days (off by default) |
 | **Auto backup** | Optionally save a full JSON backup into your downloads folder once a week |
 | **Top sites** | Insights lists your most downloaded sites with counts and sizes |
@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.115.0-windows-x64.zip`
-   - Linux: `Talos-v0.115.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.115.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.116.0-windows-x64.zip`
+   - Linux: `Talos-v0.116.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.116.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

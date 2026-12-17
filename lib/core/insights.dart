@@ -143,6 +143,22 @@ InsightStats buildInsights(List<HistoryEntry> entries, {DateTime? now}) {
   );
 }
 
+/// Download totals for the last seven days and the seven before that,
+/// derived from the 30-day series (oldest first). Shorter series yield
+/// partial or zero windows instead of throwing.
+({int current, int previous}) weekOverWeek(List<int> last30Days) {
+  final n = last30Days.length;
+  int window(int start, int end) {
+    var total = 0;
+    for (var i = start < 0 ? 0 : start; i < end && i < n; i++) {
+      total += last30Days[i];
+    }
+    return total;
+  }
+
+  return (current: window(n - 7, n), previous: window(n - 14, n - 7));
+}
+
 /// Filters history by text query, kind, favorites, collection, and age.
 /// [query] matches title, URL, and uploader case-insensitively, like the
 /// Finished search always has. [addedWithinDays] keeps entries dated at
