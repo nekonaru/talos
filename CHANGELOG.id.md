@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.117.0
+
+Pencarian Beranda kini mencocokkan lebih banyak hal dan memberi tahu bila tidak ada yang cocok.
+
+### Peningkatan
+
+- **Pencocokan sama dengan tab Selesai.** Pencarian terpadu Beranda kini memeriksa judul, URL, dan uploader entri riwayat (sebelumnya hanya judul), sehingga mencari nama situs atau channel menemukan unduhan yang tepat. Tautan tersimpan tetap cocok lewat teks atau tag.
+- **Status tanpa hasil.** Pencarian tanpa hasil sebelumnya hanya menampilkan judul "Hasil pencarian" kosong. Kini muncul baris tanpa hasil yang redup, sehingga pencarian kosong terbaca sebagai kosong, bukan rusak.
+- **230 test lulus**, analyzer bersih, dan nol em/en dash, termasuk test widget yang mengetik kueri tanpa kecocokan dan mengharapkan status tanpa hasil.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.117.0-windows-x64.zip`. Linux: `Talos-v0.117.0-linux-x64.tar.gz`. macOS: `Talos-v0.117.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.116.0
 
 Wawasan kini memberi tahu apakah minggu ini lebih ramai dari minggu lalu, dan action CI terakhir berpindah dari runtime yang deprecated.

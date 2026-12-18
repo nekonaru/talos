@@ -615,6 +615,7 @@
   },
   "searchSavedAndRecent": "Cari tautan tersimpan dan unduhan terbaru",
   "searchResults": "Hasil pencarian",
+  "homeSearchNoResults": "Tidak ada unduhan atau tautan tersimpan yang cocok",
   "setupTitle": "Penyiapan cepat",
   "setupDismiss": "Sembunyikan daftar",
   "setupPermissions": "Izinkan notifikasi dan akses penyimpanan",

@@ -587,6 +587,36 @@ void main() {
     expect(done, isTrue);
   });
 
+  testWidgets('home search shows an empty state when nothing matches', (
+    tester,
+  ) async {
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+    });
+    // Tall surface so the search field inside the Home ListView is built.
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+    final search = find.byWidgetPredicate(
+      (w) =>
+          w is TextField &&
+          w.decoration?.hintText == 'Search saved links and recent downloads',
+    );
+    expect(search, findsOneWidget);
+    await tester.enterText(search, 'zzz-no-match');
+    // The query applies after a 150 ms debounce.
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No matching downloads or saved links'),
+      findsOneWidget,
+    );
+    await tester.runAsync(() async => manager.resetAll());
+  });
+
   testWidgets('section label exposes header semantics', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: SectionLabel('Activity'))),
