@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.117.0
+
+Home search now matches more and tells you when nothing matched.
+
+### Improvements
+
+- **Search matches like the Finished tab.** The unified Home search now checks a history entry's title, URL, and uploader (it only checked the title before), so searching a site name or channel finds the right downloads. Saved links still match by text or tag.
+- **No-results state.** A search with no matches used to show a bare "Search results" heading. It now shows a muted no-results row instead, so an empty search reads as empty rather than broken.
+- **230 tests passing**, analyzer clean and zero em/en dashes, including a widget test that types a non-matching query and expects the no-results state.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.117.0-windows-x64.zip`. Linux: `Talos-v0.117.0-linux-x64.tar.gz`. macOS: `Talos-v0.117.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.116.0
 
 Insights now tells you whether this week is busier than the last, and the last CI action moves off a deprecated runtime.

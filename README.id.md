@@ -177,7 +177,7 @@
 | **Geser hapus** | Geser entri selesai (atau item terbaru di Beranda) untuk menghapus baris riwayatnya, dengan Urungkan |
 | **Detail playlist** | Lihat entri playlist dalam bottom sheet berisi nomor, judul, dan durasi |
 | **Pintasan aplikasi** | Tahan ikon Android untuk Cari tautan, Unduhan, dan Jeda antrean |
-| **Pencarian terpadu** | Cari tautan tersimpan dan unduhan terbaru dari Beranda |
+| **Pencarian terpadu** | Cari tautan tersimpan dan unduhan terbaru dari Beranda (riwayat cocok dengan judul, URL, dan uploader), dengan status tanpa hasil |
 | **Grafik kecepatan** | Sparkline kecepatan langsung pada kartu tugas yang berjalan |
 | **Diagnostik** | Status engine dan antrean hanya-baca, ringkasan sesi berisi versi aplikasi dan hitungan antrean yang tersalin sebagai teks biasa untuk laporan dukungan, plus penampil log crash dengan salin dan bersihkan |
 | **Kesalahan bahasa sederhana** | Kegagalan engine umum (HTTP 403/404/410/429, tautan tidak didukung, format hilang, masalah jaringan, mandek) dijelaskan di aplikasi dalam bahasamu, baik pada error probe maupun kartu tugas |
@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.116.0-windows-x64.zip`
-   - Linux: `Talos-v0.116.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.116.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.117.0-windows-x64.zip`
+   - Linux: `Talos-v0.117.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.117.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]

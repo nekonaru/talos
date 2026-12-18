@@ -14,6 +14,7 @@ import '../core/design_tokens.dart';
 import '../core/download_manager.dart' show requestFromSettings;
 import '../core/history_store.dart';
 import '../core/motion.dart';
+import '../core/saved_link_store.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
 import 'configure_screen.dart';
@@ -813,6 +814,30 @@ class _HomeScreenState extends State<HomeScreen> {
     final activeTagFilter = savedTags.contains(_savedTagFilter)
         ? _savedTagFilter
         : '';
+    // Unified search matches history like the Finished search does
+    // (title, URL, uploader) and saved links by text or tag. Computed
+    // once so the empty state can tell when nothing matched.
+    final historyMatches = _homeQuery.isEmpty
+        ? const <HistoryEntry>[]
+        : manager.history.entries
+              .where(
+                (e) =>
+                    e.title.toLowerCase().contains(_homeQuery) ||
+                    e.url.toLowerCase().contains(_homeQuery) ||
+                    (e.uploader ?? '').toLowerCase().contains(_homeQuery),
+              )
+              .take(8)
+              .toList();
+    final linkMatches = _homeQuery.isEmpty
+        ? const <SavedLink>[]
+        : manager.savedLinks.entries
+              .where(
+                (link) =>
+                    link.text.toLowerCase().contains(_homeQuery) ||
+                    link.tag.toLowerCase().contains(_homeQuery),
+              )
+              .take(8)
+              .toList();
 
     return Scaffold(
       body: SafeArea(
@@ -1239,26 +1264,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
                 if (_homeQuery.isNotEmpty) ...[
                   SectionLabel(l.searchResults),
-                  for (final entry
-                      in manager.history.entries
-                          .where(
-                            (e) => e.title.toLowerCase().contains(_homeQuery),
-                          )
-                          .take(8))
+                  if (historyMatches.isEmpty && linkMatches.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.search_off_outlined,
+                            size: 18,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l.homeSearchNoResults,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  for (final entry in historyMatches)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.history_toggle_off_outlined),
                       title: Text(entry.title, maxLines: 1),
                       onTap: () => _openFile(entry),
                     ),
-                  for (final link
-                      in manager.savedLinks.entries
-                          .where(
-                            (l) =>
-                                l.text.toLowerCase().contains(_homeQuery) ||
-                                l.tag.toLowerCase().contains(_homeQuery),
-                          )
-                          .take(8))
+                  for (final link in linkMatches)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.bookmark_outline),

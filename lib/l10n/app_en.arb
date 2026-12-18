@@ -609,6 +609,7 @@
   },
   "searchSavedAndRecent": "Search saved links and recent downloads",
   "searchResults": "Search results",
+  "homeSearchNoResults": "No matching downloads or saved links",
   "setupTitle": "Quick setup",
   "setupDismiss": "Hide checklist",
   "setupPermissions": "Allow notifications and storage access",

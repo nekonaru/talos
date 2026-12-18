@@ -183,7 +183,7 @@
 | **Swipe to remove** | Swipe a finished entry (or a Home recent item) to remove its history row, with Undo |
 | **Playlist details** | Inspect playlist entries in a bottom sheet with index, title and duration |
 | **App shortcuts** | Long press the Android icon for Find a link, Downloads and Pause queue |
-| **Unified search** | Search saved links and recent downloads from Home |
+| **Unified search** | Search saved links and recent downloads from Home (history matches title, URL, and uploader), with a no-results state |
 | **Speed graph** | Tiny live speed sparkline on running task cards |
 | **Diagnostics** | Read-only engine and queue state, a session summary with app version and queue counts that copies as plain text for support reports, plus a crash log viewer with copy and clear |
 | **Plain-language errors** | Common engine failures (HTTP 403/404/410/429, unsupported links, missing formats, network problems, stalls) are explained in-app in your language, on probe errors and task cards alike |
@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.116.0-windows-x64.zip`
-   - Linux: `Talos-v0.116.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.116.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.117.0-windows-x64.zip`
+   - Linux: `Talos-v0.117.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.117.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]
