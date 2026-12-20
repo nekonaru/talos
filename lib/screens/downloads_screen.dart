@@ -1920,12 +1920,27 @@ class _TaskCard extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: Semantics(
+                  // Semantics reads the target value, not the tween, so a
+                  // screen reader never announces an in-between number.
                   label: statusLabel,
                   value: '${pct.round()}%',
                   child: ExcludeSemantics(
-                    child: LinearProgressIndicator(
-                      value: task.progress.clamp(0.0, 1.0),
-                      minHeight: 6,
+                    // Progress arrives in ~10 Hz ticks; easing each tick
+                    // (linear, because this is a continuous value) makes
+                    // the bar glide instead of stepping.
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween<double>(
+                        end: task.progress.clamp(0.0, 1.0),
+                      ),
+                      duration: motionDuration(
+                        context,
+                        const Duration(milliseconds: 200),
+                      ),
+                      curve: Curves.linear,
+                      builder: (context, value, _) => LinearProgressIndicator(
+                        value: value,
+                        minHeight: 6,
+                      ),
                     ),
                   ),
                 ),

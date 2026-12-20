@@ -58,7 +58,7 @@
 | **Video dan audio** | Unduh dari ribuan situs yang didukung yt-dlp, sebagai video atau audio |
 | **Pemilihan format** | Video sampai 2160p, atau audio sebagai MP3, M4A, Opus, FLAC, atau format asli |
 | **Kontrol lanjutan per unduhan** | Timpa kecepatan, proxy, dan header HTTP untuk satu unduhan |
-| **Tampilan progres** | Persen, kecepatan, ETA, dan posisi playlist, dengan batal dan coba lagi |
+| **Tampilan progres** | Persen, kecepatan, ETA, dan posisi playlist, dengan batal dan coba lagi; bar bergerak halus antar tick progres dan pill status cross-fade saat tugas berganti status |
 | **Detail tugas** | Salin URL tugas dan lihat log di tahap apa pun, termasuk saat masih berjalan |
 | **Antrean berurutan** | Satu unduhan pada satu waktu secara bawaan, agar situs tidak dihajar request paralel |
 | **Unduhan paralel (desktop, opt-in)** | Jalankan 2 atau 3 unduhan sekaligus dari Pengaturan; tiap tugas punya sesi, watchdog mandek, dan jalur batal/jeda sendiri. Android selalu satu per satu karena engine tertanamnya memserialkan unduhan |
@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.121.0-windows-x64.zip`
-   - Linux: `Talos-v0.121.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.121.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.122.0-windows-x64.zip`
+   - Linux: `Talos-v0.122.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.122.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]
