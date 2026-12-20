@@ -5,6 +5,19 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.120.0
+
+File test 4.000 baris dipecah menurut tujuan, dan CI kini mengukur coverage test Dart.
+
+### Peningkatan
+
+- **Test dipecah menurut tujuan.** `test/app_test.dart` sudah tumbuh melewati 4.000 baris dan mencampur alur widget dengan logika murni. Kini ada tiga file: `test/support/talos_test_support.dart` (fake bersama, helper pembangun, dan setup per test), `test/app_test.dart` (27 alur widget, 780 baris), dan `test/unit_test.dart` (133 test logika murni). Tidak ada test yang diubah, ditambah, atau hilang: suite tetap melaporkan 233 test lulus yang sama.
+- **Coverage diukur di CI.** Job verify menjalankan `flutter test --coverage`, mencetak ringkasan coverage baris, dan mengunggah `coverage/lcov.info` sebagai artifact `talos-coverage`, sehingga coverage bisa dilacak antar rilis alih-alih ditebak.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.120.0-windows-x64.zip`. Linux: `Talos-v0.120.0-linux-x64.tar.gz`. macOS: `Talos-v0.120.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.119.0
 
 Versi engine kini dipin dan diverifikasi hash, backup tidak bisa lagi diam-diam menanam perintah yang menjalankan kode, dan cookies tersimpan bisa dihapus.

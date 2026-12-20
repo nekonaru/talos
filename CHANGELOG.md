@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.120.0
+
+The 4,000-line test file is split by purpose, and CI now measures Dart test coverage.
+
+### Improvements
+
+- **Tests split by purpose.** `test/app_test.dart` had grown to over 4,000 lines mixing widget flows and pure logic. It is now three files: `test/support/talos_test_support.dart` (shared fakes, helper builders, and the per-test setup), `test/app_test.dart` (27 widget flows, 780 lines), and `test/unit_test.dart` (133 pure logic tests). No test was changed, added, or lost: the suite still reports the same 233 passing tests.
+- **Coverage measured in CI.** The verify job runs `flutter test --coverage`, prints a line-coverage summary, and uploads `coverage/lcov.info` as the `talos-coverage` artifact, so coverage can be tracked release over release instead of guessed.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.120.0-windows-x64.zip`. Linux: `Talos-v0.120.0-linux-x64.tar.gz`. macOS: `Talos-v0.120.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.119.0
 
 The engine version is now pinned and hash-verified, backups cannot quietly plant code-running commands, and saved cookies can be deleted.
