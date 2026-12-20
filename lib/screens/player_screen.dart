@@ -1128,84 +1128,120 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       ),
                     ),
             ),
-            if (_upNext != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Material(
-                  color: Colors.white10,
-                  borderRadius: BorderRadius.circular(16),
-                  child: ListTile(
-                    leading: const Icon(
-                      Icons.skip_next_rounded,
-                      color: Colors.white,
-                    ),
-                    title: Text(
-                      AppLocalizations.of(context)!.upNext,
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    subtitle: Text(
-                      '${_upNext!.title} · ${_upNextLeft}s',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: AppLocalizations.of(context)!.close,
-                          icon: const Icon(Icons.close, color: Colors.white70),
-                          onPressed: _dismissUpNext,
-                        ),
-                        IconButton(
-                          tooltip: AppLocalizations.of(context)!.nextTrack,
-                          icon: const Icon(
+            AnimatedSwitcher(
+              // The countdown card slides up with the controls instead of
+              // popping in; keyed by entry so a new up-next replaces it.
+              duration: motionDuration(
+                context,
+                const Duration(milliseconds: 200),
+              ),
+              switchInCurve: TalosMotion.emphasizedCurve,
+              switchOutCurve: TalosMotion.exitCurve,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.2),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              ),
+              child: _upNext == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      key: ValueKey(_upNext!.id),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Material(
+                        color: Colors.white10,
+                        borderRadius: BorderRadius.circular(16),
+                        child: ListTile(
+                          leading: const Icon(
                             Icons.skip_next_rounded,
                             color: Colors.white,
                           ),
-                          onPressed: _next,
+                          title: Text(
+                            AppLocalizations.of(context)!.upNext,
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          subtitle: Text(
+                            '${_upNext!.title} · ${_upNextLeft}s',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: AppLocalizations.of(context)!.close,
+                                icon: const Icon(
+                                  Icons.close,
+                                  color: Colors.white70,
+                                ),
+                                onPressed: _dismissUpNext,
+                              ),
+                              IconButton(
+                                tooltip:
+                                    AppLocalizations.of(context)!.nextTrack,
+                                icon: const Icon(
+                                  Icons.skip_next_rounded,
+                                  color: Colors.white,
+                                ),
+                                onPressed: _next,
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-              ),
-            AnimatedOpacity(
-              opacity: _controlsVisible ? 1 : 0,
-              // Honors reduced motion like every other fade in the app.
+            ),
+            AnimatedSlide(
+              // A short rise accompanies the fade, so the controls feel
+              // attached to the bottom edge instead of appearing in place.
+              offset: _controlsVisible ? Offset.zero : const Offset(0, 0.05),
+              // Honors reduced motion like every other transition in the app.
               duration: motionDuration(
                 context,
                 const Duration(milliseconds: 150),
               ),
               curve: TalosMotion.emphasizedCurve,
-              child: IgnorePointer(
-                ignoring: !_controlsVisible,
-                child: _PlayerControls(
-                  controller: controller,
-                  title: entry.title,
-                  hasNext: next != null,
-                  hasPrevious: prev != null || _queue.length > 1,
-                  onNext: next != null ? _next : null,
-                  onPrevious: _previous,
-                  repeatStart: _repeatStart,
-                  repeatEnd: _repeatEnd,
-                  onSetRepeatStart: _setRepeatStart,
-                  onSetRepeatEnd: _setRepeatEnd,
-                  onClearRepeat: () => setState(() {
-                    _repeatStart = null;
-                    _repeatEnd = null;
-                  }),
-                  isFullscreen: _fullscreen,
-                  onToggleFullscreen: () => unawaited(_toggleFullscreen()),
-                  ccAvailable: _ccAvailable,
-                  ccEnabled: _ccEnabled,
-                  onToggleCc: () => setState(() => _ccEnabled = !_ccEnabled),
-                  ccTracks: _ccTracks,
-                  ccSelected: _ccSelected,
-                  onSelectCcTrack: (track) =>
-                      unawaited(_selectCaptionTrack(track)),
-                  embeddedTracks: _embeddedTracks,
-                  entryId: entry.id,
+              child: AnimatedOpacity(
+                opacity: _controlsVisible ? 1 : 0,
+                duration: motionDuration(
+                  context,
+                  const Duration(milliseconds: 150),
+                ),
+                curve: TalosMotion.emphasizedCurve,
+                child: IgnorePointer(
+                  ignoring: !_controlsVisible,
+                  child: _PlayerControls(
+                    controller: controller,
+                    title: entry.title,
+                    hasNext: next != null,
+                    hasPrevious: prev != null || _queue.length > 1,
+                    onNext: next != null ? _next : null,
+                    onPrevious: _previous,
+                    repeatStart: _repeatStart,
+                    repeatEnd: _repeatEnd,
+                    onSetRepeatStart: _setRepeatStart,
+                    onSetRepeatEnd: _setRepeatEnd,
+                    onClearRepeat: () => setState(() {
+                      _repeatStart = null;
+                      _repeatEnd = null;
+                    }),
+                    isFullscreen: _fullscreen,
+                    onToggleFullscreen: () => unawaited(_toggleFullscreen()),
+                    ccAvailable: _ccAvailable,
+                    ccEnabled: _ccEnabled,
+                    onToggleCc: () => setState(() => _ccEnabled = !_ccEnabled),
+                    ccTracks: _ccTracks,
+                    ccSelected: _ccSelected,
+                    onSelectCcTrack: (track) =>
+                        unawaited(_selectCaptionTrack(track)),
+                    embeddedTracks: _embeddedTracks,
+                    entryId: entry.id,
+                  ),
                 ),
               ),
             ),
