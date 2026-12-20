@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.123.0
+
+Player overlays move with intent: the controls rise into place and the up-next countdown card slides in instead of popping.
+
+### Improvements
+
+- **Controls rise on show.** The transport controls now slide up a few pixels while fading in, so they feel attached to the bottom edge instead of appearing in place. Hiding reverses it. Fade and slide share the emphasized curve already used by tab transitions, and reduced motion collapses both to an instant change.
+- **Up-next card animates.** The countdown card that offers the next queue item used to pop in and out. It now fades and slides up on entry, slides away on dismissal, and is keyed by the entry, so when the queue moves on the old card leaves before the new one arrives.
+- **234 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.123.0-windows-x64.zip`. Linux: `Talos-v0.123.0-linux-x64.tar.gz`. macOS: `Talos-v0.123.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.122.0
 
 The download list moves more smoothly: status pills cross-fade their icon and tint, and progress bars glide between ticks.

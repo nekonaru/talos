@@ -91,7 +91,7 @@
 | **Antrean putar** | Transport berikutnya dan sebelumnya (plus tombol N dan P di desktop), maju otomatis dengan kartu hitung mundur up-next, dan sheet antrean putar untuk melompat ke item mana pun |
 | **Gesture** | Ketuk dua kali sisi untuk seek 10 detik, tengah untuk putar atau jeda; seret vertikal di paruh kanan mengubah volume dengan label di layar; seret horizontal menggeser dengan pratinjau waktu |
 | **Caption tertutup** | Sidecar .srt/.vtt (termasuk varian stem.lang) dan stream subtitle tertanam di dalam file media keduanya ditawarkan di menu CC; track tertanam diekstrak saat dipilih. Pilihan diingat per file. Path lokal saja |
-| **Kontrol auto-hide** | Kontrol memudar setelah 3 detik saat memutar dan bar sistem tersembunyi (immersive); ketuk untuk memunculkannya lagi |
+| **Kontrol auto-hide** | Kontrol memudar dan menetap setelah 3 detik saat memutar dan bar sistem tersembunyi (immersive); ketuk untuk memunculkannya lagi dengan sedikit naik |
 | **Timer tidur dan ulangi A-B** | Jeda setelah 5 sampai 60 menit, atau ulangi bagian yang ditandai sampai dihapus |
 | **Fullscreen** | Tombol fullscreen mengunci landscape dengan bar immersive di mobile dan memulihkan semuanya saat keluar |
 | **Kecepatan diingat** | Kecepatan putar dibawa antar track dalam antrean |  
@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.122.0-windows-x64.zip`
-   - Linux: `Talos-v0.122.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.122.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.123.0-windows-x64.zip`
+   - Linux: `Talos-v0.123.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.123.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]

@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.123.0
+
+Overlay player bergerak dengan maksud: kontrol naik ke tempatnya dan kartu hitung mundur up-next meluncur masuk alih-alih muncul mendadak.
+
+### Peningkatan
+
+- **Kontrol naik saat muncul.** Kontrol transport kini bergeser naik beberapa piksel sambil memudar masuk, sehingga terasa menempel di tepi bawah alih-alih muncul di tempat. Saat disembunyikan, gerakannya terbalik. Fade dan geser memakai kurva emphasized yang sama dengan transisi tab, dan kurangi motion menciutkan keduanya menjadi perubahan instan.
+- **Kartu up-next beranimasi.** Kartu hitung mundur yang menawarkan item antrean berikutnya sebelumnya muncul dan hilang mendadak. Kini memudar dan naik saat masuk, meluncur pergi saat ditutup, dan di-key per entri, sehingga saat antrean berganti kartu lama pergi sebelum kartu baru datang.
+- **234 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.123.0-windows-x64.zip`. Linux: `Talos-v0.123.0-linux-x64.tar.gz`. macOS: `Talos-v0.123.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.122.0
 
 Daftar unduhan bergerak lebih halus: pill status cross-fade ikon dan warnanya, dan bar progres meluncur antar tick.
