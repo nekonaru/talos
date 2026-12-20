@@ -11,6 +11,23 @@ import 'settings_store.dart';
 
 /// What a backup payload contains, as shown before a restore replaces
 /// local data. See [TalosBackup.previewJson].
+/// yt-dlp flags that can run arbitrary code or load external config when
+/// they arrive inside a backup that may not be the user's own.
+const List<String> riskyCommandArgs = [
+  '--exec',
+  '--exec-before-download',
+  '--config-locations',
+  '--plugin-dirs',
+];
+
+/// Whether a custom command's argument string contains any flag from
+/// [riskyCommandArgs]. Case-insensitive so mixed-case spellings cannot
+/// slip through.
+bool commandArgsAreRisky(String args) {
+  final lower = args.toLowerCase();
+  return riskyCommandArgs.any(lower.contains);
+}
+
 class BackupPreview {
   const BackupPreview({
     required this.version,
@@ -22,6 +39,8 @@ class BackupPreview {
     required this.commands,
     required this.queue,
     required this.settingsOnly,
+    this.commandNames = const [],
+    this.riskyCommandNames = const [],
   });
 
   final int version;
@@ -36,6 +55,12 @@ class BackupPreview {
   /// True when the payload carries no data sections (a settings-only
   /// export): restoring it leaves history and links untouched.
   final bool settingsOnly;
+
+  /// Names of the custom command templates in the payload, and the subset
+  /// whose arguments contain a flag from [riskyCommandArgs]. The import
+  /// dialog lists the risky ones before anything is restored.
+  final List<String> commandNames;
+  final List<String> riskyCommandNames;
 }
 
 /// Portable backup of everything Talos stores locally except the downloaded
@@ -147,6 +172,19 @@ class TalosBackup {
         ? DateTime.tryParse(exportedRaw)
         : null;
     const dataKeys = ['history', 'savedLinks', 'presets', 'commands', 'queue'];
+    final commandNames = <String>[];
+    final riskyCommandNames = <String>[];
+    final commands = map['commands'];
+    if (commands is List) {
+      for (final item in commands) {
+        if (item is! Map<String, dynamic>) continue;
+        final name = item['name']?.toString() ?? 'Command';
+        commandNames.add(name);
+        if (commandArgsAreRisky(item['args']?.toString() ?? '')) {
+          riskyCommandNames.add(name);
+        }
+      }
+    }
     return BackupPreview(
       version: incomingVersion,
       exportedAt: exportedAt,
@@ -157,12 +195,23 @@ class TalosBackup {
       commands: sectionCount('commands'),
       queue: sectionCount('queue'),
       settingsOnly: !dataKeys.any(map.containsKey),
+      commandNames: commandNames,
+      riskyCommandNames: riskyCommandNames,
     );
   }
 
   /// Restores every section that is present. Unknown or malformed rows are
   /// skipped instead of discarding the whole backup.
-  static Future<void> restoreJson(DownloadManager manager, String raw) async {
+  ///
+  /// Custom command templates whose arguments contain a flag from
+  /// [riskyCommandArgs] are skipped unless [allowRiskyCommands] is set,
+  /// because a backup from elsewhere can otherwise plant a template that
+  /// executes code. Returns how many templates were skipped.
+  static Future<int> restoreJson(
+    DownloadManager manager,
+    String raw, {
+    bool allowRiskyCommands = false,
+  }) async {
     final decoded = jsonDecode(raw);
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Not a Talos backup');
@@ -224,13 +273,19 @@ class TalosBackup {
       await manager.presets.replaceAll(entries);
     }
 
+    var skippedRiskyCommands = 0;
     final commands = decoded['commands'];
     if (commands is List) {
       final entries = <CommandTemplate>[];
       for (final item in commands) {
         if (item is! Map<String, dynamic>) continue;
         try {
-          entries.add(CommandTemplate.fromJson(item));
+          final template = CommandTemplate.fromJson(item);
+          if (!allowRiskyCommands && commandArgsAreRisky(template.args)) {
+            skippedRiskyCommands++;
+            continue;
+          }
+          entries.add(template);
         } catch (_) {
           // Skip one bad row, keep the rest of the backup.
         }
@@ -254,5 +309,6 @@ class TalosBackup {
       // pending queue like the other sections.
       await manager.importQueue(entries, replace: true);
     }
+    return skippedRiskyCommands;
   }
 }

@@ -2526,7 +2526,9 @@ not-a-url
         'defaultAudioFormat': 'wav',
         'concurrentFragments': 7,
         'remuxContainer': 'avi',
+        // Retired keys from older settings files are ignored, not fatal.
         'engineChannel': 'experimental',
+        'autoUpdateEngine': true,
       }),
     );
     final store = await SettingsStore.load();
@@ -2535,7 +2537,6 @@ not-a-url
     expect(store.value.defaultAudioFormat, 'mp3');
     expect(store.value.concurrentFragments, 4);
     expect(store.value.remuxContainer, '');
-    expect(store.value.engineChannel, 'stable');
   });
 
   test('clip sections are well formed and ffmpeg-gated', () {
@@ -4077,5 +4078,46 @@ not-a-url
     expect(restored.downloadFolderSAF, isEmpty);
     expect(restored.videoFolder, isNull);
     expect(restored.ffmpegPath, isEmpty);
+  });
+
+  test('risky command detection blocks code-exec and config flags', () {
+    expect(commandArgsAreRisky('-f best {url}'), isFalse);
+    expect(commandArgsAreRisky('--exec "rm -rf /" {url}'), isTrue);
+    // Case does not matter: mixed spellings still parse as the flag.
+    expect(commandArgsAreRisky('--EXEC=echo {url}'), isTrue);
+    expect(commandArgsAreRisky('--exec-before-download echo {url}'), isTrue);
+    expect(commandArgsAreRisky('--config-locations /tmp/cfg {url}'), isTrue);
+    expect(commandArgsAreRisky('--plugin-dirs /tmp/plugins {url}'), isTrue);
+  });
+
+  test('backup skips risky command templates unless allowed', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    final json = jsonEncode({
+      'format': TalosBackup.format,
+      'version': TalosBackup.version,
+      'commands': [
+        {'id': 'safe', 'name': 'Safe', 'args': '-f best {url}'},
+        {'id': 'risky', 'name': 'Risky', 'args': '--exec "calc.exe" {url}'},
+        {'id': 'cfg', 'name': 'Cfg', 'args': '--config-locations /tmp/x {url}'},
+      ],
+    });
+    final preview = TalosBackup.previewJson(json)!;
+    expect(preview.commandNames, ['Safe', 'Risky', 'Cfg']);
+    expect(preview.riskyCommandNames, ['Risky', 'Cfg']);
+
+    final skipped = await TalosBackup.restoreJson(manager, json);
+    expect(skipped, 2);
+    var store = await CommandTemplateStore.load();
+    expect(store.templates.map((t) => t.name), ['Safe']);
+
+    final allowed = await TalosBackup.restoreJson(
+      manager,
+      json,
+      allowRiskyCommands: true,
+    );
+    expect(allowed, 0);
+    store = await CommandTemplateStore.load();
+    expect(store.templates.map((t) => t.name), ['Safe', 'Risky', 'Cfg']);
+    await manager.resetAll();
   });
 }

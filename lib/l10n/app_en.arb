@@ -66,7 +66,16 @@
     }
   },
   "backupPreviewSettingsOnly": "Settings only (no history, links, presets, commands, or queue)",
+  "backupRiskyWarning": "These command templates can run code or load external config and will be skipped:",
+  "backupIncludeRisky": "Restore them anyway",
+  "backupImportedSkipped": "Backup restored, {count} risky command template(s) skipped",
+  "@backupImportedSkipped": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "backupExported": "Backup copied to clipboard",
+  "backupProxyWarning": "Your proxy setting contains credentials. They are included in this backup in plain text, so share it only with people you trust.",
   "backupImported": "Backup restored",
   "backupInvalid": "This is not a valid Talos backup",
   "backupFailed": "Could not create the backup",
@@ -543,10 +552,13 @@
   "subtitleLanguageHint": "Language code such as en or id",
   "maxFilesize": "Max file size",
   "maxFilesizeHint": "Maximum file size for downloads, for example 50M. 0 disables.",
-  "engineChannel": "Engine channel",
-  "engineChannelHint": "Choose stable or nightly yt-dlp releases for managed updates",
-  "engineChannelStable": "Stable",
-  "engineChannelNightly": "Nightly",
+  "enginePinned": "Engine version",
+  "enginePinnedHint": "Bundled yt-dlp {version}, verified against a hash built into the app. Updates arrive with Talos releases.",
+  "@enginePinnedHint": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
   "authorGithub": "@nekonaru on GitHub",
   "autoRetry": "Auto retry",
   "autoRetryHint": "Retry failed downloads automatically with a short delay",
@@ -695,8 +707,6 @@
   "videoFolderHint": "Optional dedicated folder for video downloads. Empty uses the main folder.",
   "audioFolder": "Audio download folder",
   "audioFolderHint": "Optional dedicated folder for audio downloads. Empty uses the main folder.",
-  "autoUpdateEngine": "Auto update engine",
-  "autoUpdateEngineHint": "Check for a managed engine update at most once a week",
   "privateMode": "Private mode",
   "privateModeHint": "Do not record finished downloads in history",
   "restrictFilenames": "Restrict filenames",
@@ -792,6 +802,13 @@
   "goTo": "Go",
   "invalidUrl": "Enter a full http or https URL",
   "noCookies": "No cookies found. Sign in first, then save.",
+  "deleteCookies": "Delete cookies",
+  "deleteCookiesConfirm": "Delete the cookies file at:\n{path}\n\nSites will ask you to sign in again.",
+  "@deleteCookiesConfirm": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
   "cookiesSaved": "{count} cookies saved and used for yt-dlp from now on.",
   "@cookiesSaved": { "placeholders": { "count": { "type": "int" } } },
   "copy": "Copy",

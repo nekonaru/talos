@@ -15,6 +15,7 @@ import '../core/app_info.dart';
 import '../core/history_store.dart';
 import '../core/backup.dart';
 import '../core/desktop_tray.dart';
+import '../core/engine/desktop_engine.dart';
 import '../core/motion.dart';
 import '../core/command_template_store.dart';
 import '../core/queue_store.dart';
@@ -121,6 +122,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await apply(local);
   }
 
+  /// True when the configured proxy embeds credentials (user:pass@host).
+  /// They land in every exported backup in plain text, so the export
+  /// dialogs warn before the JSON is copied or shared.
+  static bool proxyHasCredentials(String proxy) => proxy.contains('@');
+
   Future<void> _exportSettingsOnly() async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
@@ -131,13 +137,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(l.exportSettingsOnly),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: TextField(
-              controller: controller,
-              maxLines: 10,
-              readOnly: true,
-            ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (proxyHasCredentials(manager.settings.value.proxy)) ...[
+                Text(
+                  l.backupProxyWarning,
+                  style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(dialogContext).colorScheme.error,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              SizedBox(
+                width: double.maxFinite,
+                child: TextField(
+                  controller: controller,
+                  maxLines: 10,
+                  readOnly: true,
+                ),
+              ),
+            ],
           ),
           actions: [
             TextButton(
@@ -202,6 +223,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 Text(summary, style: Theme.of(dialogContext).textTheme.bodySmall),
                 const SizedBox(height: 8),
+                if (proxyHasCredentials(manager.settings.value.proxy)) ...[
+                  Text(
+                    l.backupProxyWarning,
+                    style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(dialogContext).colorScheme.error,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 SizedBox(
                   width: double.maxFinite,
                   child: TextField(
@@ -563,57 +593,100 @@ class _SettingsScreenState extends State<SettingsScreen> {
             '${exported.month.toString().padLeft(2, '0')}-'
             '${exported.day.toString().padLeft(2, '0')}',
           );
+    // Risky templates stay off unless the user ticks the box in the review.
+    var includeRisky = false;
     final approved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.backupPreviewTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (exportedLine != null) ...[
-              Text(exportedLine),
-              const SizedBox(height: 8),
-            ],
-            Text(
-              preview.settingsOnly
-                  ? l.backupPreviewSettingsOnly
-                  : l.backupSummary(
-                      preview.history,
-                      preview.links,
-                      preview.presets,
-                      preview.commands,
-                      preview.queue,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(l.backupPreviewTitle),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (exportedLine != null) ...[
+                  Text(exportedLine),
+                  const SizedBox(height: 8),
+                ],
+                Text(
+                  preview.settingsOnly
+                      ? l.backupPreviewSettingsOnly
+                      : l.backupSummary(
+                          preview.history,
+                          preview.links,
+                          preview.presets,
+                          preview.commands,
+                          preview.queue,
+                        ),
+                ),
+                if (preview.riskyCommandNames.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    l.backupRiskyWarning,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
                     ),
+                  ),
+                  for (final name in preview.riskyCommandNames)
+                    Text(
+                      '- $name',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  CheckboxListTile(
+                    value: includeRisky,
+                    onChanged: (value) =>
+                        setDialogState(() => includeRisky = value ?? false),
+                    title: Text(
+                      l.backupIncludeRisky,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    dense: true,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  l.backupImportConfirmBody,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              l.backupImportConfirmBody,
-              style: Theme.of(dialogContext).textTheme.bodySmall,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l.cancel),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l.backupImport),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.backupImport),
-          ),
-        ],
-      ),
+        );
+      },
     );
     if (approved != true) return;
     try {
-      await TalosBackup.restoreJson(manager, pasted.trim());
+      final skipped = await TalosBackup.restoreJson(
+        manager,
+        pasted.trim(),
+        allowRiskyCommands: includeRisky,
+      );
       await manager.refreshOutputDirectory();
       // Restored settings may have removed a gate that was holding the queue.
       manager.kickQueue();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l.backupImported)),
+        SnackBar(
+          content: Text(
+            skipped > 0 ? l.backupImportedSkipped(skipped) : l.backupImported,
+          ),
+        ),
       );
     } catch (_) {
       if (mounted) {
@@ -622,6 +695,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
       }
     }
+  }
+
+  /// Deletes the saved cookies file and clears the setting. A confirmation
+  /// names the exact path, because it can be the user's own export rather
+  /// than a file Talos created.
+  Future<void> _deleteCookies() async {
+    final l = AppLocalizations.of(context)!;
+    final manager = TalosScope.of(context);
+    final path = manager.settings.value.cookiesPath;
+    if (path.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.deleteCookies),
+        content: Text(l.deleteCookiesConfirm(path)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final file = File(path);
+      if (await file.exists()) await file.delete();
+    } catch (_) {
+      // Clearing the setting still stops Talos from using the file.
+    }
+    await manager.settings.mutate((s) => s.copyWith(cookiesPath: ''));
   }
 
   Future<void> _updateEngine() async {
@@ -638,7 +746,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           if (mounted) setState(() => _updateFraction = fraction);
         },
         force: desktop,
-        channel: manager.settings.value.engineChannel,
       );
       await _refreshEngine();
     } catch (error) {
@@ -1309,13 +1416,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     if (value != null) await manager.settings.mutate((s) => s.copyWith(maxFilesize: value));
                   },
                 ),
-                SwitchListTile(
-                  secondary: const Icon(Icons.auto_awesome),
-                  title: Text(l.autoUpdateEngine),
-                  subtitle: Text(l.autoUpdateEngineHint),
-                  value: settings.autoUpdateEngine,
-                  onChanged: (value) => manager.settings.mutate((s) => s.copyWith(autoUpdateEngine: value)),
-                ),
               ],
             ),
           ),
@@ -1579,8 +1679,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   leading: const Icon(Icons.cookie_outlined),
                   title: Text(l.cookies),
                   subtitle: Text(settings.cookiesPath.isEmpty ? l.cookiesHint : settings.cookiesPath),
-                  trailing: Platform.isAndroid
-                      ? IconButton(
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (settings.cookiesPath.isNotEmpty)
+                        IconButton(
+                          tooltip: l.deleteCookies,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: _deleteCookies,
+                        ),
+                      if (Platform.isAndroid)
+                        IconButton(
                           tooltip: l.pickFile,
                           icon: const Icon(Icons.folder_open_outlined),
                           onPressed: () => _pickInto(
@@ -1588,8 +1697,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               (s) => s.copyWith(cookiesPath: local),
                             ),
                           ),
-                        )
-                      : null,
+                        ),
+                    ],
+                  ),
                   onTap: () async {
                     final value = await _editDialog(title: l.cookies, initial: settings.cookiesPath, hint: l.cookiesHint);
                     if (value != null) await manager.settings.mutate((s) => s.copyWith(cookiesPath: value));
@@ -1616,17 +1726,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 if (desktop)
                   ListTile(
-                    leading: const Icon(Icons.science_outlined),
-                    title: Text(l.engineChannel),
-                    subtitle: Text(l.engineChannelHint),
-                    trailing: DropdownButton<String>(
-                      value: settings.engineChannel,
-                      underline: const SizedBox(),
-                      items: [
-                        DropdownMenuItem(value: 'stable', child: Text(l.engineChannelStable)),
-                        DropdownMenuItem(value: 'nightly', child: Text(l.engineChannelNightly)),
-                      ],
-                      onChanged: (value) => manager.settings.mutate((s) => s.copyWith(engineChannel: value ?? 'stable')),
+                    leading: const Icon(Icons.verified_outlined),
+                    title: Text(l.enginePinned),
+                    subtitle: Text(
+                      l.enginePinnedHint(DesktopEngine.pinnedEngineVersion),
                     ),
                   ),
                 if (desktop)

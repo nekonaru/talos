@@ -72,7 +72,6 @@ class AndroidEngine implements TalosEngine {
   Future<void> ensureReady({
     void Function(String phase, double fraction)? onPhase,
     bool force = false,
-    String channel = 'stable',
   }) async {
     onPhase?.call('setup', 0);
     var ready = await _invoke<bool>('setup') ?? false;
