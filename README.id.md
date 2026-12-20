@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.120.0-windows-x64.zip`
-   - Linux: `Talos-v0.120.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.120.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.121.0-windows-x64.zip`
+   - Linux: `Talos-v0.121.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.121.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]
@@ -449,8 +449,11 @@ flutter test
 | `flutter gen-l10n` | Harus berjalan tanpa error |
 | `flutter analyze` | Harus melaporkan **No issues found** (nol error, nol warning) |
 | `flutter test` | Harus lolos seluruh suite (unit dan widget test) |
+| `python -m unittest discover -s python_tests` | Harus lolos; menguji helper murni mesin Python Android di Python desktop |
 
-Lint ditegakkan lewat `analysis_options.yaml` (flutter_lints).
+Lint ditegakkan lewat `analysis_options.yaml` (flutter_lints). Action CI
+dipin ke commit SHA (tag tetap sebagai komentar), bukan tag versi yang
+mengambang.
 
 ---
 

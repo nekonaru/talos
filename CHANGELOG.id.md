@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.121.0
+
+Action CI dipin ke commit persis, dan helper Python mesin Android kini punya test sendiri.
+
+### Peningkatan
+
+- **Setiap action CI dipin ke commit SHA.** checkout v5, upload-artifact v7, download-artifact v7, setup-python v6, dan subosito/flutter-action v2 kini merujuk commit tak berubah (versinya tetap sebagai komentar), sehingga tag yang digeser atau dikompromikan tidak bisa mengubah apa yang dijalankan CI. SHA-nya diambil dari API GitHub sebelum dipin.
+- **Unit test mesin Python.** Mesin Android adalah Python, dan helper murninya juga berjalan di Python desktop. Enam test baru mencakup sanitasi float non-finit (parser JSON Dart menolak NaN dan infinity), siklus buffer event tugas (init, drain, cancel sebelum init, cleanup), dan deduplikasi output merge. Test berjalan di job verify CI tanpa emulator.
+- **233 test Dart dan 6 test Python lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.121.0-windows-x64.zip`. Linux: `Talos-v0.121.0-linux-x64.tar.gz`. macOS: `Talos-v0.121.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.120.0
 
 File test 4.000 baris dipecah menurut tujuan, dan CI kini mengukur coverage test Dart.

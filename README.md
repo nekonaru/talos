@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.120.0-windows-x64.zip`
-   - Linux: `Talos-v0.120.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.120.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.121.0-windows-x64.zip`
+   - Linux: `Talos-v0.121.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.121.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]
@@ -449,8 +449,11 @@ flutter test
 | `flutter gen-l10n` | Must run without errors |
 | `flutter analyze` | Must report **No issues found** (zero errors, zero warnings) |
 | `flutter test` | Must pass the full suite (unit and widget tests) |
+| `python -m unittest discover -s python_tests` | Must pass; covers the pure helpers of the Android Python engine on desktop Python |
 
-Lints are enforced through `analysis_options.yaml` (flutter_lints).
+Lints are enforced through `analysis_options.yaml` (flutter_lints). CI
+actions are pinned to commit SHAs (the tag is kept as a comment), not
+floating version tags.
 
 ---
 
