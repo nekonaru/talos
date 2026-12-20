@@ -68,6 +68,27 @@ class TalosStorageBridge(private val context: Context) {
     private var treeUriString: String? = null
     private var hostActivity: Activity? = null
 
+    init {
+        // Imported copies are consumed soon after the pick that made them.
+        // Anything a week old is leftover from a crash or an abandoned
+        // task, so it is deleted once per process start.
+        cleanupImportedFiles()
+    }
+
+    /** Deletes imported copies older than [maxAgeMs]. Best effort. */
+    private fun cleanupImportedFiles(maxAgeMs: Long = 7L * 24 * 60 * 60 * 1000) {
+        try {
+            val cutoff = System.currentTimeMillis() - maxAgeMs
+            java.io.File(context.filesDir, "imported").listFiles()?.forEach { file ->
+                if (file.isFile && file.lastModified() < cutoff) {
+                    file.delete()
+                }
+            }
+        } catch (_: Exception) {
+            // Cleanup must never block startup.
+        }
+    }
+
     /** Runs [work] off the main thread and delivers its result on it. */
     private fun <T> runInBackground(result: MethodChannel.Result, work: () -> T?) {
         ioExecutor.execute {
@@ -302,7 +323,12 @@ class TalosStorageBridge(private val context: Context) {
                 .ifEmpty { "imported-file" }
             val dir = java.io.File(context.filesDir, "imported")
             dir.mkdirs()
-            val target = java.io.File(dir, safe)
+            // Unique per import: two picks with the same display name (or
+            // names that sanitize to the same string) must never overwrite
+            // a file an earlier task may still be reading.
+            val stamp = System.currentTimeMillis().toString(36) +
+                "-" + java.util.UUID.randomUUID().toString().take(8)
+            val target = java.io.File(dir, "$stamp-$safe")
             context.contentResolver.openInputStream(uri)?.use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }
             } ?: return ""

@@ -7,7 +7,7 @@
   <a href="https://github.com/nekonaru/talos/releases"><img src="https://img.shields.io/github/v/release/nekonaru/talos?style=flat-square&color=blue" alt="Release" /></a>
   <a href="https://github.com/nekonaru/talos/actions/workflows/ci.yml"><img src="https://github.com/nekonaru/talos/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Flutter-3.47-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
-  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Desktop-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" />
+  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Desktop-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License" />
   <img src="https://img.shields.io/badge/Status-Active-brightgreen?style=flat-square" alt="Status" />
 </div>
@@ -43,7 +43,7 @@
 
 ## Tentang
 
-**Talos** adalah pengunduh video dan audio gratis dan sumber terbuka untuk Android, iOS, Windows, macOS dan Linux. Tunjukkan link dari situs yang didukung, pilih format, dan Talos mengambil serta menyimpan file-nya secara lokal. Mesin pengunduhnya adalah yt-dlp, berjalan in-process di Android lewat Chaquopy dan sebagai binary terkelola atau bawaan sistem di desktop.
+**Talos** adalah pengunduh video dan audio gratis dan sumber terbuka untuk Android, Windows, macOS dan Linux. (iOS belum didukung: aplikasinya bisa dibangun tetapi mesin unduhnya belum tersedia di sana.) Tunjukkan link dari situs yang didukung, pilih format, dan Talos mengambil serta menyimpan file-nya secara lokal. Mesin pengunduhnya adalah yt-dlp, berjalan in-process di Android lewat Chaquopy dan sebagai binary terkelola atau bawaan sistem di desktop.
 
 > _"Sentinel perunggu untuk video dan lagu yang ingin kamu simpan."_
 
@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.117.0-windows-x64.zip`
-   - Linux: `Talos-v0.117.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.117.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.118.0-windows-x64.zip`
+   - Linux: `Talos-v0.118.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.118.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]
