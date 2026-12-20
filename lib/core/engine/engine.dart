@@ -51,12 +51,11 @@ abstract class TalosEngine {
   Future<EngineStatus> status();
 
   /// Downloads or repairs the managed engine if needed. [force] re-downloads
-  /// even when a working engine is already present (desktop only).
-  /// [channel] picks the yt-dlp release channel: `stable` or `nightly`.
+  /// even when a working engine is already present (desktop only). The
+  /// version is pinned by the app, so this never follows a rolling release.
   Future<void> ensureReady({
     void Function(String phase, double fraction)? onPhase,
     bool force = false,
-    String channel = 'stable',
   });
 
   Future<MediaProbe> probe(String url, {String proxy = ''});

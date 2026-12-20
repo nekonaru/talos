@@ -43,10 +43,8 @@ class TalosSettings {
     this.maxFilesize = '',
     this.userAgent = '',
     this.formatSort = '',
-    this.autoUpdateEngine = false,
     this.videoFolder,
     this.audioFolder,
-    this.engineChannel = 'stable',
     this.autoRetryAttempts = 1,
     this.downloadNotification = true,
     this.downloadSubtitles = true,
@@ -181,11 +179,6 @@ class TalosSettings {
       formatSort: str('formatSort') ?? '',
       videoFolder: str('videoFolder'),
       audioFolder: str('audioFolder'),
-      autoUpdateEngine: boolean('autoUpdateEngine', false),
-      engineChannel: choice(str('engineChannel'), const [
-        'stable',
-        'nightly',
-      ], 'stable'),
       autoRetryAttempts: intChoice(number('autoRetryAttempts'), const [
         0,
         1,
@@ -313,8 +306,6 @@ class TalosSettings {
   String formatSort;
   String? videoFolder;
   String? audioFolder;
-  bool autoUpdateEngine;
-  String engineChannel;
   int autoRetryAttempts;
   bool downloadNotification;
   bool downloadSubtitles;
@@ -408,8 +399,6 @@ class TalosSettings {
     'formatSort': formatSort,
     'videoFolder': videoFolder,
     'audioFolder': audioFolder,
-    'autoUpdateEngine': autoUpdateEngine,
-    'engineChannel': engineChannel,
     'autoRetryAttempts': autoRetryAttempts,
     'downloadNotification': downloadNotification,
     'downloadSubtitles': downloadSubtitles,
@@ -508,8 +497,6 @@ class TalosSettings {
     String? formatSort,
     String? videoFolder,
     String? audioFolder,
-    bool? autoUpdateEngine,
-    String? engineChannel,
     int? autoRetryAttempts,
     bool? downloadNotification,
     bool? downloadSubtitles,
@@ -589,8 +576,6 @@ class TalosSettings {
       formatSort: formatSort ?? this.formatSort,
       videoFolder: clearVideoFolder ? null : (videoFolder ?? this.videoFolder),
       audioFolder: clearAudioFolder ? null : (audioFolder ?? this.audioFolder),
-      autoUpdateEngine: autoUpdateEngine ?? this.autoUpdateEngine,
-      engineChannel: engineChannel ?? this.engineChannel,
       autoRetryAttempts: autoRetryAttempts ?? this.autoRetryAttempts,
       downloadNotification: downloadNotification ?? this.downloadNotification,
       downloadSubtitles: downloadSubtitles ?? this.downloadSubtitles,

@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.119.0
+
+The engine version is now pinned and hash-verified, backups cannot quietly plant code-running commands, and saved cookies can be deleted.
+
+### New features
+
+- **Delete saved cookies.** The cookies row in Settings gains a delete button when a file is set. It asks first and names the exact path, then removes the file and clears the setting.
+
+### Improvements
+
+- **Pinned engine with built-in hashes.** Desktop used to follow the rolling yt-dlp "latest" release and trust a checksum file from the same source. It now installs exactly the version Android already bundles (2026.11.23) and verifies it against SHA-256 hashes compiled into the app. Updates arrive with Talos releases; the Settings action repairs a damaged install. The nightly channel and the weekly auto-update toggle are gone with the rolling policy.
+- **Backups cannot plant code-running commands.** The import review now lists every custom command template whose arguments contain `--exec`, `--exec-before-download`, `--config-locations`, or `--plugin-dirs`. Those templates are skipped unless you tick "Restore them anyway", and the confirmation says how many were skipped.
+- **Proxy credential warning.** Exporting a backup or settings-only JSON warns, before you copy or share it, when your proxy contains credentials, since they travel in plain text.
+- **FFmpeg license documented.** The Windows managed FFmpeg from gyan.dev is the GPLv3 essentials build, run as a separate process and never linked into Talos. The README says so and offers installing your own FFmpeg for another license.
+- **233 tests passing**, analyzer clean and zero em/en dashes, including risky-template detection and a restore test proving risky templates are skipped by default and restored when allowed.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.119.0-windows-x64.zip`. Linux: `Talos-v0.119.0-linux-x64.tar.gz`. macOS: `Talos-v0.119.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.118.0
 
 Hardening from the v0.117.0 audit, plus honest iOS documentation.

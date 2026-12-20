@@ -72,7 +72,16 @@
     }
   },
   "backupPreviewSettingsOnly": "Pengaturan saja (tanpa riwayat, tautan, preset, perintah, atau antrean)",
+  "backupRiskyWarning": "Template perintah ini bisa menjalankan kode atau memuat konfigurasi eksternal dan akan dilewati:",
+  "backupIncludeRisky": "Tetap pulihkan",
+  "backupImportedSkipped": "Backup dipulihkan, {count} template perintah berisiko dilewati",
+  "@backupImportedSkipped": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "backupExported": "Cadangan disalin ke papan klip",
+  "backupProxyWarning": "Pengaturan proxy-mu berisi kredensial. Kredensial itu ikut ke backup ini sebagai teks biasa, jadi bagikan hanya ke orang yang kamu percaya.",
   "backupImported": "Cadangan dipulihkan",
   "backupInvalid": "Ini bukan cadangan Talos yang valid",
   "backupFailed": "Gagal membuat cadangan",
@@ -549,10 +558,13 @@
   "subtitleLanguageHint": "Kode bahasa, misal en atau id",
   "maxFilesize": "Ukuran file maksimal",
   "maxFilesizeHint": "Ukuran maksimal file unduhan, misal 50M. 0 nonaktif.",
-  "engineChannel": "Saluran engine",
-  "engineChannelHint": "Pilih rilis yt-dlp stabil atau nightly untuk update terkelola",
-  "engineChannelStable": "Stabil",
-  "engineChannelNightly": "Nightly",
+  "enginePinned": "Versi engine",
+  "enginePinnedHint": "yt-dlp {version} bawaan, diverifikasi terhadap hash yang tertanam di aplikasi. Pembaruan datang bersama rilis Talos.",
+  "@enginePinnedHint": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
   "authorGithub": "@nekonaru di GitHub",
   "autoRetry": "Coba ulang otomatis",
   "autoRetryHint": "Coba ulang unduhan gagal otomatis dengan jeda singkat",
@@ -701,8 +713,6 @@
   "videoFolderHint": "Folder khusus untuk video. Kosong memakai folder utama.",
   "audioFolder": "Folder unduhan audio",
   "audioFolderHint": "Folder khusus untuk audio. Kosong memakai folder utama.",
-  "autoUpdateEngine": "Perbarui engine otomatis",
-  "autoUpdateEngineHint": "Cek update engine terkelola paling banyak sekali seminggu",
   "privateMode": "Mode privat",
   "privateModeHint": "Jangan simpan unduhan selesai ke riwayat",
   "restrictFilenames": "Batasi nama file",
@@ -798,6 +808,13 @@
   "goTo": "Buka",
   "invalidUrl": "Masukkan URL http atau https lengkap",
   "noCookies": "Tidak ada cookies ditemukan. Masuk dulu, lalu simpan.",
+  "deleteCookies": "Hapus cookies",
+  "deleteCookiesConfirm": "Hapus file cookies di:\n{path}\n\nSitus akan meminta login lagi.",
+  "@deleteCookiesConfirm": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
   "@cookiesSaved": {
     "placeholders": {
       "count": {

@@ -143,10 +143,10 @@
 
 | Feature | Description |
 |---------|-------------|
-| **Managed engine** | yt-dlp is downloaded once into the app and kept up to date automatically |
+| **Managed engine** | yt-dlp is downloaded once into the app at a version pinned by the app, verified against a built-in SHA-256 |
 | **System engine** | Or use yt-dlp from your PATH if one is installed |
 | **FFmpeg detection** | Automatically finds FFmpeg on your PATH, or set a custom path |
-| **Auto updates** | Check and update the managed yt-dlp from Settings |
+| **Engine updates with the app** | The engine version ships with each Talos release; the Settings action only repairs a damaged install |
 | **Minimize to tray (opt-in)** | Close the window into a tray icon instead of quitting; the tray menu opens the app, pauses or resumes the queue, and quits for real. Off by default |
 | **Drag and drop** | Drop a text file of links (or a link) onto the window to queue its URLs |
 | **Warm-start links** | Launching Talos again with a link while it is already running forwards the link to the running window and focuses it, instead of opening a second window |
@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.118.0-windows-x64.zip`
-   - Linux: `Talos-v0.118.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.118.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.119.0-windows-x64.zip`
+   - Linux: `Talos-v0.119.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.119.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]
@@ -375,7 +375,7 @@ Talos only goes online to fetch the media you ask for and to send anonymous requ
 | Metadata and thumbnails | The site you are downloading from |
 | Cookies | Your own cookies.txt file, if configured |
 | App update checks | GitHub Releases API for this project, only when you tap Check for updates in Settings |
-| Managed engine updates | yt-dlp GitHub releases, and the gyan.dev FFmpeg checksum file on Windows, only when you update the engine in Settings |
+| Managed engine updates | yt-dlp GitHub releases, and the gyan.dev FFmpeg checksum file on Windows, only when you repair or update the engine in Settings. The managed FFmpeg on Windows is the GPLv3 essentials build from gyan.dev, run as a separate process (never linked into Talos); install your own FFmpeg if you prefer another license |
 
 > [!NOTE]
 > Talos does not upload your downloads or data anywhere. Downloads go directly from the source site to your device.

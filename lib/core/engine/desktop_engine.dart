@@ -52,6 +52,34 @@ Future<void> killProcessTree(Process process) async {
 class DesktopEngine implements TalosEngine {
   static const _managedName = 'yt-dlp';
 
+  /// The yt-dlp release Talos ships against. Android bundles the same
+  /// version (android/app/build.gradle.kts), so both platforms behave
+  /// identically. Engine updates arrive with Talos releases instead of
+  /// tracking a rolling "latest", so a compromised upstream release
+  /// cannot silently become the binary this app installs.
+  static const String pinnedEngineVersion = '2026.11.23';
+
+  /// SHA-256 of each pinned asset, taken from the release's
+  /// SHA2-256SUMS (also mirrored in GitHub's asset metadata). The hashes
+  /// live in the app, not next to the download, so tampering at download
+  /// time fails closed.
+  static const Map<String, String> pinnedEngineSha256 = {
+    'yt-dlp.exe':
+        '622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c',
+    'yt-dlp_macos':
+        '57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb',
+    'yt-dlp_linux':
+        '249ddb058234276bc449b9cd9492aad9f133bda5923c61a9e39983ae114ef17d',
+    'yt-dlp_linux_aarch64':
+        'fb847a2e4a9ddc8cf5fcfb4bb7f42ba8969ecf72068def0278074f9d300bd13c',
+    'yt-dlp_linux_armv7l.zip':
+        'c1d68a42061c42fe7e1563593e9cf450849032efde9fc3ef823708b36b829e48',
+    'yt-dlp_musllinux':
+        '2c8e854c85f713bee8fa654ba40f39952f0885d9581b90fe7c911ffa56ee2366',
+    'yt-dlp':
+        'e8665ed64d6b9172773e812f891fb707a0cb1ee8d9ef4fc1acb00cabee4c5256',
+  };
+
   /// The custom command currently running, so an explicit cancel can stop it
   /// even before the UI cancels its stream.
   Process? _customProcess;
@@ -316,33 +344,21 @@ class DesktopEngine implements TalosEngine {
     return digest.toString();
   }
 
-  /// Finds the expected sha256 for [asset] in a SHA2-256SUMS body.
-  static String? expectedHashFor(String sumsBody, String asset) {
-    for (final rawLine in sumsBody.split(RegExp(r'\r?\n'))) {
-      final parts = rawLine.trim().split(RegExp(r'\s+'));
-      if (parts.length >= 2 && parts.last == asset) {
-        return parts.first.toLowerCase();
-      }
-    }
-    return null;
-  }
-
-  /// Downloads [asset] from [baseUrl] and verifies its SHA-256 against the
-  /// release checksums file. Fails closed on any mismatch and never leaves a
-  /// partially downloaded binary at [target].
+  /// Downloads the pinned [asset] and verifies its SHA-256 against the
+  /// hash compiled into the app. Fails closed on any mismatch and never
+  /// leaves a partially downloaded binary at [target].
   Future<void> _downloadVerified(
     String asset,
     File target,
     void Function(double fraction)? onPhase, {
-    String baseUrl =
-        'https://github.com/yt-dlp/yt-dlp/releases/latest/download',
     String? extractBinaryName,
   }) async {
-    final sums = await _fetchString('$baseUrl/SHA2-256SUMS');
-    final expected = expectedHashFor(sums, asset);
+    final expected = pinnedEngineSha256[asset];
     if (expected == null) {
-      throw StateError('Checksum for $asset not found in SHA2-256SUMS');
+      throw StateError('No pinned checksum for $asset');
     }
+    final baseUrl =
+        'https://github.com/yt-dlp/yt-dlp/releases/download/$pinnedEngineVersion';
 
     final tmp = File('${target.path}.download');
     try {
@@ -398,11 +414,10 @@ class DesktopEngine implements TalosEngine {
   Future<void> ensureReady({
     void Function(String phase, double fraction)? onPhase,
     bool force = false,
-    String channel = 'stable',
   }) {
     final inFlight = _ensuring;
     if (inFlight != null) return inFlight;
-    final run = _ensureReady(force: force, onPhase: onPhase, channel: channel);
+    final run = _ensureReady(force: force, onPhase: onPhase);
     _ensuring = run;
     run
         .whenComplete(() {
@@ -415,7 +430,6 @@ class DesktopEngine implements TalosEngine {
   Future<void> _ensureReady({
     void Function(String phase, double fraction)? onPhase,
     bool force = false,
-    String channel = 'stable',
   }) async {
     if (!force) {
       final path = await ytdlpPath();
@@ -425,22 +439,16 @@ class DesktopEngine implements TalosEngine {
       }
     }
     final dir = await _binDir;
-    final nightly = channel == 'nightly';
     final asset = engineAsset();
     final target = File(
       '${dir.path}${Platform.pathSeparator}${Platform.isWindows ? 'yt-dlp.exe' : 'yt-dlp'}',
     );
-
-    final downloadBase = nightly
-        ? 'https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download'
-        : 'https://github.com/yt-dlp/yt-dlp/releases/latest/download';
 
     onPhase?.call('download', 0);
     await _downloadVerified(
       asset,
       target,
       (fraction) => onPhase?.call('download', fraction),
-      baseUrl: downloadBase,
       extractBinaryName: asset.endsWith('.zip') ? 'yt-dlp_linux_armv7l' : null,
     );
 

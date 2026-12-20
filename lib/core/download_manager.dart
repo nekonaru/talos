@@ -492,7 +492,7 @@ class DownloadManager extends ChangeNotifier {
   }) async {
     final settings = _settings.value;
     try {
-      await _engine.ensureReady(channel: settings.engineChannel);
+      await _engine.ensureReady();
     } catch (_) {
       // Probing below reports the real failure per URL.
     }

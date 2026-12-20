@@ -5,6 +5,26 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.119.0
+
+Versi engine kini dipin dan diverifikasi hash, backup tidak bisa lagi diam-diam menanam perintah yang menjalankan kode, dan cookies tersimpan bisa dihapus.
+
+### Fitur baru
+
+- **Hapus cookies tersimpan.** Baris cookies di Pengaturan mendapat tombol hapus saat ada file tersetel. Konfirmasinya menyebut path persis, lalu file dihapus dan pengaturannya dikosongkan.
+
+### Peningkatan
+
+- **Engine dipin dengan hash bawaan.** Desktop sebelumnya mengikuti rilis yt-dlp "latest" yang berputar dan memercayai file checksum dari sumber yang sama. Kini yang dipasang tepat versi yang sudah dibundel Android (2026.11.23) dan diverifikasi terhadap hash SHA-256 yang tertanam di aplikasi. Pembaruan datang bersama rilis Talos; aksi di Pengaturan memperbaiki instalasi yang rusak. Saluran nightly dan toggle update otomatis mingguan ikut dihapus bersama kebijakan berputar itu.
+- **Backup tidak bisa menanam perintah yang menjalankan kode.** Tinjauan impor kini mendaftar setiap template perintah kustom yang argumennya berisi `--exec`, `--exec-before-download`, `--config-locations`, atau `--plugin-dirs`. Template itu dilewati kecuali kamu mencentang "Tetap pulihkan", dan konfirmasinya menyebut berapa yang dilewati.
+- **Peringatan kredensial proxy.** Ekspor backup atau JSON pengaturan-saja memberi peringatan sebelum kamu salin atau bagikan bila proxy berisi kredensial, karena kredensial itu ikut sebagai teks biasa.
+- **Lisensi FFmpeg terdokumentasi.** FFmpeg terkelola di Windows dari gyan.dev adalah build essentials GPLv3, dijalankan sebagai proses terpisah dan tidak pernah di-link ke Talos. README menyebutnya dan menawarkan memasang FFmpeg sendiri untuk lisensi lain.
+- **233 test lulus**, analyzer bersih, dan nol em/en dash, termasuk deteksi template berisiko dan test restore yang membuktikan template berisiko dilewati secara default dan dipulihkan saat diizinkan.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.119.0-windows-x64.zip`. Linux: `Talos-v0.119.0-linux-x64.tar.gz`. macOS: `Talos-v0.119.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.118.0
 
 Hardening dari audit v0.117.0, plus dokumentasi iOS yang jujur.
