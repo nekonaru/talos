@@ -41,8 +41,19 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      - name: Test
-        run: flutter test
+      - name: Test with coverage
+        run: flutter test --coverage
+
+      - name: Coverage summary
+        run: |
+          # lcov records: LF is lines found, LH is lines hit.
+          awk -F: '/^LF:/{found+=$2} /^LH:/{hit+=$2} END { if (found > 0) printf "Line coverage: %.1f%% (%d/%d)\n", 100*hit/found, hit, found }' coverage/lcov.info
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: talos-coverage
+          path: coverage/lcov.info
 
   android:
     needs: verify

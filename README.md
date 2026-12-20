@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.119.0-windows-x64.zip`
-   - Linux: `Talos-v0.119.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.119.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.120.0-windows-x64.zip`
+   - Linux: `Talos-v0.120.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.120.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]
@@ -458,7 +458,7 @@ Lints are enforced through `analysis_options.yaml` (flutter_lints).
 
 | Workflow | Purpose |
 |----------|---------|
-| `ci.yml` | Analyze, test and build on every push and pull request; on version tags, also package and publish the GitHub Release (APK, Windows, Linux, macOS) from `release-notes-vX.Y.Z.md` in the repo root |
+| `ci.yml` | Analyze, test with coverage (uploaded as an artifact) and build on every push and pull request; on version tags, also package and publish the GitHub Release (APK, Windows, Linux, macOS) from `release-notes-vX.Y.Z.md` in the repo root |
 
 ---
 
