@@ -7,7 +7,7 @@
   <a href="https://github.com/nekonaru/talos/releases"><img src="https://img.shields.io/github/v/release/nekonaru/talos?style=flat-square&color=blue" alt="Release" /></a>
   <a href="https://github.com/nekonaru/talos/actions/workflows/ci.yml"><img src="https://github.com/nekonaru/talos/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Flutter-3.47-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
-  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Desktop-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" />
+  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20Desktop-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License" />
   <img src="https://img.shields.io/badge/Status-Active-brightgreen?style=flat-square" alt="Status" />
 </div>
@@ -43,7 +43,7 @@
 
 ## About
 
-**Talos** is a free, open-source video and audio downloader for Android, iOS, Windows, macOS and Linux. Point it at a link from a supported site, pick a format, and Talos fetches and saves the file locally. The download engine is yt-dlp, running in-process on Android through Chaquopy and as a managed or system binary on desktop.
+**Talos** is a free, open-source video and audio downloader for Android, Windows, macOS and Linux. (iOS is not supported yet: the app builds but the download engine is not available there.) Point it at a link from a supported site, pick a format, and Talos fetches and saves the file locally. The download engine is yt-dlp, running in-process on Android through Chaquopy and as a managed or system binary on desktop.
 
 > _"A bronze sentinel for the videos and songs you want to keep."_
 
@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.117.0-windows-x64.zip`
-   - Linux: `Talos-v0.117.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.117.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.118.0-windows-x64.zip`
+   - Linux: `Talos-v0.118.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.118.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

@@ -248,8 +248,20 @@ class DesktopEngine implements TalosEngine {
     }
   }
 
+  /// Upper bound for one managed binary download (yt-dlp or FFmpeg). The
+  /// real assets are tens of MB; the cap only stops a hostile, broken, or
+  /// misconfigured response from filling the disk.
+  static const int maxBinaryDownloadBytes = 512 * 1024 * 1024;
+
+  /// Whether a streamed download must abort: the announced size is over
+  /// [limit], or the bytes received so far already exceed it.
+  static bool binaryDownloadExceeds(int received, int? total, int limit) {
+    return (total != null && total > limit) || received > limit;
+  }
+
   /// Streams [url] to [target] on disk without buffering the whole file in
-  /// memory. Returns the number of bytes written. Throws on HTTP errors.
+  /// memory. Returns the number of bytes written. Throws on HTTP errors or
+  /// when the response exceeds [maxBinaryDownloadBytes].
   Future<int> _downloadToFile(
     String url,
     File target,
@@ -268,7 +280,12 @@ class DesktopEngine implements TalosEngine {
           uri: Uri.parse(url),
         );
       }
-      final total = response.contentLength;
+      final total = response.contentLength > 0 ? response.contentLength : null;
+      // Reject an oversized response before writing anything when the
+      // server announces its size.
+      if (binaryDownloadExceeds(0, total, maxBinaryDownloadBytes)) {
+        throw HttpException('Download too large', uri: Uri.parse(url));
+      }
       final sink = target.openWrite();
       var received = 0;
       try {
@@ -277,7 +294,12 @@ class DesktopEngine implements TalosEngine {
         )) {
           sink.add(chunk);
           received += chunk.length;
-          if (total > 0) onProgress?.call(received / total);
+          // Also enforced mid-stream: a server can omit or understate
+          // the length header.
+          if (binaryDownloadExceeds(received, null, maxBinaryDownloadBytes)) {
+            throw HttpException('Download too large', uri: Uri.parse(url));
+          }
+          if (total != null) onProgress?.call(received / total);
         }
       } finally {
         await sink.close();

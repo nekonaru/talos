@@ -1553,6 +1553,29 @@ void main() {
     );
     expect(decodeForwardMessage('{"token":"secret"}', 'secret'), isNull);
     expect(decodeForwardMessage('[]', 'secret'), isNull);
+    // The token must be a string: a JSON number or list never matches.
+    expect(decodeForwardMessage('{"token":123,"link":"x"}', '123'), isNull);
+  });
+
+  test('constantTimeEquals compares the whole string', () {
+    expect(constantTimeEquals('secret', 'secret'), isTrue);
+    expect(constantTimeEquals('', ''), isTrue);
+    expect(constantTimeEquals('secret', 'secreT'), isFalse);
+    expect(constantTimeEquals('secret', 'secret-longer'), isFalse);
+    expect(constantTimeEquals('abc', 'abd'), isFalse);
+    expect(constantTimeEquals('abc', 'ab'), isFalse);
+  });
+
+  test('binary download guard stops oversized responses', () {
+    const limit = DesktopEngine.maxBinaryDownloadBytes;
+    expect(DesktopEngine.binaryDownloadExceeds(0, null, limit), isFalse);
+    expect(DesktopEngine.binaryDownloadExceeds(0, limit, limit), isFalse);
+    expect(DesktopEngine.binaryDownloadExceeds(0, limit + 1, limit), isTrue);
+    expect(DesktopEngine.binaryDownloadExceeds(limit, null, limit), isFalse);
+    expect(
+      DesktopEngine.binaryDownloadExceeds(limit + 1, null, limit),
+      isTrue,
+    );
   });
 
   test('endpoint file parse rejects nonsense', () {

@@ -1,6 +1,7 @@
 # Talos
 
-Open-source video and audio downloader for Android, iOS, Windows, macOS and Linux.
+Open-source video and audio downloader for Android, Windows, macOS and Linux.
+iOS builds but the download engine is not available there yet, so it is not a supported platform.
 The download engine is yt-dlp, running in-process on Android through Chaquopy and as
 a managed or system binary on desktop.
 
@@ -12,7 +13,7 @@ a managed or system binary on desktop.
 - AUTHOR_GITHUB: nekonaru
 - PROJECT_KIND: app
 - STACK: Flutter (Dart)
-- PLATFORMS: Android, iOS, Windows, macOS, Linux
+- PLATFORMS: Android, Windows, macOS, Linux (iOS: app builds, engine unavailable, unsupported)
 - MIN_OS: Android 7.0 (API 24), Windows 10, macOS 10.15, Linux (Debian-like)
 - DEFAULT_BRANCH: main
 - LICENSE: MIT

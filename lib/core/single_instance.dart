@@ -5,6 +5,8 @@ import 'dart:math';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'secure_file.dart';
+
 /// Wire format for warm-start link forwarding.
 ///
 /// One message per connection: a single JSON line
@@ -16,6 +18,24 @@ String encodeForwardMessage(String token, String link) {
   return '${jsonEncode({'token': token, 'link': link})}\n';
 }
 
+/// Compares two strings without short-circuiting on the first mismatch:
+/// every character pair is checked and the difference is accumulated, so
+/// timing reveals neither the length nor the matching prefix.
+bool constantTimeEquals(String a, String b) {
+  final aBytes = utf8.encode(a);
+  final bBytes = utf8.encode(b);
+  var diff = aBytes.length ^ bBytes.length;
+  final length = aBytes.length > bBytes.length
+      ? aBytes.length
+      : bBytes.length;
+  for (var i = 0; i < length; i++) {
+    final x = i < aBytes.length ? aBytes[i] : 0;
+    final y = i < bBytes.length ? bBytes[i] : 0;
+    diff |= x ^ y;
+  }
+  return diff == 0;
+}
+
 /// Parses one forwarded message. Returns the link only when the token
 /// matches [expectedToken] and the link is non-empty; anything else
 /// (malformed JSON, missing fields, wrong token) returns null.
@@ -23,7 +43,10 @@ String? decodeForwardMessage(String raw, String expectedToken) {
   try {
     final decoded = jsonDecode(raw.trim());
     if (decoded is! Map<String, dynamic>) return null;
-    if (decoded['token'] != expectedToken) return null;
+    final token = decoded['token'];
+    if (token is! String || !constantTimeEquals(token, expectedToken)) {
+      return null;
+    }
     final link = decoded['link'];
     if (link is! String || link.trim().isEmpty) return null;
     return link.trim();
@@ -100,7 +123,10 @@ class TalosSingleInstance {
       final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       final endpoint = SingleInstanceEndpoint(port: server.port, token: token);
       await file.parent.create(recursive: true);
-      await file.writeAsString(endpoint.toFileContents(), flush: true);
+      // Atomic and owner-restricted (chmod 600 where it exists): the file
+      // carries the token, so a half-written or group-readable copy would
+      // be a real weakness on shared machines.
+      await writeFileAtomic(file, endpoint.toFileContents());
       final instance = TalosSingleInstance._(server, token, file);
       server.listen((socket) {
         unawaited(instance._handleSocket(socket));

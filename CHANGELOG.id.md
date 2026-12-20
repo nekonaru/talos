@@ -5,6 +5,24 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.118.0
+
+Hardening dari audit v0.117.0, plus dokumentasi iOS yang jujur.
+
+### Peningkatan
+
+- **File endpoint single-instance atomik dan privat.** File yang membawa port loopback dan token rahasia kini ditulis lewat penulis atomik berbatas pemilik yang sama dengan pengaturan dan cookies, dan perbandingan token konstan-waktu alih-alih berhenti di ketidakcocokan pertama.
+- **Unduhan biner terkelola dibatasi ukurannya.** Unduhan yt-dlp dan FFmpeg dibatalkan di 512 MB, baik dari panjang konten yang diumumkan maupun di tengah stream, sehingga respons jahat atau rusak tidak bisa memenuhi disk.
+- **File impor tidak lagi bertabrakan.** Salinan dari pemilih sistem mendapat nama unik per impor, dan sisa yang lebih tua dari seminggu dibersihkan saat startup.
+- **Secret CI sampai ke skrip lewat env.** Nilai keystore tidak lagi diinterpolasi ke teks shell.
+- **Entitlement rilis macOS.** Build rilis kini mendeklarasikan network.server seperti profil debug, sehingga forwarding warm-start tidak terblokir diam-diam oleh sandbox.
+- **iOS didokumentasikan dengan jujur.** Badge platform tidak lagi mencantumkan iOS, dan baris Tentang, README.id.md, serta AGENTS.md menyebut bahwa iOS bisa dibangun tetapi belum punya mesin unduh.
+- **232 test lulus**, analyzer bersih, dan nol em/en dash, termasuk test untuk perbandingan konstan-waktu dan batas ukuran.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.118.0-windows-x64.zip`. Linux: `Talos-v0.118.0-linux-x64.tar.gz`. macOS: `Talos-v0.118.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.117.0
 
 Pencarian Beranda kini mencocokkan lebih banyak hal dan memberi tahu bila tidak ada yang cocok.
