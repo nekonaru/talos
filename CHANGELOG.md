@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.121.0
+
+CI actions are pinned to exact commits, and the Android engine's Python helpers now have their own tests.
+
+### Improvements
+
+- **Every CI action pinned to a commit SHA.** checkout v5, upload-artifact v7, download-artifact v7, setup-python v6, and subosito/flutter-action v2 now reference immutable commits (the version stays as a comment), so a moved or compromised tag cannot change what CI runs. The SHAs were resolved from the GitHub API before pinning.
+- **Python engine unit tests.** The Android engine is Python, and its pure helpers run on desktop Python too. Six new tests cover non-finite float sanitizing (Dart's JSON parser rejects NaN and infinity), the task event buffer lifecycle (init, drain, cancel before init, cleanup), and merge output de-duplication. They run in CI's verify job with no emulator.
+- **233 Dart tests and 6 Python tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.121.0-windows-x64.zip`. Linux: `Talos-v0.121.0-linux-x64.tar.gz`. macOS: `Talos-v0.121.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.120.0
 
 The 4,000-line test file is split by purpose, and CI now measures Dart test coverage.
