@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../core/design_tokens.dart';
+import '../core/motion.dart';
 
 /// Compact status label. Color is always paired with an icon and text so the
 /// meaning does not depend on color alone.
+///
+/// Status changes (queued to running, running to failed) cross-fade the icon
+/// and tint the pill instead of snapping; the final state is always set
+/// directly, the animation only softens the transition. Reduced motion
+/// collapses both to an instant swap.
 class StatusPill extends StatelessWidget {
   const StatusPill({
     super.key,
@@ -19,12 +25,18 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final duration = motionDuration(
+      context,
+      const Duration(milliseconds: 200),
+    );
     return Semantics(
       label: label,
       // The label already contains the visible text; without this the
       // screen reader announces it twice.
       excludeSemantics: true,
-      child: Container(
+      child: AnimatedContainer(
+        duration: duration,
+        curve: TalosMotion.standardCurve,
         padding: const EdgeInsets.symmetric(
           horizontal: TalosSpacing.sm,
           vertical: TalosSpacing.xs,
@@ -38,7 +50,22 @@ class StatusPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 14, color: color),
+              AnimatedSwitcher(
+                duration: duration,
+                switchInCurve: TalosMotion.emphasizedCurve,
+                switchOutCurve: TalosMotion.exitCurve,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween<double>(
+                      begin: 0.7,
+                      end: 1,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: Icon(icon, key: ValueKey(icon), size: 14, color: color),
+              ),
               const SizedBox(width: TalosSpacing.xs),
             ],
             Flexible(

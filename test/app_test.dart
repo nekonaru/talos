@@ -17,6 +17,7 @@ import 'package:talos/screens/configure_screen.dart';
 import 'package:talos/screens/diagnostics_screen.dart';
 import 'package:talos/screens/settings_screen.dart' show SettingsScreen;
 import 'package:talos/widgets/motion_widgets.dart';
+import 'package:talos/widgets/status_pill.dart';
 import 'package:talos/core/motion.dart';
 import 'package:talos/screens/intro_screen.dart';
 import 'package:talos/screens/player_screen.dart';
@@ -304,6 +305,35 @@ void main() {
     await tester.runAsync(() async => manager.resetAll());
   });
 
+
+  testWidgets('status pill swaps icons with motion that respects settings', (
+    tester,
+  ) async {
+    Widget pill(IconData icon) => MaterialApp(
+      home: Scaffold(
+        body: StatusPill(label: 'Running', color: Colors.blue, icon: icon),
+      ),
+    );
+    await tester.pumpWidget(pill(Icons.downloading_rounded));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.downloading_rounded), findsOneWidget);
+
+    await tester.pumpWidget(pill(Icons.check_circle_outline));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+    expect(find.byIcon(Icons.downloading_rounded), findsNothing);
+
+    // In-app reduce motion collapses the swap to zero duration.
+    motionOverride = false;
+    addTearDown(() => motionOverride = null);
+    await tester.pumpWidget(pill(Icons.error_outline));
+    await tester.pumpAndSettle();
+    final switcher = tester.widget<AnimatedSwitcher>(
+      find.byType(AnimatedSwitcher),
+    );
+    expect(switcher.duration, Duration.zero);
+    expect(find.byIcon(Icons.error_outline), findsOneWidget);
+  });
 
   testWidgets('section label exposes header semantics', (tester) async {
     await tester.pumpWidget(
