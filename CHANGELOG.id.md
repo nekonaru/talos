@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.125.0
+
+Bar aktivitas 7 hari di Wawasan kini tumbuh dengan stagger kecil saat tab pertama kali dibuka.
+
+### Peningkatan
+
+- **Bar aktivitas masuk sekali.** Bar sebelumnya langsung tampil penuh. Kini naik dari garis dasar dengan jeda 40 ms per bar dan kurva emphasized, lalu diam. Karena daftar Wawasan lazy dan tab tetap ter-mount, flag sekali-per-layar mencegah entrance diputar ulang setiap kali kartu kembali ke viewport; perubahan data berikutnya tetap dianimasikan oleh container yang sudah ada.
+- **Kurangi motion dihormati.** Saat animasi dimatikan, bar langsung tampil di tinggi akhirnya.
+- **234 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.125.0-windows-x64.zip`. Linux: `Talos-v0.125.0-linux-x64.tar.gz`. macOS: `Talos-v0.125.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.124.0
 
 Seek ketuk-dua kali kini menunjukkan hasilnya: badge singkat dengan ikon skip muncul di atas video lalu hilang sendiri.
