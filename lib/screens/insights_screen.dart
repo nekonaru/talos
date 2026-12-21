@@ -32,6 +32,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
   int? _folderCacheRevision;
   List<({String folder, int count, int bytes})> _folderCache = const [];
   int? _freeMb;
+  // The activity bars animate once per screen lifetime: this screen stays
+  // mounted in the shell, and its lazy list would otherwise replay the
+  // entrance on every scroll back.
+  bool _activityAnimated = false;
 
   @override
   void initState() {
@@ -139,6 +143,13 @@ class _InsightsScreenState extends State<InsightsScreen> {
     final stats = _cacheRevision == revision && _cache != null
         ? _cache!
         : _buildStats(entries, revision);
+    if (!_activityAnimated) {
+      // Mark after this build so the entrance runs exactly once; no
+      // setState is needed because only future builds read the flag.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _activityAnimated = true;
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -192,7 +203,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
                       children: [
                         Text(l.activityHint, style: theme.textTheme.bodySmall),
                         const SizedBox(height: 16),
-                        _ActivityBars(days: stats.last7Days),
+                        _ActivityBars(
+                          days: stats.last7Days,
+                          animate: !_activityAnimated,
+                        ),
                         const SizedBox(height: 10),
                         _WeekComparison(days: stats.last30Days),
                         const SizedBox(height: 16),
@@ -724,9 +738,14 @@ class _WeekComparison extends StatelessWidget {
 }
 
 class _ActivityBars extends StatelessWidget {
-  const _ActivityBars({required this.days});
+  const _ActivityBars({required this.days, this.animate = true});
 
   final List<int> days;
+
+  /// Whether bars grow in from the baseline on this build. The screen passes
+  /// false after the first visit shown, because the Insights list is lazy
+  /// and would otherwise replay the entrance every time it is scrolled back.
+  final bool animate;
 
   @override
   Widget build(BuildContext context) {
@@ -759,25 +778,14 @@ class _ActivityBars extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      height: 80,
-                      alignment: Alignment.bottomCenter,
-                      child: AnimatedContainer(
-                        duration: motionEnabled(context)
-                            ? TalosMotion.standard
-                            : Duration.zero,
-                        curve: TalosMotion.standardCurve,
-                        width: double.infinity,
-                        height: days[i] == 0
-                            ? 4
-                            : (24 + 56 * (days[i] / max)).toDouble(),
-                        decoration: BoxDecoration(
-                          color: days[i] == 0
-                              ? theme.colorScheme.surfaceContainerHighest
-                              : theme.colorScheme.primary,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                      ),
+                    _entranceBar(
+                      context,
+                      index: i,
+                      target: days[i] == 0
+                          ? 4
+                          : (24 + 56 * (days[i] / max)).toDouble(),
+                      empty: days[i] == 0,
+                      theme: theme,
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -791,6 +799,44 @@ class _ActivityBars extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+
+  /// One bar. On the entrance build it grows from the baseline with a small
+  /// stagger; afterwards the outer tween holds at 1 and the inner
+  /// AnimatedContainer keeps handling data changes, so the two animations
+  /// never fight.
+  Widget _entranceBar(
+    BuildContext context, {
+    required int index,
+    required double target,
+    required bool empty,
+    required ThemeData theme,
+  }) {
+    Widget bar(double height) => Container(
+      height: 80,
+      alignment: Alignment.bottomCenter,
+      child: AnimatedContainer(
+        duration: motionEnabled(context)
+            ? TalosMotion.standard
+            : Duration.zero,
+        curve: TalosMotion.standardCurve,
+        width: double.infinity,
+        height: height,
+        decoration: BoxDecoration(
+          color: empty
+              ? theme.colorScheme.surfaceContainerHighest
+              : theme.colorScheme.primary,
+          borderRadius: BorderRadius.circular(6),
+        ),
+      ),
+    );
+    if (!animate || !motionEnabled(context)) return bar(target);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: staggerDelay(context, index) + TalosMotion.standard,
+      curve: TalosMotion.emphasizedCurve,
+      builder: (context, value, _) => bar(4 + (target - 4) * value),
     );
   }
 }
