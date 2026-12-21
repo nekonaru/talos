@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.124.0
+
+Double-tap seeking now shows what it did: a short badge with the skip icon fades in over the video and disappears on its own.
+
+### Improvements
+
+- **Visible seek feedback.** Double-tapping the left or right third of the video skipped 10 seconds with no on-screen confirmation. A circular badge with the replay-10 or forward-10 icon now fades and scales in, stays briefly, and fades out, so the gesture reads even when the position change is subtle. Rapid taps restart the badge instead of cutting it short, and it is keyed by direction, so tapping the other side swaps it cleanly.
+- **Reduced motion respected.** The badge transition collapses to an instant show and hide when animation is disabled.
+- **234 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.124.0-windows-x64.zip`. Linux: `Talos-v0.124.0-linux-x64.tar.gz`. macOS: `Talos-v0.124.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.123.0
 
 Player overlays move with intent: the controls rise into place and the up-next countdown card slides in instead of popping.

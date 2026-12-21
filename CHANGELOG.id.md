@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.124.0
+
+Seek ketuk-dua kali kini menunjukkan hasilnya: badge singkat dengan ikon skip muncul di atas video lalu hilang sendiri.
+
+### Peningkatan
+
+- **Umpan balik seek yang terlihat.** Ketuk dua kali di sepertiga kiri atau kanan video melewati 10 detik tanpa konfirmasi di layar. Badge bulat dengan ikon replay-10 atau forward-10 kini memudar dan membesar masuk, bertahan sebentar, lalu memudar keluar, sehingga gestur terbaca walau perubahan posisinya halus. Ketukan cepat memulai ulang badge alih-alih memotongnya, dan badge di-key per arah, jadi mengetuk sisi lain menukarnya dengan bersih.
+- **Kurangi motion dihormati.** Transisi badge menciut menjadi tampil dan hilang instan saat animasi dimatikan.
+- **234 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.124.0-windows-x64.zip`. Linux: `Talos-v0.124.0-linux-x64.tar.gz`. macOS: `Talos-v0.124.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.123.0
 
 Overlay player bergerak dengan maksud: kontrol naik ke tempatnya dan kartu hitung mundur up-next meluncur masuk alih-alih muncul mendadak.

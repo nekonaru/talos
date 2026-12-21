@@ -267,6 +267,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
   bool _fullscreen = false;
   Timer? _hideTimer;
   String? _gestureLabel;
+  int? _seekBadgeSeconds;
+  Timer? _seekBadgeTimer;
   double _dragStartVolume = 1;
   bool _draggingVolume = false;
 
@@ -518,8 +520,11 @@ class _PlayerScreenState extends State<PlayerScreen> {
     _hideTimer?.cancel();
     _upNextTimer?.cancel();
     _upNextTimer = null;
+    _seekBadgeTimer?.cancel();
+    _seekBadgeTimer = null;
     setState(() {
       _index = index;
+      _seekBadgeSeconds = null;
       _controller = null;
       _ready = false;
       _error = null;
@@ -708,6 +713,16 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
   }
 
+  /// Shows the short skip badge for a double-tap seek. Restarted on every
+  /// tap so rapid taps keep it visible instead of cutting it short.
+  void _flashSeekBadge(int seconds) {
+    _seekBadgeTimer?.cancel();
+    setState(() => _seekBadgeSeconds = seconds);
+    _seekBadgeTimer = Timer(const Duration(milliseconds: 700), () {
+      if (mounted) setState(() => _seekBadgeSeconds = null);
+    });
+  }
+
   void _onDoubleTap(Offset position, double width) {
     _showControls();
     if (width <= 0) {
@@ -716,8 +731,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     final third = width / 3;
     if (position.dx < third) {
+      _flashSeekBadge(-10);
       _seekBy(const Duration(seconds: -10));
     } else if (position.dx > width - third) {
+      _flashSeekBadge(10);
       _seekBy(const Duration(seconds: 10));
     } else {
       _togglePlay();
@@ -812,6 +829,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     unawaited(TalosStorageBridge.setPlayerPip(enabled: false));
     _upNextTimer?.cancel();
     _hideTimer?.cancel();
+    _seekBadgeTimer?.cancel();
     final controller = _controller;
     if (controller != null) {
       controller.removeListener(_onTick);
@@ -1123,6 +1141,53 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   ),
                                 ),
                               ),
+                            // Double-tap seek feedback: the skip is visible,
+                            // not just felt. Keyed by direction so a tap the
+                            // other way swaps instead of restarting.
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: Center(
+                                  child: AnimatedSwitcher(
+                                    duration: motionDuration(
+                                      context,
+                                      const Duration(milliseconds: 150),
+                                    ),
+                                    switchInCurve: TalosMotion.emphasizedCurve,
+                                    switchOutCurve: TalosMotion.exitCurve,
+                                    transitionBuilder: (child, animation) =>
+                                        FadeTransition(
+                                          opacity: animation,
+                                          child: ScaleTransition(
+                                            scale: Tween<double>(
+                                              begin: 0.8,
+                                              end: 1,
+                                            ).animate(animation),
+                                            child: child,
+                                          ),
+                                        ),
+                                    child: _seekBadgeSeconds == null
+                                        ? const SizedBox.shrink()
+                                        : Container(
+                                            key: ValueKey(_seekBadgeSeconds),
+                                            padding: const EdgeInsets.all(14),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.6,
+                                              ),
+                                              shape: BoxShape.circle,
+                                            ),
+                                            child: Icon(
+                                              _seekBadgeSeconds! > 0
+                                                  ? Icons.forward_10_rounded
+                                                  : Icons.replay_10_rounded,
+                                              color: Colors.white,
+                                              size: 32,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
