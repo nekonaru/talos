@@ -89,7 +89,7 @@
 | ------------------- | ------------------- |
 | **Built-in player** | Plays finished video and audio in-app, resumes where you stopped, and shows the buffered portion on the seek bar |
 | **Playback queue** | Next and previous transport (plus N and P keys on desktop), auto-advance with an up-next countdown card, and a play-queue sheet to jump to any item |
-| **Gestures** | Double-tap the sides to seek 10 seconds, the center to play or pause; vertical drag on the right half changes volume with an on-screen label; horizontal drag scrubs with a time preview |
+| **Gestures** | Double-tap the sides to seek 10 seconds with a short on-screen badge, the center to play or pause; vertical drag on the right half changes volume with an on-screen label; horizontal drag scrubs with a time preview |
 | **Closed captions** | Sidecar .srt/.vtt files (including stem.lang variants) and subtitle streams embedded in the media file are both offered in the CC menu; embedded tracks are extracted on demand. Choice is remembered per file. Local paths only |
 | **Auto-hide controls** | Controls fade and settle after 3 seconds while playing and the system bars hide (immersive); tap to bring them back with a short rise |
 | **Sleep timer and A-B repeat** | Pause after 5 to 60 minutes, or loop a marked section until you clear it |
@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.123.0-windows-x64.zip`
-   - Linux: `Talos-v0.123.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.123.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.124.0-windows-x64.zip`
+   - Linux: `Talos-v0.124.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.124.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]
