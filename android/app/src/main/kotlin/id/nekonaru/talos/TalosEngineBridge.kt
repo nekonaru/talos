@@ -76,7 +76,13 @@ class TalosEngineBridge(private val application: Application) {
                 }
                 "probe" -> {
                     val url = call.argument<String>("url")
+                    // The same transport values a download uses, so a site
+                    // that needs login can be inspected before queueing.
                     val proxy = call.argument<String>("proxy") ?: ""
+                    val cookiesPath = call.argument<String>("cookiesPath") ?: ""
+                    val userAgent = call.argument<String>("userAgent") ?: ""
+                    val customHeaders = call.argument<String>("customHeaders") ?: ""
+                    val forceIpv4 = call.argument<Boolean>("forceIpv4") ?: false
                     if (url.isNullOrEmpty()) {
                         result.error("bad_args", "A url is required", null)
                         return@setMethodCallHandler
@@ -84,7 +90,9 @@ class TalosEngineBridge(private val application: Application) {
                     workerPool.execute {
                         val output = try {
                             ensureStarted()
-                            Python.getInstance().getModule("talos_engine").callAttr("probe", url, proxy)?.toString()
+                            Python.getInstance().getModule("talos_engine").callAttr(
+                                "probe", url, proxy, cookiesPath, userAgent, customHeaders, forceIpv4
+                            )?.toString()
                         } catch (e: Exception) {
                             android.util.Log.e("TalosEngine", "probe failed")
                             null

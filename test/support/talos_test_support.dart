@@ -122,7 +122,10 @@ class FakeEngine implements TalosEngine {
   }) async {}
 
   @override
-  Future<MediaProbe> probe(String url, {String proxy = ''}) async => MediaProbe(
+  Future<MediaProbe> probe(
+    String url, {
+    ProbeTransport transport = const ProbeTransport(),
+  }) async => MediaProbe(
     title: 'Example video',
     webpageUrl: url,
     isPlaylist: false,

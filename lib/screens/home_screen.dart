@@ -11,7 +11,8 @@ import '../core/app_events.dart';
 import '../core/app_info.dart';
 import '../core/format.dart';
 import '../core/design_tokens.dart';
-import '../core/download_manager.dart' show requestFromSettings;
+import '../core/download_manager.dart'
+    show probeTransportFromSettings, requestFromSettings;
 import '../core/history_store.dart';
 import '../core/motion.dart';
 import '../core/saved_link_store.dart';
@@ -631,7 +632,7 @@ class _HomeScreenState extends State<HomeScreen> {
             try {
               final probe = await manager.engine.probe(
                 item.url,
-                proxy: settings.proxy,
+                transport: probeTransportFromSettings(settings),
               );
               item.title = probe.title;
               await manager.enqueue(
@@ -768,7 +769,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       final probe = await manager.engine.probe(
         url,
-        proxy: manager.settings.value.proxy,
+        transport: probeTransportFromSettings(manager.settings.value),
       );
       if (!mounted) return;
       await Navigator.of(

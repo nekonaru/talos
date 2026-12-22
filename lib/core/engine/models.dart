@@ -93,6 +93,28 @@ class MediaProbe {
   final List<String> subtitleLangs;
 }
 
+/// Transport options shared by probing and downloading. A site that needs
+/// cookies or extra headers to list formats must not fail at the probe
+/// stage while the download itself would work, so both paths use the same
+/// values from Settings.
+class ProbeTransport {
+  const ProbeTransport({
+    this.proxy = '',
+    this.cookiesPath = '',
+    this.userAgent = '',
+    this.customHeaders = '',
+    this.forceIpv4 = false,
+  });
+
+  final String proxy;
+  final String cookiesPath;
+  final String userAgent;
+
+  /// Extra HTTP headers, one per line, as the download path sends them.
+  final String customHeaders;
+  final bool forceIpv4;
+}
+
 class DownloadRequest {
   DownloadRequest({
     required this.url,
@@ -234,6 +256,7 @@ class DownloadRequest {
 
   DownloadRequest copyWith({
     String? outputFilename,
+    bool clearOutputFilename = false,
     String? outputDir,
     int? scheduledAtMs,
     bool clearSchedule = false,
@@ -273,7 +296,9 @@ class DownloadRequest {
     downloadSubtitles: downloadSubtitles,
     autoSubtitle: autoSubtitle,
     keepSubtitles: keepSubtitles,
-    outputFilename: outputFilename ?? this.outputFilename,
+    outputFilename: clearOutputFilename
+        ? null
+        : (outputFilename ?? this.outputFilename),
     customHeaders: customHeaders,
     scheduledAtMs: clearSchedule ? null : (scheduledAtMs ?? this.scheduledAtMs),
   );

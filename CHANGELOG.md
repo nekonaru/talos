@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.127.0
+
+Probing now uses your cookies and headers, imported queues cannot smuggle an escaping output name, and a scheduled workflow keeps the yt-dlp pin current through reviewed PRs.
+
+### New features
+
+- **Scheduled yt-dlp pin update.** A weekly workflow (also runnable by hand) reads the latest yt-dlp release, rewrites the desktop pin (version plus per-asset SHA-256) and the Chaquopy pin together with `tool/update_ytdlp_pin.py`, and opens a pull request. CI on that PR stays the gate, so the engine stays fresh without giving up the verified pin.
+
+### Improvements
+
+- **Probe uses your transport settings.** Fetching, bulk fetching, probing from the link stack, and Download again now pass cookies, user agent, custom headers, proxy, and the IPv4 preference to the probe, exactly like the download would. Login-gated sites can finally be inspected. On Android the values go through the Kotlin bridge into the yt-dlp Python API (`cookiefile`, `user_agent`, `http_headers`, `source_address`).
+- **Imported queue output names are validated.** A backup can no longer plant a queue item whose custom output filename is absolute or contains `..`, which would write outside the chosen folder. The rest of the item still restores; only the unsafe name is dropped.
+- **Debug logging for silent failures.** Single-instance setup/forwarding errors and update-check failures print their reason in debug builds instead of vanishing into an empty catch.
+- **242 Dart tests and 15 Python tests passing**, analyzer clean and zero em/en dashes, including probe transport args and output-name sanitizing.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.127.0-windows-x64.zip`. Linux: `Talos-v0.127.0-linux-x64.tar.gz`. macOS: `Talos-v0.127.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.126.0
 
 Five verified audit findings are fixed: Android playlist downloads no longer lose finished items, desktop warm start actually works, and the backup command filter can no longer be bypassed.

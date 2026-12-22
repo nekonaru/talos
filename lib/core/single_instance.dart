@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:path_provider/path_provider.dart';
 
 import 'secure_file.dart';
@@ -137,7 +138,10 @@ class TalosSingleInstance {
         unawaited(instance._handleSocket(socket));
       });
       return instance;
-    } catch (_) {
+    } catch (error) {
+      // Degrading is correct; the reason stays visible in debug builds
+      // instead of vanishing into a silent catch.
+      if (kDebugMode) debugPrint('Single instance setup failed: $error');
       return null;
     }
   }
@@ -178,7 +182,8 @@ class TalosSingleInstance {
           .decodeStream(socket)
           .timeout(const Duration(seconds: 3));
       return reply.trim() == 'ok';
-    } catch (_) {
+    } catch (error) {
+      if (kDebugMode) debugPrint('Forwarding the launch failed: $error');
       return false;
     } finally {
       try {
@@ -207,8 +212,9 @@ class TalosSingleInstance {
         await socket.flush();
         onLink?.call(link);
       }
-    } catch (_) {
+    } catch (error) {
       // A malformed or hostile connection must never break the primary.
+      if (kDebugMode) debugPrint('Forwarded connection failed: $error');
     } finally {
       try {
         await socket.close();

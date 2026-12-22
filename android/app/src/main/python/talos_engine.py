@@ -263,12 +263,14 @@ def _finite(value):
     return value
 
 
-def probe(url, proxy):
+def probe(url, proxy, cookies_path='', user_agent='', custom_headers='', force_ipv4=False):
     """Read media metadata through the yt-dlp Python API.
 
     The CLI path needs the process-wide stdout swap (and its lock), so it
     would wait behind a running download. The API with a no-op logger writes
-    nothing globally and can run while a download is in progress.
+    nothing globally and can run while a download is in progress. The
+    transport values mirror a download, so a login-gated site can be
+    inspected before anything is queued.
     """
     import yt_dlp
 
@@ -282,6 +284,20 @@ def probe(url, proxy):
     }
     if proxy:
         params['proxy'] = proxy
+    if cookies_path:
+        params['cookiefile'] = cookies_path
+    if user_agent:
+        params['user_agent'] = user_agent
+    headers = {}
+    for line in custom_headers.splitlines():
+        name, sep, value = line.partition(':')
+        if sep and name.strip():
+            headers[name.strip()] = value.strip()
+    if headers:
+        params['http_headers'] = headers
+    if force_ipv4:
+        # What yt-dlp's --force-ipv4 sets.
+        params['source_address'] = '0.0.0.0'
     with yt_dlp.YoutubeDL(params) as ydl:
         # YoutubeDL caches sys.stdout/stderr when it is constructed. If a
         # download has swapped them, the probe would write into the download's

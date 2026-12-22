@@ -119,7 +119,7 @@
 | **Fragment konkuren** | Percepat unduhan terfragmentasi dengan fragment paralel |
 | **aria2c** | Gunakan aria2c sebagai external downloader di desktop bila terpasang |
 | **SponsorBlock** | Hapus segmen sponsor, self-promo dan lainnya dari video per kategori |
-| **File cookies** | Unduh dari situs yang butuh login dengan file cookies.txt; di Android, pilih dengan pemilih file sistem dan Talos menyalinnya ke penyimpanan aplikasi |
+| **File cookies** | Unduh dari situs yang butuh login dengan file cookies.txt, juga dipakai saat probe agar tautan berlogin bisa diperiksa; di Android, pilih dengan pemilih file sistem dan Talos menyalinnya ke penyimpanan aplikasi |
 | **Pemilih bahasa subtitle** | Bila sumber menawarkan subtitle, Configure menampilkan bahasa aslinya dari probe alih-alih menebak dari pengaturan globalmu |
 | **Folder per jenis** | Unduhan video dan audio masing-masing dapat punya folder bawaan sendiri di Pengaturan, terpisah dari folder unduhan utama |
 | **Header kustom** | Kirim header HTTP tambahan, satu per baris, untuk situs yang membutuhkan Referer tertentu |
@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.126.0-windows-x64.zip`
-   - Linux: `Talos-v0.126.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.126.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.127.0-windows-x64.zip`
+   - Linux: `Talos-v0.127.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.127.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]

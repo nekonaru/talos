@@ -287,7 +287,25 @@ class TalosBackup {
       for (final item in queue) {
         if (item is! Map<String, dynamic>) continue;
         try {
-          entries.add(QueuedDownload.fromJson(item));
+          final parsed = QueuedDownload.fromJson(item);
+          // A foreign backup must not smuggle an output name that escapes
+          // the output folder; the rest of the request still restores.
+          entries.add(
+            isSafeOutputFilename(parsed.request.outputFilename ?? '')
+                ? parsed
+                : QueuedDownload(
+                    id: parsed.id,
+                    title: parsed.title,
+                    url: parsed.url,
+                    kind: parsed.kind,
+                    request: parsed.request.copyWith(
+                      clearOutputFilename: true,
+                    ),
+                    thumbnailUrl: parsed.thumbnailUrl,
+                    attempts: parsed.attempts,
+                    paused: parsed.paused,
+                  ),
+          );
         } catch (_) {
           // Skip one bad row, keep the rest of the queue.
         }
