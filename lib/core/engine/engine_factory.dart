@@ -37,7 +37,10 @@ class UnsupportedEngine implements TalosEngine {
       throw UnsupportedError(_message);
 
   @override
-  Future<MediaProbe> probe(String url, {String proxy = ''}) async => throw UnsupportedError(_message);
+  Future<MediaProbe> probe(
+    String url, {
+    ProbeTransport transport = const ProbeTransport(),
+  }) async => throw UnsupportedError(_message);
 
   @override
   TalosDownloadSession download(DownloadRequest request, {required bool ffmpegAvailable}) =>

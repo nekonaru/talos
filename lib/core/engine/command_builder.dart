@@ -4,13 +4,29 @@ import 'models.dart';
 class CommandBuilder {
   const CommandBuilder._();
 
-  static List<String> probeArgs(String url, {String? proxy}) {
+  /// Probe arguments. [transport] mirrors what a download would use, so a
+  /// login-gated site can be inspected before anything is queued.
+  static List<String> probeArgs(
+    String url, {
+    ProbeTransport transport = const ProbeTransport(),
+  }) {
     return [
       '--dump-single-json',
       '--flat-playlist',
       '--skip-download',
       '--no-warnings',
-      if (proxy != null && proxy.isNotEmpty) ...['--proxy', proxy],
+      if (transport.proxy.isNotEmpty) ...['--proxy', transport.proxy],
+      if (transport.cookiesPath.isNotEmpty) ...[
+        '--cookies',
+        transport.cookiesPath,
+      ],
+      if (transport.userAgent.isNotEmpty) ...[
+        '--user-agent',
+        transport.userAgent,
+      ],
+      for (final header in transport.customHeaders.split(RegExp(r'\r?\n')))
+        if (header.trim().isNotEmpty) ...['--add-headers', header.trim()],
+      if (transport.forceIpv4) '-4',
       '--',
       url,
     ];

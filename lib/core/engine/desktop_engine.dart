@@ -555,15 +555,15 @@ class DesktopEngine implements TalosEngine {
   }
 
   @override
-  Future<MediaProbe> probe(String url, {String proxy = ''}) async {
+  Future<MediaProbe> probe(
+    String url, {
+    ProbeTransport transport = const ProbeTransport(),
+  }) async {
     final binary = await ytdlpPath();
     if (binary == null) {
       throw const FileSystemException('yt-dlp is not available');
     }
-    final args = CommandBuilder.probeArgs(
-      url,
-      proxy: proxy.isEmpty ? null : proxy,
-    );
+    final args = CommandBuilder.probeArgs(url, transport: transport);
     final result = await _runWithTimeout(
       binary,
       args,

@@ -7,6 +7,17 @@ import 'engine/models.dart';
 import 'history_store.dart';
 import 'secure_file.dart';
 
+/// Whether a custom output filename stays inside the chosen output folder:
+/// no absolute path, no drive letter, no parent segment. Relative
+/// subfolders are allowed.
+bool isSafeOutputFilename(String name) {
+  if (name.isEmpty) return true;
+  final normalized = name.replaceAll('\\', '/');
+  if (normalized.startsWith('/')) return false;
+  if (RegExp(r'^[A-Za-z]:').hasMatch(name)) return false;
+  return !normalized.split('/').contains('..');
+}
+
 /// Persisted snapshot of the active queue. Only pending work is stored: a
 /// running task was killed with the process and is resumed as queued, with its
 /// original request and retry count intact.

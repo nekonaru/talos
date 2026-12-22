@@ -58,7 +58,12 @@ abstract class TalosEngine {
     bool force = false,
   });
 
-  Future<MediaProbe> probe(String url, {String proxy = ''});
+  /// Reads media metadata. [transport] carries the same cookies, headers,
+  /// proxy and IPv4 preference a download would use.
+  Future<MediaProbe> probe(
+    String url, {
+    ProbeTransport transport = const ProbeTransport(),
+  });
 
   TalosDownloadSession download(
     DownloadRequest request, {

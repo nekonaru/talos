@@ -89,10 +89,20 @@ class AndroidEngine implements TalosEngine {
   }
 
   @override
-  Future<MediaProbe> probe(String url, {String proxy = ''}) async {
+  Future<MediaProbe> probe(
+    String url, {
+    ProbeTransport transport = const ProbeTransport(),
+  }) async {
     final String? raw;
     try {
-      raw = await _invoke<String>('probe', {'url': url, 'proxy': proxy});
+      raw = await _invoke<String>('probe', {
+        'url': url,
+        'proxy': transport.proxy,
+        'cookiesPath': transport.cookiesPath,
+        'userAgent': transport.userAgent,
+        'customHeaders': transport.customHeaders,
+        'forceIpv4': transport.forceIpv4,
+      });
     } on MissingPluginException {
       throw const FormatException('Engine is unavailable');
     }

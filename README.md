@@ -119,7 +119,7 @@
 | **Concurrent fragments** | Speed up fragmented downloads with parallel fragments |
 | **aria2c** | Use aria2c as the external downloader on desktop when it is installed |
 | **SponsorBlock** | Remove sponsor, self-promo and other segments from videos by category |
-| **Cookies file** | Download from sites that require a login with a cookies.txt file; on Android, pick it with the system file picker and Talos copies it into app storage |
+| **Cookies file** | Download from sites that require a login with a cookies.txt file, used for probing too so login-gated links can be inspected; on Android, pick it with the system file picker and Talos copies it into app storage |
 | **Subtitle language picker** | When the source offers subtitles, Configure lists the actual languages from the probe instead of guessing from your global setting |
 | **Per-type folders** | Video and audio downloads can each have their own default folder in Settings, independent of the main downloads folder |
 | **Custom headers** | Send extra HTTP headers, one per line, for sites that require a specific Referer |
@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.126.0-windows-x64.zip`
-   - Linux: `Talos-v0.126.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.126.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.127.0-windows-x64.zip`
+   - Linux: `Talos-v0.127.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.127.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]

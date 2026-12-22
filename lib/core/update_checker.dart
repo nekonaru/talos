@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
+
 import 'app_info.dart';
 
 enum UpdateCheckStatus { updateAvailable, upToDate, unreachable, noReleases }
@@ -131,7 +133,9 @@ class UpdateChecker {
       final decoded = jsonDecode(body);
       if (decoded is! Map<String, dynamic>) return null;
       return decoded;
-    } catch (_) {
+    } catch (error) {
+      // The caller shows "no update"; keep the reason in debug builds.
+      if (kDebugMode) debugPrint('Update check failed: $error');
       return null;
     } finally {
       client.close();

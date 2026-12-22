@@ -1559,7 +1559,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
     try {
       final probe = await manager.engine.probe(
         entry.url,
-        proxy: manager.settings.value.proxy,
+        transport: probeTransportFromSettings(manager.settings.value),
       );
       if (!context.mounted) return;
       await Navigator.of(

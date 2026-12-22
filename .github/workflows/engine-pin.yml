@@ -1,0 +1,58 @@
+name: Update yt-dlp pin
+
+# Weekly (or on demand) it bumps the pinned engine to the latest upstream
+# release and opens a pull request. CI on that PR is the gate, so the pin
+# stays verified instead of silently aging.
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14"
+
+      - name: Fetch the latest yt-dlp release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh api repos/yt-dlp/yt-dlp/releases/latest > release.json
+
+      - name: Rewrite the pins
+        run: python tool/update_ytdlp_pin.py release.json
+
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- lib/core/engine/desktop_engine.dart android/app/build.gradle.kts; then
+            echo "Engine pin already current."
+            exit 0
+          fi
+          VERSION=$(python -c "import json;print(json.load(open('release.json'))['tag_name'].lstrip('v'))")
+          BRANCH="chore/engine-pin-$VERSION"
+          if gh pr view "$BRANCH" >/dev/null 2>&1; then
+            echo "A pull request for $BRANCH is already open."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add lib/core/engine/desktop_engine.dart android/app/build.gradle.kts
+          git commit -m "chore: update yt-dlp pin to $VERSION"
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "chore: update yt-dlp pin to $VERSION" \
+            --body "Automated yt-dlp pin update: the desktop managed engine (version plus per-asset SHA-256) and the Chaquopy pin move together, so both platforms ship the same release. CI verifies the build before merge." \
+            --base main \
+            --head "$BRANCH"

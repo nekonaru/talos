@@ -1943,7 +1943,35 @@ not-a-url
     final args = CommandBuilder.downloadArgs(request, ffmpegAvailable: false);
     expect(args[args.length - 2], '--');
     expect(args.last, '-dangerous-option');
-    expect(CommandBuilder.probeArgs('-evil', proxy: ''), contains('--'));
+    expect(CommandBuilder.probeArgs('-evil'), contains('--'));
+  });
+
+  test('probe args mirror the download transport', () {
+    final args = CommandBuilder.probeArgs(
+      'https://example.com/v',
+      transport: const ProbeTransport(
+        proxy: 'socks5://127.0.0.1:9050',
+        cookiesPath: '/tmp/cookies.txt',
+        userAgent: 'TalosTest/1.0',
+        customHeaders: 'Referer: https://example.com\r\nX-Test: 1',
+        forceIpv4: true,
+      ),
+    );
+    expect(args, containsAllInOrder(['--proxy', 'socks5://127.0.0.1:9050']));
+    expect(args, containsAllInOrder(['--cookies', '/tmp/cookies.txt']));
+    expect(args, containsAllInOrder(['--user-agent', 'TalosTest/1.0']));
+    expect(
+      args,
+      containsAllInOrder(['--add-headers', 'Referer: https://example.com']),
+    );
+    expect(args, containsAllInOrder(['--add-headers', 'X-Test: 1']));
+    expect(args, contains('-4'));
+    expect(args[args.length - 2], '--');
+    expect(args.last, 'https://example.com/v');
+    // Defaults add nothing but the marker.
+    final plain = CommandBuilder.probeArgs('https://example.com/v');
+    expect(plain, isNot(contains('-4')));
+    expect(plain, isNot(contains('--cookies')));
   });
 
 
@@ -3228,4 +3256,47 @@ not-a-url
     await manager.resetAll();
   });
 
+  test('output filename safety only rejects folder escapes', () {
+    expect(isSafeOutputFilename(''), isTrue);
+    expect(isSafeOutputFilename('clip.mp4'), isTrue);
+    expect(isSafeOutputFilename('Music/clip.mp4'), isTrue);
+    expect(isSafeOutputFilename('..'), isFalse);
+    expect(isSafeOutputFilename('../evil.sh'), isFalse);
+    expect(isSafeOutputFilename('a/../../evil.sh'), isFalse);
+    expect(isSafeOutputFilename(r'..\evil.sh'), isFalse);
+    expect(isSafeOutputFilename('/etc/passwd'), isFalse);
+    expect(isSafeOutputFilename(r'C:\Windows\evil.dll'), isFalse);
+    expect(isSafeOutputFilename(r'C:evil.dll'), isFalse);
+  });
+
+  test('backup restore drops an escaping output filename from the queue',
+      () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    await manager.settings.mutate((s) => s.copyWith(queuePaused: true));
+    QueuedDownload item(String id, String? outputFilename) => QueuedDownload(
+      id: id,
+      title: id,
+      url: 'https://example.invalid/$id',
+      kind: HistoryKind.video,
+      request: DownloadRequest(
+        url: 'https://example.invalid/$id',
+        videoMode: true,
+        outputDir: 'out',
+        outputFilename: outputFilename,
+      ),
+    );
+    final json = jsonEncode({
+      'format': TalosBackup.format,
+      'version': TalosBackup.version,
+      'queue': [
+        item('escape', '../../evil.sh').toJson(),
+        item('nested', 'Sub/clip.mp4').toJson(),
+      ],
+    });
+    await TalosBackup.restoreJson(manager, json);
+    final byTitle = {for (final t in manager.tasks) t.title: t};
+    expect(byTitle['escape']!.request.outputFilename, isNull);
+    expect(byTitle['nested']!.request.outputFilename, 'Sub/clip.mp4');
+    await manager.resetAll();
+  });
 }

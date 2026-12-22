@@ -266,6 +266,19 @@ DownloadRequest requestFromSettings(
   );
 }
 
+/// Transport subset for probes, mirroring what [requestFromSettings] gives
+/// a download. Without it, a site that needs cookies fails at the probe
+/// stage even though the download would work.
+ProbeTransport probeTransportFromSettings(TalosSettings settings) {
+  return ProbeTransport(
+    proxy: settings.proxy,
+    cookiesPath: settings.cookiesPath,
+    userAgent: settings.userAgent,
+    customHeaders: settings.customHeaders,
+    forceIpv4: settings.forceIpv4,
+  );
+}
+
 /// Sequential download queue. One task runs at a time so engine output is
 /// unambiguous and sites are not hammered with parallel requests.
 class DownloadManager extends ChangeNotifier {
@@ -517,7 +530,10 @@ class DownloadManager extends ChangeNotifier {
     var failed = 0;
     for (final url in urls) {
       try {
-        final probe = await _engine.probe(url, proxy: settings.proxy);
+        final probe = await _engine.probe(
+          url,
+          transport: probeTransportFromSettings(settings),
+        );
         await enqueue(
           requestFromSettings(
             settings,
