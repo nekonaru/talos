@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:io' as io;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -34,45 +33,53 @@ void _registerFontLicenses() {
   });
 }
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   _registerFontLicenses();
   await CrashLog.install();
   initForegroundTask();
-  final manager = await DownloadManager.create(restoreQueue: true);
-  registerTalosNotificationActions((action) async {
-    if (action == 'open_downloads') talosTabRequest.value = 1;
-    if (action == 'pause_queue') await manager.setQueuePaused(true);
-    if (action == 'resume_queue') await manager.setQueuePaused(false);
-  });
+  // This block runs before the queue is restored: a second launch must exit
+  // without ever touching queue.json or starting a download.
   // Desktop launch arguments: `talos https://...` or a talos:// deep link
   // handed over by the Linux desktop entry. Android uses intents instead.
   String? launchLink;
   if (!Platform.isAndroid && !Platform.isIOS) {
-    for (final arg in io.Platform.executableArguments) {
+    // The runners hand the command line to main() as entrypoint arguments.
+    // Platform.executableArguments only holds Dart VM flags and is empty in
+    // a Flutter desktop app, so it can never carry the link.
+    for (final arg in args) {
       final resolved = deepLinkTargetUrl(arg);
       if (resolved != null && resolved.startsWith('http')) {
         launchLink = resolved;
         break;
       }
     }
-    // Warm start: if a primary instance is already running, forward the
-    // link to it and exit this process instead of opening a second
-    // window. A stale endpoint file (or a dead endpoint) falls through
-    // to becoming the primary instance below.
+    // Warm start: if a primary instance is already running, hand it the link
+    // (or a plain focus request) and exit instead of opening a second window
+    // that would write the same queue and history files. A stale endpoint
+    // file or a dead endpoint falls through to becoming the primary below.
     final endpoint = await TalosSingleInstance.readEndpoint();
-    if (endpoint != null && launchLink != null) {
-      if (await TalosSingleInstance.forwardLink(endpoint, launchLink)) {
+    if (endpoint != null) {
+      if (await TalosSingleInstance.forwardLink(
+        endpoint,
+        launchLink ?? focusRequestLink,
+      )) {
         exit(0);
       }
     }
     talosSingleInstance = await TalosSingleInstance.tryBecomePrimary();
     talosSingleInstance?.onLink = (link) {
-      talosInitialLink.value = link;
+      if (link != focusRequestLink) talosInitialLink.value = link;
       unawaited(talosDesktopTray.showWindow());
     };
     if (launchLink != null) talosInitialLink.value = launchLink;
   }
+  final manager = await DownloadManager.create(restoreQueue: true);
+  registerTalosNotificationActions((action) async {
+    if (action == 'open_downloads') talosTabRequest.value = 1;
+    if (action == 'pause_queue') await manager.setQueuePaused(true);
+    if (action == 'resume_queue') await manager.setQueuePaused(false);
+  });
   unawaited(_maybeAutoBackup(manager));
   // Tray only when the user opted in; the service itself is desktop-only.
   unawaited(talosDesktopTray.init(manager));

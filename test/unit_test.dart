@@ -724,16 +724,51 @@ void main() {
       );
       await done.future.timeout(const Duration(seconds: 5));
       expect(received, 'https://example.com/warm');
-      // A wrong token must be ignored by the primary.
+      // A wrong token must be ignored by the primary, and not acknowledged.
       received = null;
-      await TalosSingleInstance.forwardLink(
-        SingleInstanceEndpoint(port: endpoint.port, token: 'forged'),
-        'https://example.com/evil',
+      expect(
+        await TalosSingleInstance.forwardLink(
+          SingleInstanceEndpoint(port: endpoint.port, token: 'forged'),
+          'https://example.com/evil',
+        ),
+        isFalse,
       );
-      await Future<void>.delayed(const Duration(milliseconds: 300));
       expect(received, isNull);
+      // Non-ASCII links survive byte-level framing.
+      received = null;
+      expect(
+        await TalosSingleInstance.forwardLink(
+          endpoint,
+          'https://example.com/héllo',
+        ),
+        isTrue,
+      );
+      // The ack is sent just before onLink, so give it one turn to run.
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(received, 'https://example.com/héllo');
     } finally {
       await primary.close();
+    }
+  });
+
+  test('a stale endpoint that never acks does not claim success', () async {
+    // The port is owned by something else: connecting succeeds, but no
+    // acknowledgement ever arrives, so the launch must not exit.
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((socket) {
+      socket.add([1, 2, 3]);
+    });
+    try {
+      final endpoint = SingleInstanceEndpoint(port: server.port, token: 'x');
+      expect(
+        await TalosSingleInstance.forwardLink(
+          endpoint,
+          'https://example.com/a',
+        ),
+        isFalse,
+      );
+    } finally {
+      await server.close();
     }
   });
 

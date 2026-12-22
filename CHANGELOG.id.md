@@ -5,6 +5,29 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.126.0
+
+Lima temuan audit yang terverifikasi diperbaiki: unduhan playlist Android tidak lagi kehilangan item selesai, warm start desktop benar-benar berfungsi, dan filter perintah backup tidak bisa dilewati lagi.
+
+### Perbaikan bug
+
+- **Playlist Android mempertahankan item selesai.** Satu entri gagal membuat yt-dlp keluar dengan kode 1, lalu mesin menghapus semua item yang sudah selesai. Kini file selesai dipertahankan, hanya pasangan stream yang tidak lengkap yang dihapus, dan log tugas menyebut sebagian item playlist gagal.
+- **Template perintah dengan `--flag={url}`.** Token seperti `--referer={url}` menyisipkan penanda akhir opsi, sehingga semua flag setelahnya dibaca sebagai URL. Penanda kini hanya ditambahkan bila URL itu sendiri membuka token (diperbaiki di builder Dart dan mesin Python).
+- **Tautan peluncuran dan instance tunggal di desktop.** Tautan dibaca dari `Platform.executableArguments` yang kosong di app Flutter, sehingga penerusan warm start tidak pernah jalan. Kini dibaca dari `main(args)`, dijalankan sebelum antrean dipulihkan, mengirim permintaan fokus bila tidak ada tautan, dan menunggu konfirmasi, jadi port basi tidak lagi menelan peluncuran. Byte pesan didekode sekali, sehingga tautan non-ASCII utuh.
+- **Subtitle tersemat di Android.** Mesin memanggil metode informasi media yang tidak ada di FFmpegKit, jadi tidak ada trek subtitle tersemat yang pernah terdaftar. Kini memakai FFprobeKit dan membaca bahasa serta judul dari tag stream. Masih perlu uji di perangkat dengan file MKV.
+
+### Keamanan
+
+- **Deteksi perintah berisiko.** Filter backup mencocokkan empat nama flag sebagai substring. yt-dlp menerima opsi singkatan dan punya flag lain yang menjalankan kode (`--use-postprocessor Exec:`, `--netrc-cmd`, `--downloader`, `--alias`, dan lainnya). Argumen kini ditokenisasi dan dicocokkan berdasarkan nama opsi sebagai awalan, dan nilai tak berbahaya yang sekadar menyebut flag tidak lagi ditandai.
+
+### Peningkatan
+
+- **239 test Dart dan 10 test Python lulus**, analyzer bersih, dan nol em/en dash. Test regresi baru mencakup penjaga marker, bentuk flag berisiko, konfirmasi endpoint basi, dan penyimpanan file playlist.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.126.0-windows-x64.zip`. Linux: `Talos-v0.126.0-linux-x64.tar.gz`. macOS: `Talos-v0.126.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.125.0
 
 Bar aktivitas 7 hari di Wawasan kini tumbuh dengan stagger kecil saat tab pertama kali dibuka.
