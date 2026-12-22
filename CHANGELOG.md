@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.129.0
+
+The player screen file is smaller too: its standalone widgets now live in a part file.
+
+### Improvements
+
+- **Player screen split.** After the Downloads split, `player_screen.dart` (2,087 lines) was the next largest. The four standalone widgets at its end (audio view, artwork, error pane, and the full controls widget with its state, about 735 lines) now live in `part 'player_widgets.dart'`, keeping every member private to the same library. The screen file is down to about 1,350 lines with no behavior change.
+- **243 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.129.0-windows-x64.zip`. Linux: `Talos-v0.129.0-linux-x64.tar.gz`. macOS: `Talos-v0.129.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.128.0
 
 The largest screen file is smaller now, and the dense Downloads card is covered by a 2.0 text-scale test.
