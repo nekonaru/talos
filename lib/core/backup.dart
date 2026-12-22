@@ -6,28 +6,16 @@ import 'download_manager.dart';
 import 'history_store.dart';
 import 'preset_store.dart';
 import 'queue_store.dart';
+import 'risky_args.dart';
 import 'saved_link_store.dart';
 import 'settings_store.dart';
 
+// The risky-command filter lives in risky_args.dart and is re-exported so
+// existing importers of backup.dart keep working.
+export 'risky_args.dart';
+
 /// What a backup payload contains, as shown before a restore replaces
 /// local data. See [TalosBackup.previewJson].
-/// yt-dlp flags that can run arbitrary code or load external config when
-/// they arrive inside a backup that may not be the user's own.
-const List<String> riskyCommandArgs = [
-  '--exec',
-  '--exec-before-download',
-  '--config-locations',
-  '--plugin-dirs',
-];
-
-/// Whether a custom command's argument string contains any flag from
-/// [riskyCommandArgs]. Case-insensitive so mixed-case spellings cannot
-/// slip through.
-bool commandArgsAreRisky(String args) {
-  final lower = args.toLowerCase();
-  return riskyCommandArgs.any(lower.contains);
-}
-
 class BackupPreview {
   const BackupPreview({
     required this.version,

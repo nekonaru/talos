@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.126.0
+
+Five verified audit findings are fixed: Android playlist downloads no longer lose finished items, desktop warm start actually works, and the backup command filter can no longer be bypassed.
+
+### Bug fixes
+
+- **Android playlists keep finished items.** One failed entry made yt-dlp exit with code 1, and the engine then deleted every item that had already finished. Finished files are now kept, only incomplete stream pairs are removed, and the task log says some playlist items failed.
+- **Command templates with `--flag={url}`.** A token such as `--referer={url}` inserted the end-of-options marker, so every later flag was read as a URL. The marker is now added only when the URL itself starts a token (fixed in both the Dart builder and the Python engine).
+- **Desktop launch links and single instance.** The launch link was read from `Platform.executableArguments`, which is empty in a Flutter app, so warm-start forwarding never ran. It now reads `main(args)`, runs before the queue is restored, sends a plain focus request when there is no link, and waits for an acknowledgement, so a stale port can no longer swallow a launch. Message bytes are decoded once, so non-ASCII links survive.
+- **Embedded captions on Android.** The engine called a media information method that does not exist on FFmpegKit, so no embedded subtitle track was ever listed. It now uses FFprobeKit and reads language and title from stream tags. Still needs a real-device check with an MKV file.
+
+### Security
+
+- **Risky command detection.** The backup filter matched four flag names as substrings. yt-dlp accepts abbreviated options and has other code-running flags (`--use-postprocessor Exec:`, `--netrc-cmd`, `--downloader`, `--alias`, and more). Arguments are now tokenized and matched by option name as a prefix, and harmless values that merely mention a flag are no longer flagged.
+
+### Improvements
+
+- **239 Dart tests and 10 Python tests passing**, analyzer clean and zero em/en dashes. New regression tests cover the marker guard, risky-flag forms, the stale-endpoint acknowledgement, and playlist file keeping.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.126.0-windows-x64.zip`. Linux: `Talos-v0.126.0-linux-x64.tar.gz`. macOS: `Talos-v0.126.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.125.0
 
 The 7-day activity bars in Insights now grow in with a small stagger the first time you open the tab.

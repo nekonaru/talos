@@ -30,6 +30,8 @@ a managed or system binary on desktop.
 - Verify before every push: `flutter gen-l10n`, `flutter analyze`, `flutter test`.
 - The app icon and logo are generated from `assets/` only. The working files used while
   designing the logo are local-only and are never committed.
-- The Android APK bundles a Python runtime and yt-dlp. The download engine must stay
-  GPL-free: only MIT, BSD, Apache-2.0 or similarly permissive components may be linked.
-  yt-dlp itself is Unlicense and Chaquopy is MIT.
+- The Android APK bundles a Python runtime and yt-dlp. Components linked into the app
+  must stay permissive (MIT, BSD, Apache-2.0 and the like). yt-dlp is Unlicense, Chaquopy
+  is MIT, and the FFmpegKit fork is LGPL-3.0. The desktop FFmpeg downloaded from gyan.dev
+  is GPLv3, but it runs as a separate process (never linked) and is documented in the
+  README and the in-app runtime licenses; do not link GPL code into the app itself.

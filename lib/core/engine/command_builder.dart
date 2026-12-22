@@ -200,7 +200,10 @@ class CommandBuilder {
       final substituted = token.replaceAll('{url}', url);
       // A URL that starts with a dash must not be parsed as an option, but
       // never add a second end-of-options marker.
-      if (!guarded && !markerSeen && token.contains('{url}') && substituted.startsWith('-')) {
+      // Only a token that begins with the URL can turn it into an option. A
+      // token such as --referer={url} is already a flag, and the marker there
+      // would turn every later flag into a URL.
+      if (!guarded && !markerSeen && token.startsWith('{url}') && substituted.startsWith('-')) {
         result.add('--');
         guarded = true;
       }

@@ -317,37 +317,36 @@ _custom_cancelled = set()
 def list_subtitle_tracks(path):
     """Subtitle streams embedded in a local media file, as JSON.
 
-    Uses FFmpegKit's MediaInformation (the same ffprobe data the desktop
-    path parses), so the Dart side gets one format on both platforms.
-    Returns '[]' on any failure: the player simply offers no embedded
-    tracks, exactly like a file without subtitles.
+    Uses FFprobeKit's MediaInformation (FFmpegKit itself has no such call),
+    so the Dart side gets one format on both platforms. Returns '[]' on any
+    failure: the player simply offers no embedded tracks, exactly like a
+    file without subtitles.
     """
     try:
-        from com.arthenica.ffmpegkit import FFmpegKit
-        info = FFmpegKit.getMediaInformation(str(path))
+        from com.arthenica.ffmpegkit import FFprobeKit
+        session = FFprobeKit.getMediaInformation(str(path))
+        info = session.getMediaInformation() if session is not None else None
         if info is None:
             return '[]'
         streams = info.getStreams()
         if streams is None:
             return '[]'
         out = []
-        for stream in streams:
+        for i in range(streams.size()):
             try:
+                stream = streams.get(i)
                 if str(stream.getType()).lower() != 'subtitle':
                     continue
-                index = stream.getIndex()
-                try:
-                    language = stream.getLanguage() or ''
-                except Exception:
-                    language = ''
-                try:
-                    title = stream.getTitle() or ''
-                except Exception:
-                    title = ''
+                language = ''
+                title = ''
+                tags = stream.getTags()
+                if tags is not None:
+                    language = str(tags.optString('language', ''))
+                    title = str(tags.optString('title', ''))
                 out.append({
-                    'index': index,
+                    'index': int(stream.getIndex()),
                     'language': language,
-                    'codec': stream.getCodec() or '',
+                    'codec': str(stream.getCodec() or ''),
                     'title': title,
                 })
             except Exception:
@@ -415,7 +414,11 @@ def custom(template, url, working_dir=None):
         substituted = token.replace('{url}', url)
         # A URL that starts with a dash must not be parsed as an option, but
         # never add a second end-of-options marker.
-        if not guarded and not marker_seen and '{url}' in token and substituted.startswith('-'):
+        # Only a token that starts with the URL itself can turn it into an
+        # option. A token such as --referer={url} is already a flag and must
+        # not trigger the marker, which would turn every later flag into a URL.
+        if (not guarded and not marker_seen and token.startswith('{url}')
+                and substituted.startswith('-')):
             parts.append('--')
             guarded = True
         parts.append(substituted)
@@ -567,6 +570,35 @@ def _safe_merge(parts, on_line, is_cancelled=None, task_id=None):
     return out_path, None
 
 
+def _keep_partial_playlist(argv, state):
+    """After a non-zero exit of a playlist run, keep only complete files.
+
+    Destination lines are recorded before a file is written, so each path is
+    checked on disk. A lone ".f<id>" stream whose partner never arrived is an
+    incomplete pair and is removed.
+    """
+    if '--yes-playlist' not in argv:
+        return False
+    existing = [p for p in state.get('files', []) if os.path.isfile(p)]
+    complete = []
+    for path in existing:
+        match = _F_PART.match(path)
+        if match:
+            siblings = [
+                q for q in existing
+                if _F_PART.match(q) and _F_PART.match(q).group(1) == match.group(1)
+            ]
+            if len(siblings) < 2:
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+                continue
+        complete.append(path)
+    state['files'] = complete
+    return bool(complete)
+
+
 def run(task_id, argv_json, merge=False):
     """Execute yt-dlp CLI, buffering output for the host to poll.
 
@@ -623,6 +655,16 @@ def run(task_id, argv_json, merge=False):
     except SystemExit as exc:
         if exc.code in (0, None):
             pass
+        elif _keep_partial_playlist(argv, state):
+            # yt-dlp continues past a failed playlist entry and exits with 1
+            # at the end. The entries that finished are real downloads: keep
+            # them instead of deleting the whole batch. Appended directly
+            # because on_line would raise DownloadCancelled inside this
+            # handler and escape run().
+            with _tasks_lock:
+                state['pending'].append(
+                    ['line', '[Talos] Some playlist items failed; keeping the finished ones']
+                )
         else:
             drop_files(state.get('files'))
             return json.dumps({'status': 'error', 'message': 'yt-dlp exited with code %s' % exc.code})

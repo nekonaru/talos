@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -17,6 +18,10 @@ import 'secure_file.dart';
 String encodeForwardMessage(String token, String link) {
   return '${jsonEncode({'token': token, 'link': link})}\n';
 }
+
+/// Link value a second launch sends when it has no link to hand over and
+/// only wants the running window brought to the front.
+const String focusRequestLink = 'talos://focus';
 
 /// Compares two strings without short-circuiting on the first mismatch:
 /// every character pair is checked and the difference is accumulated, so
@@ -166,8 +171,13 @@ class TalosSingleInstance {
       );
       socket.write(encodeForwardMessage(endpoint.token, link));
       await socket.flush();
-      await socket.close();
-      return true;
+      // Wait for the primary's acknowledgement. A stale endpoint file can
+      // name a port that another program now owns: connecting to it succeeds,
+      // so without an ack the second launch would exit and open nothing.
+      final reply = await utf8
+          .decodeStream(socket)
+          .timeout(const Duration(seconds: 3));
+      return reply.trim() == 'ok';
     } catch (_) {
       return false;
     } finally {
@@ -179,13 +189,24 @@ class TalosSingleInstance {
 
   Future<void> _handleSocket(Socket socket) async {
     try {
-      final buffer = StringBuffer();
+      // Collect bytes and decode once: decoding per chunk can split a
+      // multi-byte character and corrupt a non-ASCII URL.
+      final bytes = BytesBuilder(copy: false);
       await for (final chunk in socket.timeout(const Duration(seconds: 5))) {
-        buffer.write(utf8.decode(chunk));
-        if (buffer.length > 8192) break;
+        bytes.add(chunk);
+        if (bytes.length > 8192) break;
+        if (chunk.contains(0x0A)) break;
       }
-      final link = decodeForwardMessage(buffer.toString(), _token);
-      if (link != null) onLink?.call(link);
+      final link = decodeForwardMessage(
+        utf8.decode(bytes.takeBytes(), allowMalformed: true),
+        _token,
+      );
+      if (link != null) {
+        // Acknowledge before acting: the sender only exits on 'ok'.
+        socket.write('ok\n');
+        await socket.flush();
+        onLink?.call(link);
+      }
     } catch (_) {
       // A malformed or hostile connection must never break the primary.
     } finally {
