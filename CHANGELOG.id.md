@@ -5,6 +5,19 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.129.0
+
+File layar player juga lebih kecil: widget mandirinya kini di file part.
+
+### Peningkatan
+
+- **Layar player dipecah.** Setelah pemecahan Downloads, `player_screen.dart` (2.087 baris) menjadi yang terbesar berikutnya. Empat widget mandiri di akhirnya (tampilan audio, artwork, panel error, dan widget kontrol lengkap beserta state-nya, sekitar 735 baris) kini berada di `part 'player_widgets.dart'`, menjaga setiap anggota tetap privat pada library yang sama. File layar turun ke sekitar 1.350 baris tanpa perubahan perilaku.
+- **243 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.129.0-windows-x64.zip`. Linux: `Talos-v0.129.0-linux-x64.tar.gz`. macOS: `Talos-v0.129.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.128.0
 
 File layar terbesar kini lebih kecil, dan kartu Downloads yang padat tercakup test skala teks 2.0.
