@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.128.0
+
+The largest screen file is smaller now, and the dense Downloads card is covered by a 2.0 text-scale test.
+
+### Improvements
+
+- **Downloads screen split.** The 2,400-line `downloads_screen.dart` mixed the screen state with five card widgets. The cards (task card, history card, grid card, and their leading builders) now live in a `part` file, which keeps every member private to the same library while making the screen file about 40 percent shorter. No behavior changed; the analyzer and the full suite confirm it.
+- **Dense card text-scale test.** A new widget test opens Downloads at 2.0 text scale with a queued task (title, status pill, actions, progress row) and asserts it renders without overflow or exceptions, guarding the densest layout against future regressions.
+- **243 tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.128.0-windows-x64.zip`. Linux: `Talos-v0.128.0-linux-x64.tar.gz`. macOS: `Talos-v0.128.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.127.0
 
 Probing now uses your cookies and headers, imported queues cannot smuggle an escaping output name, and a scheduled workflow keeps the yt-dlp pin current through reviewed PRs.

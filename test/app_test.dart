@@ -65,6 +65,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('task card survives 2.0 text scale', (tester) async {
+    // The Downloads tab is the densest screen: a card carries a title,
+    // a status pill, up to five actions and a progress row.
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(
+      () => tester.binding.platformDispatcher.clearTextScaleFactorTestValue(),
+    );
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+      await manager.settings.mutate((s) => s.copyWith(queuePaused: true));
+      await manager.importQueue([
+        QueuedDownload(
+          id: 'scale-1',
+          title: 'Dense card video',
+          url: 'https://example.com/scale',
+          kind: HistoryKind.video,
+          request: DownloadRequest(
+            url: 'https://example.com/scale',
+            videoMode: true,
+            outputDir: 'out',
+          ),
+        ),
+      ]);
+    });
+    await tester.pumpWidget(TalosApp(manager: manager, showIntro: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Downloads'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dense card video'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(() async => manager.resetAll());
+  });
+
 
   testWidgets('finished grid survives 2.0 text scale with entries', (
     tester,

@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.128.0
+
+File layar terbesar kini lebih kecil, dan kartu Downloads yang padat tercakup test skala teks 2.0.
+
+### Peningkatan
+
+- **Layar Downloads dipecah.** `downloads_screen.dart` yang 2.400 baris mencampur state layar dengan lima widget kartu. Kartu-kartunya (kartu tugas, kartu riwayat, kartu grid, dan pembangun leading-nya) kini berada di file `part`, yang menjaga setiap anggota tetap privat pada library yang sama sambil memendekkan file layar sekitar 40 persen. Tidak ada perilaku yang berubah; analyzer dan suite penuh membuktikannya.
+- **Test skala teks kartu padat.** Test widget baru membuka Downloads pada skala teks 2.0 dengan tugas antre (judul, pill status, aksi, baris progres) dan memastikan render tanpa overflow atau exception, menjaga layout terpadat dari regresi.
+- **243 test lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.128.0-windows-x64.zip`. Linux: `Talos-v0.128.0-linux-x64.tar.gz`. macOS: `Talos-v0.128.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.127.0
 
 Probe kini memakai cookies dan header-mu, antrean hasil impor tidak bisa menyelundupkan nama output yang keluar folder, dan workflow terjadwal menjaga pin yt-dlp tetap segar lewat PR yang ditinjau.
