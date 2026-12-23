@@ -132,64 +132,85 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.of(context);
     final json = TalosBackup.exportSettingsOnlyJson(manager);
-    final controller = TextEditingController(text: json);
+    // Redacted by default: these payloads are usually shared.
+    var includeSecrets = false;
+    String currentJson() => includeSecrets ? json : withoutSecrets(json);
+    final controller = TextEditingController(text: currentJson());
     try {
       await showDialog<void>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(l.exportSettingsOnly),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (proxyHasCredentials(manager.settings.value.proxy)) ...[
-                Text(
-                  l.backupProxyWarning,
-                  style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(dialogContext).colorScheme.error,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(l.exportSettingsOnly),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (proxyHasCredentials(manager.settings.value.proxy)) ...[
+                  Text(
+                    l.backupProxyWarning,
+                    style: Theme.of(
+                      dialogContext,
+                    ).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(dialogContext).colorScheme.error,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                SizedBox(
+                  width: double.maxFinite,
+                  child: TextField(
+                    controller: controller,
+                    maxLines: 10,
+                    readOnly: true,
                   ),
                 ),
-                const SizedBox(height: 8),
-              ],
-              SizedBox(
-                width: double.maxFinite,
-                child: TextField(
-                  controller: controller,
-                  maxLines: 10,
-                  readOnly: true,
+                CheckboxListTile(
+                  value: includeSecrets,
+                  onChanged: (value) => setDialogState(() {
+                    includeSecrets = value ?? false;
+                    controller.text = currentJson();
+                  }),
+                  title: Text(
+                    l.backupIncludeSecrets,
+                    style: Theme.of(dialogContext).textTheme.bodySmall,
+                  ),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
                 ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(l.close),
+              ),
+              TextButton(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: currentJson()));
+                  if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l.backupExported)),
+                    );
+                  }
+                },
+                child: Text(l.copy),
+              ),
+              FilledButton(
+                onPressed: () {
+                  unawaited(
+                    SharePlus.instance.share(
+                      ShareParams(text: currentJson(), subject: 'Talos settings'),
+                    ),
+                  );
+                  Navigator.of(dialogContext).pop();
+                },
+                child: Text(l.share),
               ),
             ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(l.close),
-            ),
-            TextButton(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: json));
-                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l.backupExported)),
-                  );
-                }
-              },
-              child: Text(l.copy),
-            ),
-            FilledButton(
-              onPressed: () {
-                unawaited(
-                  SharePlus.instance.share(
-                    ShareParams(text: json, subject: 'Talos settings'),
-                  ),
-                );
-                Navigator.of(dialogContext).pop();
-              },
-              child: Text(l.share),
-            ),
-          ],
         ),
       );
     } finally {
@@ -212,66 +233,95 @@ class _SettingsScreenState extends State<SettingsScreen> {
         queue.length,
       );
       if (!mounted) return;
-      final controller = TextEditingController(text: json);
+      // Redacted by default: backups are often shared or pasted around.
+      var includeSecrets = false;
+      String currentJson() => includeSecrets ? json : withoutSecrets(json);
+      final controller = TextEditingController(text: currentJson());
       try {
         await showDialog<void>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(l.backupExport),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(summary, style: Theme.of(dialogContext).textTheme.bodySmall),
-                const SizedBox(height: 8),
-                if (proxyHasCredentials(manager.settings.value.proxy)) ...[
+          builder: (dialogContext) => StatefulBuilder(
+            builder: (dialogContext, setDialogState) => AlertDialog(
+              title: Text(l.backupExport),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    l.backupProxyWarning,
-                    style: Theme.of(dialogContext).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(dialogContext).colorScheme.error,
-                    ),
+                    summary,
+                    style: Theme.of(dialogContext).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
-                ],
-                SizedBox(
-                  width: double.maxFinite,
-                  child: TextField(
-                    controller: controller,
-                    maxLines: 8,
-                    readOnly: true,
+                  if (proxyHasCredentials(manager.settings.value.proxy)) ...[
+                    Text(
+                      l.backupProxyWarning,
+                      style: Theme.of(dialogContext).textTheme.bodySmall
+                          ?.copyWith(
+                            color: Theme.of(dialogContext).colorScheme.error,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  SizedBox(
+                    width: double.maxFinite,
+                    child: TextField(
+                      controller: controller,
+                      maxLines: 8,
+                      readOnly: true,
+                    ),
                   ),
+                  CheckboxListTile(
+                    value: includeSecrets,
+                    onChanged: (value) => setDialogState(() {
+                      includeSecrets = value ?? false;
+                      controller.text = currentJson();
+                    }),
+                    title: Text(
+                      l.backupIncludeSecrets,
+                      style: Theme.of(dialogContext).textTheme.bodySmall,
+                    ),
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(l.close),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    await Clipboard.setData(
+                      ClipboardData(text: currentJson()),
+                    );
+                    if (dialogContext.mounted) {
+                      Navigator.of(dialogContext).pop();
+                    }
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l.backupExported)),
+                      );
+                    }
+                  },
+                  child: Text(l.copy),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    unawaited(
+                      SharePlus.instance.share(
+                        ShareParams(text: currentJson(), subject: 'Talos backup'),
+                      ),
+                    );
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: Text(l.share),
                 ),
               ],
             ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(l.close),
-            ),
-            TextButton(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: json));
-                if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l.backupExported)),
-                  );
-                }
-              },
-              child: Text(l.copy),
-            ),
-            FilledButton(
-              onPressed: () {
-                unawaited(SharePlus.instance.share(
-                  ShareParams(text: json, subject: 'Talos backup'),
-                ));
-                Navigator.of(dialogContext).pop();
-              },
-              child: Text(l.share),
-            ),
-          ],
-        ),
-      );
+          ),
+        );
       } finally {
         controller.dispose();
       }

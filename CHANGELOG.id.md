@@ -5,6 +5,19 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.134.0
+
+Ekspor backup kini menyembunyikan rahasia secara default: password proxy dan header kustom dihapus kecuali kamu mencentang kotaknya.
+
+### Peningkatan
+
+- **Rahasia dihapus dari backup yang dibagikan.** Dialog Ekspor backup dan Ekspor pengaturan kini menampilkan JSON dengan password proxy disamarkan dan header kustom dihapus (di pengaturan dan di setiap request antrean), karena payload itu biasanya ditempel atau dibagikan. Kotak centang, mati secara default, menampilkan payload lengkap berisi rahasia saat kamu butuh salinan utuh. Backup otomatis mingguan di perangkatmu sendiri tetap memuat semuanya, jadi tidak ada data yang hilang diam-diam.
+- **267 test Dart dan 18 test Python lulus**, analyzer bersih, dan nol em/en dash, termasuk test yang meredaksi pengaturan dan request antrean sambil menjaga field non-rahasia tetap bisa dipulihkan.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.134.0-windows-x64.zip`. Linux: `Talos-v0.134.0-linux-x64.tar.gz`. macOS: `Talos-v0.134.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.133.0
 
 Baris cookies kini menampilkan isi file tersimpan: domain, jumlah cookie, dan kapan terakhir berubah.
