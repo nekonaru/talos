@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.131.0
+
+Phase 3 of the audit: file naming is byte-safe, sidecar subtitles stop becoming history rows, and renames can no longer move files.
+
+### Bug fixes
+
+- **Long titles are capped by bytes, not characters.** A title cap of 120 characters can still exceed the 255-byte file-name limit with Japanese or Chinese text. The cap now applies both limits and never splits a character.
+- **Percent signs in titles are escaped.** A title such as "100% live" was inserted into the yt-dlp output template raw, where `%` starts a field. The auto-generated template escapes it.
+- **Parallel downloads with the same title get distinct names.** The uniqueness check only looked at disk, so two tasks enqueued together could both claim "Title". Claimed base names are now reserved in memory as well.
+- **Subtitle sidecars are attachments, not history rows.** A `.srt`/`.vtt` written next to a video (not embedded, or with Keep subtitles on) could be saved as its own finished entry. Sidecars that belong to another saved output are now dropped from the rows; the file stays on disk with the video.
+- **Sidecar matching is exact.** `Video.mp4` used to list `Video 2.srt` as its subtitle, which made delete dangerous. Only files with the same stem and a dot (optionally a language) match now.
+- **Rename stays inside the folder.** A new name containing `/`, `\`, or equal to `..` is refused instead of moving the file elsewhere.
+- **UTF-8 output on every platform.** Downloads and probes pass `--encoding utf-8`, and process output is decoded leniently, so a Windows console code page cannot mangle a non-ASCII title.
+
+### Improvements
+
+- **264 Dart tests and 18 Python tests passing**, analyzer clean and zero em/en dashes, including new tests for the byte cap, template escaping, name reservation, sidecar grouping and matching, and the rename guard.
+- **Recorded and skipped after verification.** Item 13 (retry folder) contradicts an intentional existing behavior with its own test, item 10 (`--ignore-config`) would change behavior for users who rely on a global yt-dlp config, and items 4, 11, 12, 14 need a device or cannot be reproduced statically.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.131.0-windows-x64.zip`. Linux: `Talos-v0.131.0-linux-x64.tar.gz`. macOS: `Talos-v0.131.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.130.0
 
 Queue and import fixes from the v0.129.0 audit: parallel slots fill immediately, retries keep their backoff, scheduled tasks no longer hold the queue, and re-downloading an existing file counts as done.

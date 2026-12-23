@@ -23,7 +23,9 @@ abstract final class DownloadFileActions {
             ? file.uri.pathSegments.last
             : file.path.split(Platform.pathSeparator).last;
         if (!suffixes.any(name.toLowerCase().endsWith)) return false;
-        return name.startsWith(base);
+        // "Video.mp4" must not claim "Video 2.srt": only a dot after the
+        // stem (an optional language segment) makes it a sidecar.
+        return name.startsWith('$base.');
       }).toList();
     } catch (_) {
       return const [];
@@ -36,6 +38,11 @@ abstract final class DownloadFileActions {
     if (!await source.exists()) return null;
     final clean = newName.trim();
     if (clean.isEmpty) return null;
+    // A name, not a path: a separator would move the file out of its folder,
+    // and ".." is traversal even without one.
+    if (clean.contains('/') || clean.contains('\\') || clean == '..') {
+      return null;
+    }
     final parent = source.parent.path;
     final target = File('$parent${Platform.pathSeparator}$clean');
     if (await target.exists()) return null;

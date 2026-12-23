@@ -152,6 +152,18 @@ void main() {
       expect(args.last, 'https://example.invalid/watch?v=x');
     });
 
+    test('forces UTF-8 output so non-ASCII titles survive', () {
+      final args = CommandBuilder.downloadArgs(
+        request(),
+        ffmpegAvailable: true,
+      );
+      expect(args, containsAllInOrder(['--encoding', 'utf-8']));
+      expect(
+        CommandBuilder.probeArgs('https://example.invalid/x'),
+        containsAllInOrder(['--encoding', 'utf-8']),
+      );
+    });
+
     test('points yt-dlp at the resolved ffmpeg binary', () {
       final withFfmpeg = DownloadRequest(
         url: 'https://example.invalid/v',

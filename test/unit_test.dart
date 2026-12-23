@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:talos/core/backup.dart';
 import 'package:talos/core/cookie_export.dart';
+import 'package:talos/core/output_naming.dart';
 import 'package:talos/core/partial_manifest.dart';
 import 'package:talos/core/command_template_store.dart';
 import 'package:talos/core/download_manager.dart';
@@ -2934,14 +2935,86 @@ not-a-url
       final movedSubtitle = await subtitle.rename(
         '${targetDir.path}${Platform.pathSeparator}renamed.srt',
       );
+      // A same-prefix file with a different stem is not this video's sidecar.
+      await File(
+        '${targetDir.path}${Platform.pathSeparator}renamed 2.srt',
+      ).writeAsString('other');
+      await File(
+        '${targetDir.path}${Platform.pathSeparator}renamed.en.srt',
+      ).writeAsString('lang');
       final sidecars = DownloadFileActions.subtitleSidecars(moved!);
-      expect(sidecars, hasLength(1));
+      expect(sidecars, hasLength(2));
+      expect(
+        sidecars.map((f) => f.uri.pathSegments.last).toList()..sort(),
+        ['renamed.en.srt', 'renamed.srt'],
+      );
       expect(movedSubtitle.existsSync(), isTrue);
+      // Renaming is a name change, never a move.
+      expect(
+        await DownloadFileActions.rename(moved, '../escape.mp4'),
+        isNull,
+      );
+      expect(
+        await DownloadFileActions.rename(moved, 'sub/escape.mp4'),
+        isNull,
+      );
+      expect(File(moved).existsSync(), isTrue);
     } finally {
       await dir.delete(recursive: true);
     }
   });
 
+
+  test('filename caps count bytes, not just characters', () {
+    expect(capFilenameComponent('a' * 200).length, 120);
+    // A CJK title is three bytes per character: the byte cap must win
+    // before the filesystem's 255-byte name limit does.
+    final capped = capFilenameComponent('漢' * 120);
+    expect(utf8.encode(capped).length, lessThanOrEqualTo(200));
+    expect(capped.runes.length, 66);
+    expect(capFilenameComponent('short'), 'short');
+    // Never splits a surrogate pair.
+    final emoji = capFilenameComponent('😀' * 100, maxBytes: 10);
+    expect(emoji, '😀😀');
+  });
+
+  test('percent signs are escaped for output templates', () {
+    expect(escapeOutputTemplate('100% live'), '100%% live');
+    expect(escapeOutputTemplate('plain'), 'plain');
+  });
+
+  test('subtitle sidecars do not become their own history rows', () {
+    expect(
+      withoutSubtitleSidecars([
+        '/d/Movie.mp4',
+        '/d/Movie.en.srt',
+        '/d/Movie.vtt',
+        '/d/Other.srt',
+      ]),
+      ['/d/Movie.mp4', '/d/Other.srt'],
+    );
+    // A subtitle-only output list keeps everything.
+    expect(withoutSubtitleSidecars(['/d/Movie.srt']), ['/d/Movie.srt']);
+  });
+
+  test('parallel naming reserves claimed base names', () {
+    final reserved = <String>{};
+    final taken = <String>{};
+    expect(pickUniqueBase('Title', taken: taken, reserved: reserved), 'Title');
+    expect(
+      pickUniqueBase('Title', taken: taken, reserved: reserved),
+      'Title(1)',
+    );
+    expect(
+      pickUniqueBase('Title', taken: taken, reserved: reserved),
+      'Title(2)',
+    );
+    taken.add('Title(3).mp4');
+    expect(
+      pickUniqueBase('Title', taken: taken, reserved: reserved),
+      'Title(4)',
+    );
+  });
 
   test('folder breakdown groups entries by parent directory', () {
     final entries = [
