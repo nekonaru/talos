@@ -88,6 +88,7 @@
   },
   "backupExported": "Backup copied to clipboard",
   "backupProxyWarning": "Your proxy setting contains credentials. They are included in this backup in plain text, so share it only with people you trust.",
+  "backupIncludeSecrets": "Include secrets (proxy password, custom headers)",
   "backupImported": "Backup restored",
   "backupInvalid": "This is not a valid Talos backup",
   "backupFailed": "Could not create the backup",

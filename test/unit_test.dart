@@ -3578,6 +3578,52 @@ not-a-url
     expect(isSafeOutputFilename(r'C:evil.dll'), isFalse);
   });
 
+  test('shared backups drop proxy passwords and custom headers', () {
+    final json = jsonEncode({
+      'format': TalosBackup.format,
+      'version': TalosBackup.version,
+      'settings': {
+        'proxy': 'http://user:pass@127.0.0.1:8080',
+        'customHeaders': 'Authorization: Bearer secret',
+        'accent': 'aegean',
+      },
+      'queue': [
+        {
+          'id': 'q1',
+          'title': 'Q1',
+          'url': 'https://example.invalid/q',
+          'kind': 'video',
+          'request': {
+            'url': 'https://example.invalid/q',
+            'videoMode': true,
+            'outputDir': 'out',
+            'proxy': 'socks5://u:p@10.0.0.1:1080',
+            'customHeaders': 'X-Token: abc',
+          },
+        },
+      ],
+    });
+    final redacted = jsonDecode(withoutSecrets(json)) as Map<String, dynamic>;
+    final settings = redacted['settings'] as Map<String, dynamic>;
+    expect(settings['proxy'], 'http://***@127.0.0.1:8080');
+    expect(settings['customHeaders'], '');
+    // Non-secret settings survive so the backup still restores.
+    expect(settings['accent'], 'aegean');
+    final request =
+        (redacted['queue'] as List).single['request'] as Map<String, dynamic>;
+    expect(request['proxy'], 'socks5://***@10.0.0.1:1080');
+    expect(request['customHeaders'], '');
+    expect(request['outputDir'], 'out');
+    // A payload without secrets is unchanged apart from formatting.
+    final plain = jsonEncode({'format': TalosBackup.format, 'version': 1});
+    expect(
+      jsonDecode(withoutSecrets(plain)),
+      jsonDecode(plain),
+    );
+    // Unparseable input is returned as-is.
+    expect(withoutSecrets('not json'), 'not json');
+  });
+
   test('backup preview shows the proxy masked and the folder', () {
     final preview = TalosBackup.previewJson(
       '{"format":"talos-backup","version":1,'

@@ -94,6 +94,7 @@
   },
   "backupExported": "Cadangan disalin ke papan klip",
   "backupProxyWarning": "Pengaturan proxy-mu berisi kredensial. Kredensial itu ikut ke backup ini sebagai teks biasa, jadi bagikan hanya ke orang yang kamu percaya.",
+  "backupIncludeSecrets": "Sertakan rahasia (password proxy, header kustom)",
   "backupImported": "Cadangan dipulihkan",
   "backupInvalid": "Ini bukan cadangan Talos yang valid",
   "backupFailed": "Gagal membuat cadangan",

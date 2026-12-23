@@ -28,6 +28,61 @@ String maskProxyCredentials(String proxy) {
   return '${text.substring(0, start)}***${text.substring(at)}';
 }
 
+/// Settings map with credentials removed, for a backup that may be shared:
+/// the proxy password is masked and custom headers are dropped (they can
+/// carry tokens). Everything else is preserved so the backup still restores.
+Map<String, dynamic> _redactSettingsJson(Map<String, dynamic> json) {
+  final out = Map<String, dynamic>.of(json);
+  final proxy = out['proxy'];
+  if (proxy is String && proxy.isNotEmpty) {
+    out['proxy'] = maskProxyCredentials(proxy);
+  }
+  if ((out['customHeaders'] as String?)?.isNotEmpty == true) {
+    out['customHeaders'] = '';
+  }
+  return out;
+}
+
+/// One queued request with credentials removed; other fields untouched.
+Map<String, dynamic> _redactRequestJson(Map<String, dynamic> json) {
+  final out = Map<String, dynamic>.of(json);
+  final proxy = out['proxy'];
+  if (proxy is String && proxy.isNotEmpty) {
+    out['proxy'] = maskProxyCredentials(proxy);
+  }
+  if ((out['customHeaders'] as String?)?.isNotEmpty == true) {
+    out['customHeaders'] = '';
+  }
+  return out;
+}
+
+/// Removes proxy passwords and custom headers from an already exported
+/// backup JSON string, for sharing. Everything else, including the structure,
+/// is preserved. Returns the input unchanged when it cannot be parsed.
+String withoutSecrets(String backupJson) {
+  try {
+    final decoded = jsonDecode(backupJson);
+    if (decoded is! Map<String, dynamic>) return backupJson;
+    final settings = decoded['settings'];
+    if (settings is Map<String, dynamic>) {
+      decoded['settings'] = _redactSettingsJson(settings);
+    }
+    final queue = decoded['queue'];
+    if (queue is List) {
+      for (final item in queue) {
+        if (item is! Map<String, dynamic>) continue;
+        final request = item['request'];
+        if (request is Map<String, dynamic>) {
+          item['request'] = _redactRequestJson(request);
+        }
+      }
+    }
+    return const JsonEncoder.withIndent('  ').convert(decoded);
+  } catch (_) {
+    return backupJson;
+  }
+}
+
 class BackupPreview {
   const BackupPreview({
     required this.version,
