@@ -230,13 +230,14 @@ class TalosEngineBridge(private val application: Application) {
                     result.success(true)
                 }
                 "custom" -> {
-                    val template = call.argument<String>("template") ?: ""
-                    val url = call.argument<String>("url") ?: ""
+                    // Already tokenized on the Dart side: Python must not
+                    // re-split and reinterpret the arguments.
+                    val argsJson = call.argument<String>("args") ?: "[]"
                     val workingDir = call.argument<String>("workingDir")
                     workerPool.execute {
                         val output = try {
                             ensureStarted()
-                            Python.getInstance().getModule("talos_engine").callAttr("custom", template, url, workingDir)?.toString() ?: ""
+                            Python.getInstance().getModule("talos_engine").callAttr("custom", argsJson, workingDir)?.toString() ?: ""
                         } catch (e: Exception) {
                             "Command failed: ${e.message}"
                         }

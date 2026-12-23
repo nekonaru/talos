@@ -100,8 +100,50 @@ class _CommandsScreenState extends State<CommandsScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Asks before running a template restored from a backup: it was written
+  /// elsewhere and may contain flags the user never chose.
+  Future<bool?> _confirmUntrusted(CommandTemplate template) {
+    final l = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.untrustedCommandTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.untrustedCommandBody, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 8),
+            Text(
+              template.args,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l.trustAndRun),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _runTemplate(CommandTemplate template) async {
     final l = AppLocalizations.of(context)!;
+    if (!template.trusted) {
+      final approved = await _confirmUntrusted(template);
+      if (approved != true || !mounted) return;
+      template = template.copyWith(trusted: true);
+      await _store!.update(template);
+      if (mounted) setState(() {});
+    }
     String initialUrl = '';
     try {
       final data = await Clipboard.getData(Clipboard.kTextPlain);
@@ -211,6 +253,11 @@ class _CommandsScreenState extends State<CommandsScreen> {
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            if (!template.trusted)
+                              Tooltip(
+                                message: l.untrustedCommandTitle,
+                                child: const Icon(Icons.gpp_maybe_outlined),
+                              ),
                             IconButton(
                               tooltip: l.run,
                               icon: const Icon(Icons.play_arrow_rounded),

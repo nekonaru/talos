@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:talos/core/backup.dart';
+import 'package:talos/core/cookie_export.dart';
+import 'package:talos/core/partial_manifest.dart';
 import 'package:talos/core/command_template_store.dart';
 import 'package:talos/core/download_manager.dart';
 import 'package:talos/core/engine/desktop_engine.dart';
@@ -1704,6 +1706,51 @@ not-a-url
   });
 
 
+  test('folder cleanup only removes files Talos recorded', () async {
+    final dir = await Directory.systemTemp.createTemp('talos_cleanup');
+    try {
+      Future<File> old(String name) async {
+        final file = File('${dir.path}${Platform.pathSeparator}$name');
+        await file.writeAsString('x');
+        await file.setLastModified(
+          DateTime.now().subtract(const Duration(hours: 2)),
+        );
+        return file;
+      }
+
+      final browserPart = await old('lain.part');
+      final ownedPart = await old('owned.mp4.part');
+      final removed = await cleanTemporaryFiles(
+        dir,
+        ownedPaths: {ownedPart.absolute.path},
+      );
+      expect(removed, 1);
+      // Someone else's partial download survives.
+      expect(await browserPart.exists(), isTrue);
+      expect(await ownedPart.exists(), isFalse);
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('partial manifest persists and forgets paths', () async {
+    final dir = await Directory.systemTemp.createTemp('talos_manifest');
+    try {
+      final owned = File('${dir.path}${Platform.pathSeparator}a.mp4.part');
+      await owned.writeAsString('x');
+      final manifest = await PartialManifest.load();
+      await manifest.add([owned.path]);
+      expect((await PartialManifest.load()).paths, contains(owned.path));
+      await manifest.remove([owned.path]);
+      expect(
+        (await PartialManifest.load()).paths,
+        isNot(contains(owned.path)),
+      );
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
   test('playlist filter applies duration and title constraints', () {
     final entries = [
       PlaylistEntry(
@@ -3244,6 +3291,8 @@ not-a-url
     expect(skipped, 2);
     var store = await CommandTemplateStore.load();
     expect(store.templates.map((t) => t.name), ['Safe']);
+    // Anything restored from a backup needs review before it runs.
+    expect(store.templates.single.trusted, isFalse);
 
     final allowed = await TalosBackup.restoreJson(
       manager,
@@ -3254,6 +3303,73 @@ not-a-url
     store = await CommandTemplateStore.load();
     expect(store.templates.map((t) => t.name), ['Safe', 'Risky', 'Cfg']);
     await manager.resetAll();
+  });
+
+  test('cookie export uses the Netscape header and seven fields', () {
+    final text = buildNetscapeCookiesFile(const [
+      ExportedCookie(domain: '.youtube.com', path: '/', name: 'SID', value: 'a'),
+      ExportedCookie(
+        domain: 'https://example.com/watch',
+        path: '',
+        name: 'P',
+        value: 'b',
+      ),
+    ]);
+    final lines = text.trimRight().split('\n');
+    expect(lines.first, '# Netscape HTTP Cookie File');
+    expect(lines[1].split('\t'), [
+      '.youtube.com',
+      'TRUE',
+      '/',
+      'FALSE',
+      '0',
+      'SID',
+      'a',
+    ]);
+    expect(lines[2].split('\t'), [
+      'example.com',
+      'FALSE',
+      '/',
+      'FALSE',
+      '0',
+      'P',
+      'b',
+    ]);
+  });
+
+  test('cookie domains normalize to hostnames keeping the subdomain dot', () {
+    expect(normalizeCookieDomain('.youtube.com'), '.youtube.com');
+    expect(normalizeCookieDomain('https://youtube.com/feed'), 'youtube.com');
+    expect(normalizeCookieDomain(''), '');
+  });
+
+  test('legacy cookie files are repaired in place', () async {
+    final dir = await Directory.systemTemp.createTemp('talos_cookie');
+    final file = File('${dir.path}${Platform.pathSeparator}talos_cookies.txt');
+    await file.writeAsString(
+      '# Talos cookie export\nexample.com\tFALSE\t/\tFALSE\t0\tA\tb\n',
+    );
+    expect(await repairLegacyCookieFile(file), isTrue);
+    expect(
+      (await file.readAsString()).startsWith('# Netscape HTTP Cookie File'),
+      isTrue,
+    );
+    // Already fixed is a no-op.
+    expect(await repairLegacyCookieFile(file), isFalse);
+    await dir.delete(recursive: true);
+  });
+
+  test('managed FFmpeg is preferred over PATH', () async {
+    if (!Platform.isWindows) {
+      // The managed FFmpeg is a Windows-only feature today.
+      return;
+    }
+    final support = await getApplicationSupportDirectory();
+    final bin = Directory('${support.path}${Platform.pathSeparator}bin');
+    await bin.create(recursive: true);
+    final fake = File('${bin.path}${Platform.pathSeparator}ffmpeg.exe');
+    await fake.writeAsString('fake');
+    expect(await DesktopEngine().ffmpegPath(''), fake.path);
   });
 
   test('output filename safety only rejects folder escapes', () {

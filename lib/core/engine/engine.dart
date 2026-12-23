@@ -50,6 +50,12 @@ abstract class TalosDownloadSession {
 abstract class TalosEngine {
   Future<EngineStatus> status();
 
+  /// Resolves the FFmpeg binary to use: [configured] first, then whatever
+  /// the platform provides (an app-managed copy, then PATH). Null when there
+  /// is none. Android merges in-process with FFmpegKit and has no spawnable
+  /// binary, so it returns null there.
+  Future<String?> ffmpegPath(String configured) async => null;
+
   /// Downloads or repairs the managed engine if needed. [force] re-downloads
   /// even when a working engine is already present (desktop only). The
   /// version is pinned by the app, so this never follows a rolling release.
@@ -85,9 +91,12 @@ abstract class TalosEngine {
   /// the player can offer them next to sidecar tracks. Empty when the
   /// file has none, the platform cannot inspect it (content URIs), or
   /// probing fails. Implementations must never throw.
+  /// [ffmpegLocation] is the FFmpeg the user configured, so probing uses
+  /// the same tool as playback instead of always PATH.
   Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
-    String filePath,
-  ) async => const [];
+    String filePath, {
+    String ffmpegLocation = '',
+  }) async => const [];
 
   /// Extracts one embedded subtitle stream to a caller-chosen output
   /// path (an .srt sidecar the player can decode). Returns false when
@@ -97,5 +106,6 @@ abstract class TalosEngine {
     required String mediaPath,
     required int streamIndex,
     required String outputPath,
+    String ffmpegLocation = '',
   }) async => false;
 }

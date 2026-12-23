@@ -120,6 +120,11 @@ class CommandBuilder {
     if (request.restrictFilenames) args.add('--restrict-filenames');
     if (request.downloadArchive.isNotEmpty) args.addAll(['--download-archive', request.downloadArchive]);
     if (request.forceIpv4) args.add('-4');
+    // yt-dlp finds FFmpeg on PATH by itself; this points it at the exact
+    // binary the manager resolved (configured or app-managed).
+    if (ffmpegAvailable && request.ffmpegPath.isNotEmpty) {
+      args.addAll(['--ffmpeg-location', request.ffmpegPath]);
+    }
     if (request.remuxContainer.isNotEmpty) args.addAll(['--remux-video', request.remuxContainer]);
     // yt-dlp requires the "*start-end" form. Missing bounds use 0 and inf so
     // a single-sided clip never produces an invalid selector. Needs ffmpeg.

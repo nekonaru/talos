@@ -340,36 +340,81 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _cleanTemporaryFiles() async {
     final l = AppLocalizations.of(context)!;
     final manager = TalosScope.read(context);
-    // A waiting or paused download keeps its .part file untouched, so age
-    // cannot tell it apart from a leftover. Wait until the queue is empty.
-    if (manager.activeTasks.isNotEmpty) {
+    // Any task, not just an active one, may own a .part file: a paused or
+    // queued download resumes from it. Wait until the queue is empty.
+    if (manager.tasks.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.cleanTempBusy)));
       return;
     }
+    final support = await getApplicationSupportDirectory();
+    // In the user's download folder only files this app recorded are
+    // candidates: a browser's .part file must never be deleted.
+    final candidates = [
+      ...await findStaleTemporaryFiles(support),
+      ...await findStaleTemporaryFiles(
+        Directory(manager.outputDirectory),
+        ownedPaths: manager.partialPaths,
+      ),
+    ];
+    if (!mounted) return;
+    if (candidates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.cleanTempDone(0))),
+      );
+      return;
+    }
+    final names = [
+      for (final file in candidates)
+        file.path.split(Platform.pathSeparator).last,
+    ];
+    final shown = names.take(8).toList();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l.cleanTemp),
-        content: Text(l.cleanTempBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l.cancel),
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        return AlertDialog(
+          title: Text(l.cleanTemp),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.cleanTempBody),
+              const SizedBox(height: 8),
+              for (final name in shown)
+                Text(name, style: theme.textTheme.bodySmall),
+              if (names.length > shown.length)
+                Text(
+                  '+${names.length - shown.length}',
+                  style: theme.textTheme.bodySmall,
+                ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l.cleanTemp),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l.cleanTemp),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true) return;
-    final support = await getApplicationSupportDirectory();
-    final fromSupport = await cleanTemporaryFiles(support);
-    final fromOutput = await cleanTemporaryFiles(Directory(manager.outputDirectory));
+    var removed = 0;
+    for (final file in candidates) {
+      try {
+        await file.delete();
+        removed++;
+      } catch (_) {
+        // A locked file stays for the next run.
+      }
+    }
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l.cleanTempDone(fromSupport + fromOutput))),
+      SnackBar(content: Text(l.cleanTempDone(removed))),
     );
   }
 

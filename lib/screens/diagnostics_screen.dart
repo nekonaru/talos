@@ -49,6 +49,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
   EngineStatus? _status;
   String? _error;
   String _crashLog = '';
+  // The FFmpeg actually used (configured, managed, or PATH), which the
+  // engine status alone cannot know because it has no settings access.
+  String? _ffmpegPath;
 
   @override
   void initState() {
@@ -66,11 +69,16 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       });
     }
     try {
-      final status = await TalosScope.read(context).engine.status();
+      final manager = TalosScope.read(context);
+      final status = await manager.engine.status();
+      final ffmpeg = await manager.engine.ffmpegPath(
+        manager.settings.value.ffmpegPath,
+      );
       final crashLog = await CrashLog.read();
       if (mounted) {
         setState(() {
           _status = status;
+          _ffmpegPath = ffmpeg;
           _crashLog = crashLog;
         });
       }
@@ -186,9 +194,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
                 ListTile(
                   title: Text(l.ffmpeg),
                   subtitle: Text(
-                    status?.ffmpegPath?.isEmpty ?? true
+                    (_ffmpegPath?.isEmpty ?? true)
                         ? l.engineMissing
-                        : status!.ffmpegPath!,
+                        : _ffmpegPath!,
                   ),
                 ),
               ],

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
@@ -140,8 +141,9 @@ class AndroidEngine implements TalosEngine {
 
   @override
   Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
-    String filePath,
-  ) async {
+    String filePath, {
+    String ffmpegLocation = '',
+  }) async {
     if (filePath.startsWith('content://')) return const [];
     try {
       final raw = await _invoke<String>('list_subtitle_tracks', {
@@ -159,6 +161,7 @@ class AndroidEngine implements TalosEngine {
     required String mediaPath,
     required int streamIndex,
     required String outputPath,
+    String ffmpegLocation = '',
   }) async {
     if (mediaPath.startsWith('content://')) return false;
     try {
@@ -173,17 +176,25 @@ class AndroidEngine implements TalosEngine {
     }
   }
 
+  /// Android merges with FFmpegKit inside the app; there is no spawnable
+  /// FFmpeg binary to point yt-dlp at.
+  @override
+  Future<String?> ffmpegPath(String configured) async => null;
+
   @override
   Stream<String> runCustomCommand(
     String template,
     String url, {
     String? workingDir,
   }) async* {
+    // Tokenize here, not in Python: the two tokenizers disagreed (a
+    // backslash made Dart see a harmless token while shlex saw --exec), and
+    // the risky-command filter inspects the Dart tokens.
+    final args = CommandBuilder.customCommandArgs(template, url);
     // A command can legitimately run for many minutes (playlist, archive), so
     // it gets a much longer bound than a metadata call.
     final output = await _invoke<String>('custom', {
-      'template': template,
-      'url': url,
+      'args': jsonEncode(args),
       'workingDir': workingDir,
     }, const Duration(minutes: 30));
     // Split the buffered output into real lines: the dialog caps and renders

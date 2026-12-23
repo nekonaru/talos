@@ -141,6 +141,25 @@ void main() {
       expect(args.last, 'https://example.invalid/watch?v=x');
     });
 
+    test('points yt-dlp at the resolved ffmpeg binary', () {
+      final withFfmpeg = DownloadRequest(
+        url: 'https://example.invalid/v',
+        videoMode: true,
+        outputDir: '/downloads',
+        ffmpegPath: '/tools/ffmpeg',
+      );
+      final args = CommandBuilder.downloadArgs(
+        withFfmpeg,
+        ffmpegAvailable: true,
+      );
+      expect(args, containsAllInOrder(['--ffmpeg-location', '/tools/ffmpeg']));
+      final without = CommandBuilder.downloadArgs(
+        withFfmpeg,
+        ffmpegAvailable: false,
+      );
+      expect(without, isNot(contains('--ffmpeg-location')));
+    });
+
     test('audio mode', () {
       final args = CommandBuilder.downloadArgs(request(video: false), ffmpegAvailable: true);
       expect(args, containsAllInOrder(['-x', '--audio-format', 'mp3']));
@@ -300,6 +319,17 @@ void main() {
         contains('-4'),
         containsAllInOrder(['--remux-video', 'mp4']),
       ]));
+    });
+  });
+
+  group('versionFlagFor', () {
+    test('ffmpeg and ffprobe need the single-dash form', () {
+      expect(DesktopEngine.versionFlagFor('ffmpeg'), '-version');
+      expect(DesktopEngine.versionFlagFor(r'C:\tools\ffmpeg.exe'), '-version');
+      expect(DesktopEngine.versionFlagFor('/usr/bin/ffprobe'), '-version');
+      expect(DesktopEngine.versionFlagFor('yt-dlp'), '--version');
+      expect(DesktopEngine.versionFlagFor('/x/yt-dlp_linux'), '--version');
+      expect(DesktopEngine.versionFlagFor('aria2c'), '--version');
     });
   });
 

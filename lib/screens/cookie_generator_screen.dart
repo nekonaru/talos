@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../app_scope.dart';
+import '../core/cookie_export.dart';
 import '../core/secure_file.dart';
 import '../gen/app_localizations.dart';
 import 'error_message.dart';
@@ -104,26 +105,22 @@ class _CookieGeneratorScreenState extends State<CookieGeneratorScreen> {
         return;
       }
 
-      final buffer = StringBuffer()..writeln('# Talos cookie export');
-      // webview_flutter 4.x does not expose a cookie's Secure flag or expiry,
-      // so the Netscape fields below use the session-cookie defaults. yt-dlp
-      // still receives the correct name, value, domain and path.
-      for (final cookie in cookies) {
-        final flag = cookie.domain.startsWith('.') ? 'TRUE' : 'FALSE';
-        buffer.writeln([
-          cookie.domain,
-          flag,
-          cookie.path,
-          'FALSE',
-          '0',
-          cookie.name,
-          cookie.value,
-        ].join('\t'));
-      }
+      // The Netscape magic header is mandatory: yt-dlp refuses the file
+      // without it. The field layout lives in cookie_export.dart, tested
+      // without a WebView.
+      final text = buildNetscapeCookiesFile([
+        for (final cookie in cookies)
+          ExportedCookie(
+            domain: cookie.domain,
+            path: cookie.path,
+            name: cookie.name,
+            value: cookie.value,
+          ),
+      ]);
 
       final support = await getApplicationSupportDirectory();
       final file = File('${support.path}${Platform.pathSeparator}talos_cookies.txt');
-      await writeFileAtomic(file, buffer.toString());
+      await writeFileAtomic(file, text);
       await manager.settings.mutate((s) => s.copyWith(cookiesPath: file.path));
 
       if (!mounted) return;

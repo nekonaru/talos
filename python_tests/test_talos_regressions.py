@@ -4,6 +4,7 @@ Run from the repo root: python -m unittest discover -s python_tests
 """
 
 import importlib.util
+import json
 import pathlib
 import tempfile
 import unittest
@@ -81,6 +82,22 @@ class KeepPartialPlaylistTests(unittest.TestCase):
                 engine._keep_partial_playlist(['--yes-playlist', 'url'], state)
             )
             self.assertEqual(state['files'], [])
+
+
+class CustomArgsTests(unittest.TestCase):
+    def test_args_pass_through_without_shell_reinterpretation(self):
+        # shlex would turn --ex\ec into --exec; the tokenized list must
+        # survive exactly as Dart produced it.
+        raw = json.dumps(['--ex\\ec', 'id', 'https://example.com/x'])
+        self.assertEqual(
+            engine._parse_custom_args(raw),
+            ['--ex\\ec', 'id', 'https://example.com/x'],
+        )
+
+    def test_invalid_payloads_are_rejected(self):
+        self.assertIsNone(engine._parse_custom_args('not json'))
+        self.assertIsNone(engine._parse_custom_args('{"a": 1}'))
+        self.assertEqual(engine._parse_custom_args('[]'), [])
 
 
 if __name__ == '__main__':

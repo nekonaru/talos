@@ -7,13 +7,21 @@ import 'package:path_provider/path_provider.dart';
 import 'secure_file.dart';
 
 class CommandTemplate {
-  CommandTemplate({required this.id, required this.name, required this.args});
+  CommandTemplate({
+    required this.id,
+    required this.name,
+    required this.args,
+    this.trusted = true,
+  });
 
   factory CommandTemplate.fromJson(Map<String, dynamic> json) {
     return CommandTemplate(
       id: (json['id'] ?? DateTime.now().microsecondsSinceEpoch.toRadixString(16)).toString(),
       name: json['name'] as String? ?? 'Command',
       args: json['args'] as String? ?? '{url}',
+      // Older files and user-created templates are trusted; only imports
+      // are marked otherwise.
+      trusted: json['trusted'] as bool? ?? true,
     );
   }
 
@@ -21,10 +29,20 @@ class CommandTemplate {
   final String name;
   final String args;
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'args': args};
+  /// False for templates restored from a backup. Running one asks the user
+  /// to review its full arguments first.
+  final bool trusted;
 
-  CommandTemplate copyWith({String? name, String? args}) {
-    return CommandTemplate(id: id, name: name ?? this.name, args: args ?? this.args);
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'name': name, 'args': args, 'trusted': trusted};
+
+  CommandTemplate copyWith({String? name, String? args, bool? trusted}) {
+    return CommandTemplate(
+      id: id,
+      name: name ?? this.name,
+      args: args ?? this.args,
+      trusted: trusted ?? this.trusted,
+    );
   }
 }
 
