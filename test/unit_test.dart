@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:talos/core/backup.dart';
 import 'package:talos/core/cookie_export.dart';
 import 'package:talos/core/output_naming.dart';
+import 'package:talos/core/redact.dart';
 import 'package:talos/core/partial_manifest.dart';
 import 'package:talos/core/command_template_store.dart';
 import 'package:talos/core/download_manager.dart';
@@ -2981,6 +2982,22 @@ not-a-url
   test('percent signs are escaped for output templates', () {
     expect(escapeOutputTemplate('100% live'), '100%% live');
     expect(escapeOutputTemplate('plain'), 'plain');
+  });
+
+  test('redaction hides credentials in logs and urls', () {
+    expect(redactSecrets('Authorization: Bearer abc123'), 'Authorization: ***');
+    expect(redactSecrets('Cookie: SID=secret; PREF=x'), 'Cookie: ***');
+    expect(
+      redactSecrets('proxy http://user:pass@host:8080 failed'),
+      'proxy http://***@host:8080 failed',
+    );
+    expect(
+      redactSecrets('GET https://x.test/v?token=abc&id=2'),
+      'GET https://x.test/v?token=***&id=2',
+    );
+    // Ordinary text is untouched, including the word cookies.
+    expect(redactSecrets('cookies file saved'), 'cookies file saved');
+    expect(redactSecrets('plain line'), 'plain line');
   });
 
   test('subtitle sidecars do not become their own history rows', () {

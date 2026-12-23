@@ -5,6 +5,7 @@ import '../app_scope.dart';
 import '../core/app_info.dart';
 import '../core/crash_log.dart';
 import '../core/engine/models.dart';
+import '../core/redact.dart';
 import '../gen/app_localizations.dart';
 import '../widgets/section_label.dart';
 
@@ -74,7 +75,8 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
       final ffmpeg = await manager.engine.ffmpegPath(
         manager.settings.value.ffmpegPath,
       );
-      final crashLog = await CrashLog.read();
+      // A stack trace can quote a URL with a token or a proxy password.
+      final crashLog = redactSecrets(await CrashLog.read());
       if (mounted) {
         setState(() {
           _status = status;

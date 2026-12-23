@@ -5,6 +5,20 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.132.0
+
+Fase 4 audit, bagian pertama: log dan diagnostik yang disalin menyamarkan kredensial, dan rilis menerbitkan checksum aset.
+
+### Peningkatan
+
+- **Rahasia disamarkan di log.** Log tugas (tampil dan salin), crash log (saat ditulis maupun saat ditampilkan atau disalin di Diagnostik) melewati satu filter yang menyembunyikan nilai header Authorization dan Cookie, user:password di URL (misalnya proxy), dan parameter kueri bergaya token (token, access_token, auth, key, sig, signature, password). Teks biasa, termasuk kata cookies, tidak berubah.
+- **Checksum rilis.** Job rilis pada tag menambahkan blok SHA-256 untuk setiap aset yang diterbitkan ke body rilis, sehingga integritas aset bisa dicek tanpa memercayai transfernya.
+- **265 test Dart dan 18 test Python lulus**, analyzer bersih, dan nol em/en dash, termasuk test untuk aturan redaksi.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.132.0-windows-x64.zip`. Linux: `Talos-v0.132.0-linux-x64.tar.gz`. macOS: `Talos-v0.132.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.131.0
 
 Fase 3 audit: penamaan file aman per byte, subtitle sidecar berhenti menjadi baris riwayat sendiri, dan rename tidak bisa lagi memindah file.
