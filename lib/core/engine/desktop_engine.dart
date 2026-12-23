@@ -203,8 +203,8 @@ class DesktopEngine implements TalosEngine {
       // Drain both pipes at once: waiting for stdout first can deadlock when
       // the child fills the stderr buffer meanwhile.
       final output = await Future.wait([
-        process.stdout.transform(utf8.decoder).join(),
-        process.stderr.transform(utf8.decoder).join(),
+        process.stdout.transform(const Utf8Decoder(allowMalformed: true)).join(),
+        process.stderr.transform(const Utf8Decoder(allowMalformed: true)).join(),
       ]);
       final code = await process.exitCode;
       return ProcessResult(process.pid, code, output[0], output[1]);
@@ -639,8 +639,8 @@ class DesktopEngine implements TalosEngine {
     // Use it to kill the OS process so Cancel actually stops the command.
     final controller = StreamController<String>();
     final merged = StreamGroup.merge([
-      process.stdout.transform(utf8.decoder).transform(const LineSplitter()),
-      process.stderr.transform(utf8.decoder).transform(const LineSplitter()),
+      process.stdout.transform(const Utf8Decoder(allowMalformed: true)).transform(const LineSplitter()),
+      process.stderr.transform(const Utf8Decoder(allowMalformed: true)).transform(const LineSplitter()),
     ]);
     final subscription = merged.listen(
       controller.add,
@@ -817,12 +817,12 @@ class _DesktopDownloadSession implements TalosDownloadSession {
       }
 
       final outDone = _process!.stdout
-          .transform(utf8.decoder)
+          .transform(const Utf8Decoder(allowMalformed: true))
           .transform(const LineSplitter())
           .listen(_handleLine)
           .asFuture();
       final errDone = _process!.stderr
-          .transform(utf8.decoder)
+          .transform(const Utf8Decoder(allowMalformed: true))
           .transform(const LineSplitter())
           .listen((line) {
             if (_rawController.hasListener) _rawController.add(line);

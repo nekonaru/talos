@@ -15,6 +15,10 @@ class CommandBuilder {
       '--flat-playlist',
       '--skip-download',
       '--no-warnings',
+      // One encoding on every platform, so a Japanese title does not arrive
+      // as mojibake from the Windows console code page.
+      '--encoding',
+      'utf-8',
       if (transport.proxy.isNotEmpty) ...['--proxy', transport.proxy],
       if (transport.cookiesPath.isNotEmpty) ...[
         '--cookies',
@@ -36,7 +40,14 @@ class CommandBuilder {
     DownloadRequest request, {
     required bool ffmpegAvailable,
   }) {
-    final args = <String>['--newline', '--no-warnings'];
+    final args = <String>[
+      '--newline',
+      '--no-warnings',
+      // Force UTF-8 output: on Windows, piped stdout otherwise uses the
+      // console code page and non-ASCII titles arrive mangled.
+      '--encoding',
+      'utf-8',
+    ];
 
     if (request.includePlaylist) {
       args.add('--yes-playlist');

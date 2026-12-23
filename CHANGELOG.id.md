@@ -5,6 +5,29 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.131.0
+
+Fase 3 audit: penamaan file aman per byte, subtitle sidecar berhenti menjadi baris riwayat sendiri, dan rename tidak bisa lagi memindah file.
+
+### Perbaikan bug
+
+- **Judul panjang dibatasi per byte, bukan karakter.** Batas 120 karakter masih bisa melewati limit nama file 255 byte dengan teks Jepang atau Cina. Batas kini menerapkan keduanya dan tidak pernah memotong karakter.
+- **Persen di judul di-escape.** Judul seperti "100% live" dimasukkan mentah ke template output yt-dlp, tempat `%` memulai field. Template otomatis kini meng-escape-nya.
+- **Unduhan paralel berjudul sama mendapat nama berbeda.** Pengecekan keunikan hanya melihat disk, sehingga dua tugas yang masuk bersamaan bisa sama-sama mengklaim "Title". Nama dasar yang diklaim kini juga direservasi di memori.
+- **Sidecar subtitle adalah lampiran, bukan baris riwayat.** `.srt`/`.vtt` di samping video (tidak di-embed, atau saat Simpan subtitle aktif) bisa tersimpan sebagai entri selesai sendiri. Sidecar milik output lain kini dibuang dari baris; filenya tetap di disk bersama video.
+- **Pencocokan sidecar kini tepat.** `Video.mp4` dulu menampilkan `Video 2.srt` sebagai subtitlenya, berbahaya saat menghapus. Kini hanya file dengan stem sama dan titik (opsional bahasa) yang cocok.
+- **Rename tetap di dalam folder.** Nama baru yang berisi `/`, `\`, atau sama dengan `..` ditolak alih-alih memindah file.
+- **Output UTF-8 di semua platform.** Unduhan dan probe memakai `--encoding utf-8`, dan output proses didekode secara lenient, sehingga code page konsol Windows tidak merusak judul non-ASCII.
+
+### Peningkatan
+
+- **264 test Dart dan 18 test Python lulus**, analyzer bersih, dan nol em/en dash, termasuk test baru untuk batas byte, escape template, reservasi nama, pengelompokan dan pencocokan sidecar, serta penjaga rename.
+- **Dicatat dan dilewati setelah verifikasi.** Item 13 (folder retry) bertentangan dengan perilaku sengaja yang punya test sendiri, item 10 (`--ignore-config`) akan mengubah perilaku pengguna yang mengandalkan config global yt-dlp, dan item 4, 11, 12, 14 butuh perangkat atau tidak bisa direproduksi secara statis.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.131.0-windows-x64.zip`. Linux: `Talos-v0.131.0-linux-x64.tar.gz`. macOS: `Talos-v0.131.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.130.0
 
 Perbaikan antrean dan impor dari audit v0.129.0: slot paralel langsung terisi, retry mempertahankan jedanya, tugas terjadwal tidak lagi menahan antrean, dan mengunduh ulang file yang sudah ada dihitung selesai.

@@ -12,6 +12,7 @@ import 'insights.dart';
 import 'preset_store.dart';
 import 'quiet_hours.dart';
 import 'partial_manifest.dart';
+import 'output_naming.dart';
 import 'queue_store.dart';
 import 'saved_link_store.dart';
 import 'settings_store.dart';
@@ -1296,7 +1297,9 @@ class DownloadManager extends ChangeNotifier {
           _sanitizeFilenameComponent(task.title),
         );
         effectiveRequest = effectiveRequest.copyWith(
-          outputFilename: '$base.%(ext)s',
+          // The base is a literal title: escape % so yt-dlp does not read
+          // it as a template field.
+          outputFilename: '${escapeOutputTemplate(base)}.%(ext)s',
         );
       }
     } catch (_) {
@@ -1515,7 +1518,10 @@ class DownloadManager extends ChangeNotifier {
       // survived (the merged file), never when nothing exists at all.
       bool survives(String path) =>
           path.startsWith('content://') || File(path).existsSync();
-      final surviving = task.outputPaths.where(survives).toList();
+      // Subtitle sidecars belong to their video, not to their own row.
+      final surviving = withoutSubtitleSidecars(
+        task.outputPaths.where(survives).toList(),
+      );
       // Only narrow the list when something really survived; if nothing
       // exists yet (a fake engine in tests, an unusual platform) keep the
       // reported paths untouched.
@@ -1852,38 +1858,37 @@ class DownloadManager extends ChangeNotifier {
     while (s.endsWith('.') || s.endsWith(' ')) {
       s = s.substring(0, s.length - 1);
     }
+    // Byte-aware: a non-Latin title can exceed the filesystem's byte limit
+    // long before 120 characters.
+    s = capFilenameComponent(s);
     if (s.isEmpty) s = 'video';
-    if (s.length > 120) s = s.substring(0, 120).trimRight();
     return s;
   }
+
+  /// Base names claimed by tasks that have not finished writing yet. Kept
+  /// for the session: a stale reservation only adds a "(1)" suffix, while a
+  /// missing one could make two downloads write the same file.
+  final Set<String> _reservedNames = {};
 
   /// Find a base name that no file uses: "Title", "Title(1)", "Title(2)",
   /// "Title(3)" and so on. Any file with a matching prefix counts, whatever
   /// the extension, except partial files: a leftover `.part` belongs to the
   /// download we are resuming, and renaming it would restart from zero.
-  static Future<String> _uniqueOutputTemplate(
-    Directory dir,
-    String base,
-  ) async {
-    if (!await dir.exists()) return base;
-    const partialSuffixes = ['.part', '.ytdl', '.download', '.temp'];
+  /// Names claimed by parallel tasks are reserved in memory as well.
+  Future<String> _uniqueOutputTemplate(Directory dir, String base) async {
     final taken = <String>{};
-    await for (final entity in dir.list(followLinks: false)) {
-      if (entity is! File) continue;
-      final name = entity.uri.pathSegments.isNotEmpty
-          ? entity.uri.pathSegments.last
-          : entity.path.split(Platform.pathSeparator).last;
-      if (partialSuffixes.any(name.endsWith)) continue;
-      taken.add(name);
+    if (await dir.exists()) {
+      const partialSuffixes = ['.part', '.ytdl', '.download', '.temp'];
+      await for (final entity in dir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = entity.uri.pathSegments.isNotEmpty
+            ? entity.uri.pathSegments.last
+            : entity.path.split(Platform.pathSeparator).last;
+        if (partialSuffixes.any(name.endsWith)) continue;
+        taken.add(name);
+      }
     }
-    bool used(String candidate) =>
-        taken.any((name) => name.startsWith('$candidate.'));
-    if (!used(base)) return base;
-    for (var i = 1; i < 1000; i++) {
-      final candidate = '$base($i)';
-      if (!used(candidate)) return candidate;
-    }
-    return '$base(${DateTime.now().microsecondsSinceEpoch})';
+    return pickUniqueBase(base, taken: taken, reserved: _reservedNames);
   }
 
   /// Resolves the FFmpeg a download will actually use: the configured path
