@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.132.0-windows-x64.zip`
-   - Linux: `Talos-v0.132.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.132.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.133.0-windows-x64.zip`
+   - Linux: `Talos-v0.133.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.133.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]

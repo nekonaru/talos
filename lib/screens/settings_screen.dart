@@ -18,6 +18,7 @@ import '../core/desktop_tray.dart';
 import '../core/engine/desktop_engine.dart';
 import '../core/motion.dart';
 import '../core/command_template_store.dart';
+import '../core/cookie_export.dart';
 import '../core/queue_store.dart';
 import '../core/settings_store.dart';
 import '../core/storage_cleanup.dart';
@@ -754,6 +755,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
           SnackBar(content: Text(l.backupInvalid)),
         );
       }
+    }
+  }
+
+  /// One-line summary under the cookies path: domains (first three), row
+  /// count, and the file's last-modified date. Read synchronously because
+  /// the row is built synchronously, and the file is small. Empty when the
+  /// file is missing or unreadable.
+  String _cookieSummaryLine(String path) {
+    try {
+      final file = File(path);
+      if (!file.existsSync()) return '';
+      final summary = summarizeCookieFile(file.readAsStringSync());
+      if (summary == null) return '';
+      final date = file.statSync().modified;
+      final shown = summary.domains.take(3).join(', ');
+      final extra = summary.domains.length > 3
+          ? ', +${summary.domains.length - 3}'
+          : '';
+      return '$shown$extra · ${summary.count} cookies · '
+          '${date.day}/${date.month}/${date.year}';
+    } catch (_) {
+      return '';
     }
   }
 
@@ -1738,7 +1761,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ListTile(
                   leading: const Icon(Icons.cookie_outlined),
                   title: Text(l.cookies),
-                  subtitle: Text(settings.cookiesPath.isEmpty ? l.cookiesHint : settings.cookiesPath),
+                  subtitle: Text(
+                    settings.cookiesPath.isEmpty
+                        ? l.cookiesHint
+                        : [
+                            settings.cookiesPath,
+                            _cookieSummaryLine(settings.cookiesPath),
+                          ].where((s) => s.isNotEmpty).join('\n'),
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
