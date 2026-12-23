@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.132.0
+
+Phase 4 of the audit, first slice: logs and copied diagnostics mask credentials, and releases publish asset checksums.
+
+### Improvements
+
+- **Secrets are masked in logs.** Task logs (view and copy), the crash log (both when written and when shown or copied in Diagnostics) pass through one filter that hides Authorization and Cookie header values, user:password in URLs (for example a proxy), and token-style query parameters (token, access_token, auth, key, sig, signature, password). Ordinary text, including the word cookies, is untouched.
+- **Release checksums.** The tag release job appends a SHA-256 block for every published asset to the release body, so asset integrity can be checked without trusting the transfer.
+- **265 Dart tests and 18 Python tests passing**, analyzer clean and zero em/en dashes, including tests for the redaction rules.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.132.0-windows-x64.zip`. Linux: `Talos-v0.132.0-linux-x64.tar.gz`. macOS: `Talos-v0.132.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.131.0
 
 Phase 3 of the audit: file naming is byte-safe, sidecar subtitles stop becoming history rows, and renames can no longer move files.

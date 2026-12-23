@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'redact.dart';
+
 /// Keeps uncaught errors on disk so a crash can be diagnosed later, from the
 /// diagnostics screen instead of a console that vanishes with the process.
 abstract final class CrashLog {
@@ -35,8 +37,11 @@ abstract final class CrashLog {
     final file = _file;
     if (file == null) return;
     try {
-      final entry = '[${DateTime.now().toIso8601String()}] $error\n'
-          '${stack ?? StackTrace.empty}\n\n';
+      // Redact before writing: a crash message can quote a URL with a token
+      // or a proxy password, and the log is meant to be shareable.
+      final entry = '[${DateTime.now().toIso8601String()}] '
+          '${redactSecrets('$error')}\n'
+          '${redactSecrets('${stack ?? StackTrace.empty}')}\n\n';
       final existing = await file.exists() ? await file.length() : 0;
       if (existing + entry.length > _maxBytes) {
         // Start over instead of growing without bound.

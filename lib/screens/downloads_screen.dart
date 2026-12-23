@@ -15,6 +15,7 @@ import '../core/format.dart';
 import '../core/history_store.dart';
 import '../core/insights.dart';
 import '../core/motion.dart';
+import '../core/redact.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
 import 'configure_screen.dart';
@@ -651,7 +652,9 @@ class _DownloadsScreenState extends State<DownloadsScreen>
 
   Future<void> _showLog(BuildContext context, DownloadTask task) async {
     final l = AppLocalizations.of(context)!;
-    final log = task.log;
+    // Engine output can echo headers, cookies, or proxy credentials: mask
+    // them once here so both the view and the copy button are clean.
+    final log = task.log.map(redactSecrets).toList();
     var queryText = '';
     await showDialog<void>(
       context: context,

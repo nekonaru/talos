@@ -303,9 +303,21 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             echo "Release $GITHUB_REF_NAME already exists; uploading assets."
           else
+            # Publish asset checksums in the release body, so integrity does
+            # not depend on the transfer alone.
+            NOTES_OUT=$(mktemp)
+            cp "$NOTES" "$NOTES_OUT"
+            {
+              echo ""
+              echo "## Checksums (SHA-256)"
+              echo ""
+              echo '```'
+              (cd release-assets && sha256sum ./* | sed 's#  \./#  #')
+              echo '```'
+            } >> "$NOTES_OUT"
             gh release create "$GITHUB_REF_NAME" \
               --title "Talos v${VERSION}" \
-              --notes-file "$NOTES" \
+              --notes-file "$NOTES_OUT" \
               --verify-tag
           fi
           # Retry uploads: the GitHub asset endpoint occasionally times
