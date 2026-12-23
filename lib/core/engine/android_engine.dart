@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
@@ -186,11 +187,14 @@ class AndroidEngine implements TalosEngine {
     String url, {
     String? workingDir,
   }) async* {
+    // Tokenize here, not in Python: the two tokenizers disagreed (a
+    // backslash made Dart see a harmless token while shlex saw --exec), and
+    // the risky-command filter inspects the Dart tokens.
+    final args = CommandBuilder.customCommandArgs(template, url);
     // A command can legitimately run for many minutes (playlist, archive), so
     // it gets a much longer bound than a metadata call.
     final output = await _invoke<String>('custom', {
-      'template': template,
-      'url': url,
+      'args': jsonEncode(args),
       'workingDir': workingDir,
     }, const Duration(minutes: 30));
     // Split the buffered output into real lines: the dialog caps and renders

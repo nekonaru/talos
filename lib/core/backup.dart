@@ -273,7 +273,8 @@ class TalosBackup {
             skippedRiskyCommands++;
             continue;
           }
-          entries.add(template);
+          // Comes from another device or person: review before running.
+          entries.add(template.copyWith(trusted: false));
         } catch (_) {
           // Skip one bad row, keep the rest of the backup.
         }

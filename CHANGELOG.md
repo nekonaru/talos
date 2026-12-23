@@ -7,17 +7,20 @@ Newest version on top.
 
 ## v0.129.1
 
-Three core-path fixes: saved cookies now load in yt-dlp, managed FFmpeg is verified with the right flag, and downloads actually use the FFmpeg the app resolved.
+Six core-path fixes from the v0.129.0 audit: cookies now load in yt-dlp, FFmpeg is verified and actually used, cleanup can no longer delete your other files, and imported commands are reviewed before they run.
 
 ### Bug fixes
 
 - **Saved cookies were rejected by yt-dlp.** The cookie generator wrote `# Talos cookie export` as the first line, and yt-dlp refuses such a file ("does not look like a Netscape format cookies file"), which broke every probe and download after saving cookies. The export now starts with the Netscape magic header, cookie rows are built by a tested pure function (seven tab-separated fields, subdomain cookies keep their leading dot, domains are normalized to hostnames), and an old `talos_cookies.txt` with the wrong header is repaired at startup.
-- **Managed FFmpeg verification used the wrong flag.** FFmpeg rejects `--version` (exit code 8); it needs `-version`. On Windows this made every engine setup re-download FFmpeg and then fail with "Managed FFmpeg failed to start". The version flag is now chosen per binary (ffmpeg and ffprobe use `-version`).
-- **The resolved FFmpeg was ignored when downloading.** Availability only checked PATH, so a managed FFmpeg (or one set in Settings) was invisible: audio conversion, metadata, clips, SponsorBlock, and subtitle embedding were silently skipped. The download manager now asks the engine to resolve FFmpeg (configured path, then managed copy, then PATH), passes the result as `--ffmpeg-location`, and the embedded-subtitle and Diagnostics paths honor the configured binary too.
+- **Managed FFmpeg verification used the wrong flag.** FFmpeg rejects `--version` (exit code 8); it needs `-version`. On Windows this made every engine setup re-download FFmpeg and then fail with "Managed FFmpeg failed to start". The version flag is now chosen per binary.
+- **The resolved FFmpeg was ignored when downloading.** Availability only checked PATH, so a managed FFmpeg (or one set in Settings) was invisible and audio conversion, metadata, clips, SponsorBlock, and subtitle embedding were silently skipped. The manager now resolves FFmpeg through the engine (configured path, then managed copy, then PATH), passes it as `--ffmpeg-location`, and the embedded-subtitle and Diagnostics paths honor it too.
+- **Cleanup could delete files Talos does not own.** The temp cleanup in your download folder removed any old `.part`, `.tmp`, `.ytdl` or `.download` file, including a browser's paused download. Talos now keeps a manifest of the temp files it creates, only deletes those in user folders, cleans freely only inside its own support folder, waits until the queue is completely empty, and shows the file list before deleting.
+- **Risky command filter could be bypassed.** Dart tokenized templates for the filter but Python re-split them with `shlex`, so `--ex\ec` looked harmless to Dart and ran as `--exec`. Only Dart tokenizes now; the argv list is sent to Python as-is.
+- **The blocked-flag list was incomplete.** It now also covers `--update`/`-U`, `--print-to-file`, `--js-runtimes`, `--cookies-from-browser`, `--postprocessor-args`, `--downloader-args`, `--paths`/`-P`/`-o` with an absolute or parent-relative value, and other code-running forms. Imported templates are additionally marked unreviewed: running one shows its full arguments and asks for trust first.
 
 ### Improvements
 
-- **249 Dart tests and 15 Python tests passing**, analyzer clean and zero em/en dashes, including tests for the cookie file format and repair, the version flag choice, the FFmpeg location argument, and managed-copy preference.
+- **253 Dart tests and 17 Python tests passing**, analyzer clean and zero em/en dashes, including tests for the cookie format and repair, the version flag, the FFmpeg location argument, owned-file cleanup, argv pass-through, expanded risky flags, and the trusted flag after restore.
 
 ### Download / Install
 

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:talos/core/backup.dart';
 import 'package:talos/core/cookie_export.dart';
+import 'package:talos/core/partial_manifest.dart';
 import 'package:talos/core/command_template_store.dart';
 import 'package:talos/core/download_manager.dart';
 import 'package:talos/core/engine/desktop_engine.dart';
@@ -1705,6 +1706,51 @@ not-a-url
   });
 
 
+  test('folder cleanup only removes files Talos recorded', () async {
+    final dir = await Directory.systemTemp.createTemp('talos_cleanup');
+    try {
+      Future<File> old(String name) async {
+        final file = File('${dir.path}${Platform.pathSeparator}$name');
+        await file.writeAsString('x');
+        await file.setLastModified(
+          DateTime.now().subtract(const Duration(hours: 2)),
+        );
+        return file;
+      }
+
+      final browserPart = await old('lain.part');
+      final ownedPart = await old('owned.mp4.part');
+      final removed = await cleanTemporaryFiles(
+        dir,
+        ownedPaths: {ownedPart.absolute.path},
+      );
+      expect(removed, 1);
+      // Someone else's partial download survives.
+      expect(await browserPart.exists(), isTrue);
+      expect(await ownedPart.exists(), isFalse);
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('partial manifest persists and forgets paths', () async {
+    final dir = await Directory.systemTemp.createTemp('talos_manifest');
+    try {
+      final owned = File('${dir.path}${Platform.pathSeparator}a.mp4.part');
+      await owned.writeAsString('x');
+      final manifest = await PartialManifest.load();
+      await manifest.add([owned.path]);
+      expect((await PartialManifest.load()).paths, contains(owned.path));
+      await manifest.remove([owned.path]);
+      expect(
+        (await PartialManifest.load()).paths,
+        isNot(contains(owned.path)),
+      );
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
   test('playlist filter applies duration and title constraints', () {
     final entries = [
       PlaylistEntry(
@@ -3245,6 +3291,8 @@ not-a-url
     expect(skipped, 2);
     var store = await CommandTemplateStore.load();
     expect(store.templates.map((t) => t.name), ['Safe']);
+    // Anything restored from a backup needs review before it runs.
+    expect(store.templates.single.trusted, isFalse);
 
     final allowed = await TalosBackup.restoreJson(
       manager,

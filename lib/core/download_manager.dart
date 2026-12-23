@@ -11,6 +11,7 @@ import 'ids.dart';
 import 'insights.dart';
 import 'preset_store.dart';
 import 'quiet_hours.dart';
+import 'partial_manifest.dart';
 import 'queue_store.dart';
 import 'saved_link_store.dart';
 import 'settings_store.dart';
@@ -289,12 +290,17 @@ class DownloadManager extends ChangeNotifier {
     this._outputDir,
     this.savedLinks,
     this.presets,
+    this._partials,
   );
 
   final TalosEngine _engine;
   final HistoryStore _history;
   final SettingsStore _settings;
   String _outputDir;
+
+  /// Temp files this app created in user folders, so cleanup never deletes
+  /// someone else's partial download.
+  final PartialManifest _partials;
 
   /// Shared so Home, Configure and Reset all see one source of truth.
   final SavedLinkStore savedLinks;
@@ -311,6 +317,7 @@ class DownloadManager extends ChangeNotifier {
     final historyFuture = HistoryStore.load();
     final savedFuture = SavedLinkStore.load();
     final presetFuture = PresetStore.load();
+    final partialsFuture = PartialManifest.load();
     final sdkFuture = TalosStorageBridge.androidSdkInt();
     final treeFuture = Platform.isAndroid
         ? TalosStorageBridge.treeUri()
@@ -346,6 +353,7 @@ class DownloadManager extends ChangeNotifier {
       outputDir,
       await savedFuture,
       await presetFuture,
+      await partialsFuture,
     );
     if (restoreQueue) {
       for (final saved in await QueueStore.load()) {
@@ -373,8 +381,13 @@ class DownloadManager extends ChangeNotifier {
     if (settings.value.autoCleanTemp && manager._tasks.isEmpty) {
       try {
         final support = await getApplicationSupportDirectory();
+        // Free cleanup inside the app's own folder; in the user's download
+        // folder only files this app recorded, never a browser's .part.
         await cleanTemporaryFiles(support);
-        await cleanTemporaryFiles(Directory(outputDir));
+        await cleanTemporaryFiles(
+          Directory(outputDir),
+          ownedPaths: manager._partials.paths,
+        );
       } catch (_) {
         // Cleanup is best effort and must never delay app startup.
       }
@@ -433,6 +446,9 @@ class DownloadManager extends ChangeNotifier {
   SettingsStore get settings => _settings;
   HistoryStore get history => _history;
   TalosEngine get engine => _engine;
+
+  /// Temp files this app created in user folders (see [PartialManifest]).
+  Set<String> get partialPaths => _partials.paths;
   String get outputDirectory =>
       _settings.value.downloadFolder?.trim().isNotEmpty == true
       ? _settings.value.downloadFolder!.trim()
@@ -1135,6 +1151,10 @@ class DownloadManager extends ChangeNotifier {
       notifyListeners();
       await _persistQueue();
     }
+    if (task.status == TaskStatus.completed) {
+      // The temp files were renamed or removed by now; forget them.
+      unawaited(_partials.remove(task.outputPaths.expand(partialSiblingsOf)));
+    }
     // Transient failures can be retried automatically. Stable storage
     // errors and explicit cancellation are never retried.
     if (task.status == TaskStatus.failed &&
@@ -1332,6 +1352,11 @@ class DownloadManager extends ChangeNotifier {
           task.outputPath = event.outputPath;
           if (!task.outputPaths.contains(event.outputPath)) {
             task.outputPaths.add(event.outputPath!);
+            // Record the temp siblings now, while the file is being
+            // written, so cleanup can recognize them later.
+            unawaited(
+              _partials.add(partialSiblingsOf(event.outputPath!)),
+            );
           }
         }
         final percent = (task.progress * 100).round();

@@ -13,7 +13,6 @@ import os
 import re
 import sys
 import json
-import shlex
 import threading
 import traceback
 
@@ -411,7 +410,23 @@ def cancel_custom():
     return 'ok'
 
 
-def custom(template, url, working_dir=None):
+def _parse_custom_args(args_json):
+    """The argv list exactly as Dart tokenized it, or None when invalid.
+
+    No shell parsing happens here: Dart is the single tokenizer (it also
+    feeds the risky-command filter), so Python must run exactly the tokens
+    that were inspected.
+    """
+    try:
+        parts = json.loads(args_json)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(parts, list):
+        return None
+    return [str(part) for part in parts]
+
+
+def custom(args_json, working_dir=None):
     global _custom_generation
     with _custom_lock:
         _custom_generation += 1
@@ -421,23 +436,9 @@ def custom(template, url, working_dir=None):
         with _custom_lock:
             return generation in _custom_cancelled
 
-    parts = []
-    guarded = False
-    marker_seen = False
-    for token in shlex.split(template or ''):
-        if token == '--':
-            marker_seen = True
-        substituted = token.replace('{url}', url)
-        # A URL that starts with a dash must not be parsed as an option, but
-        # never add a second end-of-options marker.
-        # Only a token that starts with the URL itself can turn it into an
-        # option. A token such as --referer={url} is already a flag and must
-        # not trigger the marker, which would turn every later flag into a URL.
-        if (not guarded and not marker_seen and token.startswith('{url}')
-                and substituted.startswith('-')):
-            parts.append('--')
-            guarded = True
-        parts.append(substituted)
+    parts = _parse_custom_args(args_json)
+    if parts is None:
+        return 'Invalid command arguments.'
     buffer = io.StringIO()
     if not parts:
         return 'The command template is empty.'

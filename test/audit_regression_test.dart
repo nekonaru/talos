@@ -41,6 +41,28 @@ void main() {
       }
     });
 
+    test('update, file-writing and short forms are caught', () {
+      for (final risky in [
+        '--update-to nightly {url}',
+        '--print-to-file names.txt {url}',
+        '--js-runtimes node {url}',
+        '--cookies-from-browser chrome {url}',
+        '-U {url}',
+        '-a list.txt {url}',
+        '-o /tmp/out.%(ext)s {url}',
+        '-P home:/tmp {url}',
+        '--paths /tmp {url}',
+      ]) {
+        expect(commandArgsAreRisky(risky), isTrue, reason: risky);
+      }
+    });
+
+    test('relative output paths stay allowed', () {
+      expect(commandArgsAreRisky('-o "%(title)s.%(ext)s" {url}'), isFalse);
+      expect(commandArgsAreRisky('-P downloads {url}'), isFalse);
+      expect(commandArgsAreRisky('--paths Sub/dir {url}'), isFalse);
+    });
+
     test('harmless values that merely mention a flag are allowed', () {
       expect(commandArgsAreRisky('--referer https://a.test/exec {url}'), isFalse);
       expect(commandArgsAreRisky('--add-headers "X: --exec" {url}'), isFalse);
