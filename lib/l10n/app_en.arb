@@ -66,6 +66,18 @@
     }
   },
   "backupPreviewSettingsOnly": "Settings only (no history, links, presets, commands, or queue)",
+  "backupPreviewProxy": "Proxy: {proxy}",
+  "@backupPreviewProxy": {
+    "placeholders": {
+      "proxy": { "type": "String" }
+    }
+  },
+  "backupPreviewFolder": "Download folder: {folder}",
+  "@backupPreviewFolder": {
+    "placeholders": {
+      "folder": { "type": "String" }
+    }
+  },
   "backupRiskyWarning": "These command templates can run code or load external config and will be skipped:",
   "backupIncludeRisky": "Restore them anyway",
   "backupImportedSkipped": "Backup restored, {count} risky command template(s) skipped",

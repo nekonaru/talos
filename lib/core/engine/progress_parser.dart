@@ -10,6 +10,13 @@ final RegExp _destination = RegExp(
   r'Destination:\s*(.+)$',
   caseSensitive: false,
 );
+// yt-dlp prints this (and exits 0) when the file already exists, for
+// example when re-downloading a playlist. Without it the task ends with
+// "no output" even though the file is right there.
+final RegExp _alreadyDownloaded = RegExp(
+  r'^\[download\]\s+(.+?)\s+has already been downloaded',
+  caseSensitive: false,
+);
 final RegExp _merging = RegExp(r'Merging formats into\s+"(.+)"');
 final RegExp _playlistItem = RegExp(
   r'Downloading (?:item|video)\s+(\d+)\s+of\s+(\d+)',
@@ -91,6 +98,14 @@ EngineProgress? parseYtdlpLine(String line) {
           ? 'merge'
           : 'download',
       outputPath: destination.group(1)!.trim(),
+    );
+  }
+
+  final already = _alreadyDownloaded.firstMatch(trimmed);
+  if (already != null) {
+    return EngineProgress(
+      stage: 'download',
+      outputPath: already.group(1)!.trim(),
     );
   }
 

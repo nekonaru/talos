@@ -634,9 +634,15 @@ def run(task_id, argv_json, merge=False):
     def is_cancelled():
         return state['cancel']
 
+    # The last yt-dlp ERROR line, so a non-zero exit reports the real cause
+    # (a private video, a bad URL) instead of a bare exit code.
+    last_error = ['']
+
     def on_line(line):
         if state['cancel']:
             raise DownloadCancelled()
+        if line.startswith('ERROR:'):
+            last_error[0] = line[len('ERROR:'):].strip()
         with _tasks_lock:
             state['pending'].append(['line', line])
 
@@ -684,7 +690,8 @@ def run(task_id, argv_json, merge=False):
                 )
         else:
             drop_files(state.get('files'))
-            return json.dumps({'status': 'error', 'message': 'yt-dlp exited with code %s' % exc.code})
+            message = last_error[0] or 'yt-dlp exited with code %s' % exc.code
+            return json.dumps({'status': 'error', 'message': message})
     except RuntimeError as exc:
         # For example "engine busy": a clean message beats a traceback.
         drop_files(state.get('files'))

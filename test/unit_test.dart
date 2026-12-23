@@ -1375,6 +1375,94 @@ not-a-url
     await manager.resetAll();
   });
 
+  test('a task added while another runs fills the free slot', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    await manager.settings.mutate((s) => s.copyWith(queueConcurrency: 2));
+    QueuedDownload item(String id) => QueuedDownload(
+      id: id,
+      title: id,
+      url: 'https://example.com/$id',
+      kind: HistoryKind.video,
+      request: DownloadRequest(
+        url: 'https://example.com/$id',
+        videoMode: true,
+        outputDir: 'out',
+      ),
+    );
+    await manager.importQueue([item('first')]);
+    for (
+      var i = 0;
+      i < 200 && manager.tasks.first.status != TaskStatus.running;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(manager.tasks.first.status, TaskStatus.running);
+    // Added after the pump is already waiting on the first run: it must
+    // start in the free slot instead of waiting for the first to finish.
+    await manager.importQueue([item('second')]);
+    for (
+      var i = 0;
+      i < 200 &&
+          manager.tasks.where((t) => t.status == TaskStatus.running).length <
+              2;
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(
+      manager.tasks.where((t) => t.status == TaskStatus.running),
+      hasLength(2),
+    );
+    expect(manager.tasks.first.status, TaskStatus.running);
+    await manager.resetAll();
+  });
+
+  test('a scheduled task does not hold the queue', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    QueuedDownload item(String id, {int? scheduledAtMs}) => QueuedDownload(
+      id: id,
+      title: id,
+      url: 'https://example.com/$id',
+      kind: HistoryKind.video,
+      request: DownloadRequest(
+        url: 'https://example.com/$id',
+        videoMode: true,
+        outputDir: 'out',
+        scheduledAtMs: scheduledAtMs,
+      ),
+    );
+    await manager.settings.mutate((s) => s.copyWith(queuePaused: true));
+    await manager.importQueue([
+      item(
+        'later',
+        scheduledAtMs: DateTime.now()
+            .add(const Duration(days: 1))
+            .millisecondsSinceEpoch,
+      ),
+      item('now'),
+    ]);
+    await manager.settings.mutate((s) => s.copyWith(queuePaused: false));
+    manager.kickQueue();
+    for (
+      var i = 0;
+      i < 200 &&
+          !manager.tasks.any((t) => t.title == 'now' && t.status == TaskStatus.running);
+      i++
+    ) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(
+      manager.tasks.firstWhere((t) => t.title == 'now').status,
+      TaskStatus.running,
+    );
+    // The scheduled one waits, with an explanation on its stage.
+    final later = manager.tasks.firstWhere((t) => t.title == 'later');
+    expect(later.status, TaskStatus.queued);
+    expect(later.stage, 'scheduled');
+    await manager.resetAll();
+  });
+
 
   test('bulk import probes and queues discovered urls', () async {
     final manager = await DownloadManager.create(engine: FakeEngine());
@@ -3383,6 +3471,53 @@ not-a-url
     expect(isSafeOutputFilename('/etc/passwd'), isFalse);
     expect(isSafeOutputFilename(r'C:\Windows\evil.dll'), isFalse);
     expect(isSafeOutputFilename(r'C:evil.dll'), isFalse);
+  });
+
+  test('backup preview shows the proxy masked and the folder', () {
+    final preview = TalosBackup.previewJson(
+      '{"format":"talos-backup","version":1,'
+      '"settings":{"proxy":"http://user:pass@127.0.0.1:8080"},'
+      '"queue":[{"request":{"outputDir":"/data/downloads",'
+      '"url":"https://example.invalid/x"}}]}',
+    )!;
+    expect(preview.proxy, 'http://user:pass@127.0.0.1:8080');
+    expect(maskProxyCredentials(preview.proxy), 'http://***@127.0.0.1:8080');
+    expect(
+      maskProxyCredentials('socks5://127.0.0.1:9050'),
+      'socks5://127.0.0.1:9050',
+    );
+    expect(preview.outputFolder, '/data/downloads');
+  });
+
+  test('restore resets filename templates that escape the folder', () async {
+    final manager = await DownloadManager.create(engine: FakeEngine());
+    await manager.settings.mutate((s) => s.copyWith(queuePaused: true));
+    final json = jsonEncode({
+      'format': TalosBackup.format,
+      'version': TalosBackup.version,
+      'settings': {'filenameTemplate': '../../%(title)s.%(ext)s'},
+      'queue': [
+        {
+          'id': 'q1',
+          'title': 'Q1',
+          'url': 'https://example.invalid/q',
+          'kind': 'video',
+          'request': {
+            'url': 'https://example.invalid/q',
+            'videoMode': true,
+            'outputDir': 'out',
+            'filenameTemplate': '/abs/%(title)s.%(ext)s',
+          },
+        },
+      ],
+    });
+    await TalosBackup.restoreJson(manager, json);
+    expect(manager.settings.value.filenameTemplate, '%(title)s.%(ext)s');
+    expect(
+      manager.tasks.single.request.filenameTemplate,
+      '%(title)s.%(ext)s',
+    );
+    await manager.resetAll();
   });
 
   test('backup restore drops an escaping output filename from the queue',

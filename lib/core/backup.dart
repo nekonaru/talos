@@ -16,6 +16,18 @@ export 'risky_args.dart';
 
 /// What a backup payload contains, as shown before a restore replaces
 /// local data. See [TalosBackup.previewJson].
+/// Hides credentials in a proxy URL (`scheme://user:pass@host` becomes
+/// `scheme://***@host`) for anything displayed or copied as a summary.
+String maskProxyCredentials(String proxy) {
+  final text = proxy.trim();
+  final at = text.lastIndexOf('@');
+  if (at < 0) return text;
+  final scheme = text.indexOf('://');
+  final start = scheme < 0 ? 0 : scheme + 3;
+  if (at <= start) return text;
+  return '${text.substring(0, start)}***${text.substring(at)}';
+}
+
 class BackupPreview {
   const BackupPreview({
     required this.version,
@@ -29,6 +41,8 @@ class BackupPreview {
     required this.settingsOnly,
     this.commandNames = const [],
     this.riskyCommandNames = const [],
+    this.proxy = '',
+    this.outputFolder = '',
   });
 
   final int version;
@@ -49,6 +63,12 @@ class BackupPreview {
   /// dialog lists the risky ones before anything is restored.
   final List<String> commandNames;
   final List<String> riskyCommandNames;
+
+  /// Proxy from the payload (masked only when displayed) and the output
+  /// folder of the first queued item, so the review shows where downloads
+  /// would go before anything is replaced.
+  final String proxy;
+  final String outputFolder;
 }
 
 /// Portable backup of everything Talos stores locally except the downloaded
@@ -120,6 +140,11 @@ class TalosBackup {
         ? settings.customCommandDirectory
         : null;
     return settings.copyWith(
+      // A template that escapes the output folder would write outside it on
+      // every later download, so it falls back to the default.
+      filenameTemplate: pathEscapesOutputFolder(settings.filenameTemplate)
+          ? '%(title)s.%(ext)s'
+          : settings.filenameTemplate,
       downloadFolder: downloadFolder,
       clearDownloadFolder: downloadFolder == null,
       downloadFolderSAF: '',
@@ -173,6 +198,24 @@ class TalosBackup {
         }
       }
     }
+    String proxy = '';
+    final settings = map['settings'];
+    if (settings is Map<String, dynamic>) {
+      proxy = settings['proxy']?.toString() ?? '';
+    }
+    var outputFolder = '';
+    final queue = map['queue'];
+    if (queue is List) {
+      for (final item in queue) {
+        if (item is! Map<String, dynamic>) continue;
+        final request = item['request'];
+        if (request is Map<String, dynamic>) {
+          outputFolder = request['outputDir']?.toString() ?? '';
+          if (proxy.isEmpty) proxy = request['proxy']?.toString() ?? '';
+          break;
+        }
+      }
+    }
     return BackupPreview(
       version: incomingVersion,
       exportedAt: exportedAt,
@@ -185,6 +228,8 @@ class TalosBackup {
       settingsOnly: !dataKeys.any(map.containsKey),
       commandNames: commandNames,
       riskyCommandNames: riskyCommandNames,
+      proxy: proxy,
+      outputFolder: outputFolder,
     );
   }
 
@@ -289,10 +334,17 @@ class TalosBackup {
         if (item is! Map<String, dynamic>) continue;
         try {
           final parsed = QueuedDownload.fromJson(item);
-          // A foreign backup must not smuggle an output name that escapes
-          // the output folder; the rest of the request still restores.
+          // A foreign backup must not smuggle an output name or template
+          // that escapes the output folder; the rest of the request still
+          // restores.
+          final safeName = isSafeOutputFilename(
+            parsed.request.outputFilename ?? '',
+          );
+          final safeTemplate = !pathEscapesOutputFolder(
+            parsed.request.filenameTemplate,
+          );
           entries.add(
-            isSafeOutputFilename(parsed.request.outputFilename ?? '')
+            safeName && safeTemplate
                 ? parsed
                 : QueuedDownload(
                     id: parsed.id,
@@ -300,7 +352,10 @@ class TalosBackup {
                     url: parsed.url,
                     kind: parsed.kind,
                     request: parsed.request.copyWith(
-                      clearOutputFilename: true,
+                      clearOutputFilename: !safeName,
+                      filenameTemplate: safeTemplate
+                          ? null
+                          : '%(title)s.%(ext)s',
                     ),
                     thumbnailUrl: parsed.thumbnailUrl,
                     attempts: parsed.attempts,

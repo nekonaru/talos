@@ -741,6 +741,22 @@ class DesktopEngine implements TalosEngine {
   }
 }
 
+/// Outputs to keep after a non-zero exit: a playlist can finish most entries
+/// and still fail on one, and yt-dlp then exits with code 1. Only files that
+/// really exist on disk are kept, and only for playlists; a single-item
+/// failure stays a failure.
+List<String> keptPlaylistOutputs(
+  bool isPlaylist,
+  Iterable<String> outputPaths,
+  bool Function(String path) exists,
+) {
+  if (!isPlaylist) return const [];
+  return [
+    for (final path in outputPaths)
+      if (path.isNotEmpty && exists(path)) path,
+  ];
+}
+
 class _DesktopDownloadSession implements TalosDownloadSession {
   _DesktopDownloadSession(
     this._engine,
@@ -759,6 +775,7 @@ class _DesktopDownloadSession implements TalosDownloadSession {
   Process? _process;
   bool _cancelled = false;
   String? _lastOutputPath;
+  final List<String> _outputPaths = [];
   final _stderrTail = <String>[];
 
   @override
@@ -825,10 +842,22 @@ class _DesktopDownloadSession implements TalosDownloadSession {
       } else if (code == 0) {
         _finish(SessionOutcome(outputPath: _lastOutputPath));
       } else {
-        final detail = _stderrTail.isNotEmpty
-            ? _stderrTail.last
-            : 'yt-dlp exited with code $code';
-        _finish(SessionOutcome(error: detail, outputPath: _lastOutputPath));
+        // A playlist can fail one entry and exit 1 with the rest finished.
+        // Report success for what landed so the manager saves it, and leave
+        // the failed entry's ERROR lines in the raw log.
+        final kept = keptPlaylistOutputs(
+          _request.includePlaylist,
+          _outputPaths,
+          (path) => File(path).existsSync(),
+        );
+        if (kept.isNotEmpty) {
+          _finish(SessionOutcome(outputPath: kept.last));
+        } else {
+          final detail = _stderrTail.isNotEmpty
+              ? _stderrTail.last
+              : 'yt-dlp exited with code $code';
+          _finish(SessionOutcome(error: detail, outputPath: _lastOutputPath));
+        }
       }
     } catch (error) {
       final process = _process;
@@ -855,7 +884,10 @@ class _DesktopDownloadSession implements TalosDownloadSession {
     if (_rawController.hasListener) _rawController.add(line);
     final parsed = parseYtdlpLine(line);
     if (parsed == null) return;
-    if (parsed.outputPath != null) _lastOutputPath = parsed.outputPath;
+    if (parsed.outputPath != null) {
+      _lastOutputPath = parsed.outputPath;
+      _outputPaths.add(parsed.outputPath!);
+    }
     if (!_controller.isClosed) _controller.add(parsed);
   }
 

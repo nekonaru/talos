@@ -84,6 +84,31 @@ class KeepPartialPlaylistTests(unittest.TestCase):
             self.assertEqual(state['files'], [])
 
 
+class RunErrorMessageTests(unittest.TestCase):
+    def test_original_error_wins_over_exit_code(self):
+        def fake_run(argv, on_line, is_cancelled, on_destination,
+                     lock_timeout=None, working_dir=None):
+            on_line('ERROR: Video unavailable')
+            raise SystemExit(1)
+
+        original = engine._run
+        engine._run = fake_run
+        try:
+            engine.init('err1')
+            status = json.loads(
+                engine.run(
+                    'err1',
+                    json.dumps(['-f', 'best', 'https://example.com/x']),
+                )
+            )
+        finally:
+            engine._run = original
+            engine.cleanup('err1')
+        self.assertEqual(status['status'], 'error')
+        self.assertIn('Video unavailable', status['message'])
+        self.assertNotIn('exited with code', status['message'])
+
+
 class CustomArgsTests(unittest.TestCase):
     def test_args_pass_through_without_shell_reinterpretation(self):
         # shlex would turn --ex\ec into --exec; the tokenized list must

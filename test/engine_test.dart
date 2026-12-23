@@ -6,6 +6,17 @@ import 'package:talos/core/engine/progress_parser.dart';
 
 void main() {
   group('parseYtdlpLine', () {
+    test('parses an already-downloaded line as its output path', () {
+      final event = parseYtdlpLine(
+        r'[download] C:\videos\clip.mp4 has already been downloaded',
+      );
+      expect(event?.outputPath, r'C:\videos\clip.mp4');
+      final spaced = parseYtdlpLine(
+        '[download] /home/me/my video.mp4 has already been downloaded',
+      );
+      expect(spaced?.outputPath, '/home/me/my video.mp4');
+    });
+
     test('parses a download progress line', () {
       final event = parseYtdlpLine(
         '[download]   4.2% of   12.34MiB at    1.20MiB/s ETA 00:12',
@@ -319,6 +330,20 @@ void main() {
         contains('-4'),
         containsAllInOrder(['--remux-video', 'mp4']),
       ]));
+    });
+  });
+
+  group('keptPlaylistOutputs', () {
+    test('keeps only existing outputs of a playlist', () {
+      final exists = {'/tmp/a.mp4', '/tmp/b.mp4'}.contains;
+      expect(
+        keptPlaylistOutputs(true, ['/tmp/a.mp4', '/tmp/gone.mp4', '/tmp/b.mp4'], exists),
+        ['/tmp/a.mp4', '/tmp/b.mp4'],
+      );
+      // A single failed item stays a failure.
+      expect(keptPlaylistOutputs(false, ['/tmp/a.mp4'], exists), isEmpty);
+      expect(keptPlaylistOutputs(true, ['/tmp/gone.mp4'], exists), isEmpty);
+      expect(keptPlaylistOutputs(true, const [], exists), isEmpty);
     });
   });
 
