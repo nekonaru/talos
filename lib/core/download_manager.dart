@@ -56,6 +56,10 @@ class DownloadTask {
   final List<String> outputPaths = [];
   String? error;
 
+  /// While retrying, the task is queued but must not start before this time:
+  /// the backoff delay is part of the retry policy, not just UI state.
+  DateTime? retryNotBefore;
+
   /// Set when the watchdog stopped a stalled task. A cancel outcome is then
   /// reported as a retryable failure instead of a user cancellation.
   bool stallDetected = false;
@@ -934,6 +938,9 @@ class DownloadManager extends ChangeNotifier {
     _storageRetryTimer = null;
     _scheduleTimer?.cancel();
     _scheduleTimer = null;
+    // A running pump may be waiting with free slots; wake it so a newly
+    // eligible task starts now instead of after the next completion.
+    _wakePump();
     if (!_pumping) unawaited(_pump());
   }
 
@@ -965,6 +972,17 @@ class DownloadManager extends ChangeNotifier {
     super.notifyListeners();
   }
 
+  /// Completes when something new can fill a free slot (a task was added,
+  /// resumed, or a retry delay ended). Without it the pump only wakes when
+  /// a running download finishes.
+  Completer<void>? _pumpWake;
+
+  void _wakePump() {
+    final wake = _pumpWake;
+    _pumpWake = null;
+    if (wake != null && !wake.isCompleted) wake.complete();
+  }
+
   Future<void> _pump() async {
     if (_pumping) return;
     _pumping = true;
@@ -987,7 +1005,10 @@ class DownloadManager extends ChangeNotifier {
           running.add(run);
         }
         if (running.isEmpty) break;
-        await Future.any(running);
+        final wake = Completer<void>();
+        _pumpWake = wake;
+        await Future.any([...running, wake.future]);
+        if (identical(_pumpWake, wake)) _pumpWake = null;
       }
     } finally {
       _pumping = false;
@@ -1002,34 +1023,53 @@ class DownloadManager extends ChangeNotifier {
     while (true) {
       if (_disposed) return null;
       final loopGeneration = _resetGeneration;
+      final now = nowOverride != null ? nowOverride!() : DateTime.now();
       DownloadTask? next;
+      DateTime? earliest;
+      // Tasks are stored in display order, and the first READY queued one
+      // wins so drag-to-reorder still controls priority. A task that is
+      // backing off or scheduled for later is skipped, not treated as a
+      // reason to hold the whole queue.
       for (final task in _tasks) {
-        if (task.status == TaskStatus.queued) {
-          next = task;
-          // Tasks are stored in display order. Take the first queued one so
-          // drag-to-reorder actually controls which download starts next.
-          break;
+        if (task.status != TaskStatus.queued) continue;
+        final retryAt = task.retryNotBefore;
+        if (retryAt != null && now.isBefore(retryAt)) {
+          if (earliest == null || retryAt.isBefore(earliest)) {
+            earliest = retryAt;
+          }
+          continue;
         }
+        final scheduled = task.request.scheduledAtMs;
+        if (scheduled != null && now.millisecondsSinceEpoch < scheduled) {
+          task.stage = 'scheduled';
+          final at = DateTime.fromMillisecondsSinceEpoch(scheduled);
+          if (earliest == null || at.isBefore(earliest)) earliest = at;
+          continue;
+        }
+        next = task;
+        break;
       }
-      if (next == null) return null;
+      if (next == null) {
+        if (earliest != null) {
+          notifyListeners();
+          _scheduleTimer?.cancel();
+          final delay = earliest.difference(now);
+          _scheduleTimer = Timer(
+            delay < const Duration(seconds: 1)
+                ? const Duration(seconds: 1)
+                : delay,
+            () {
+              _scheduleTimer = null;
+              if (!_pumping) unawaited(_pump());
+            },
+          );
+        }
+        return null;
+      }
       if (_settings.value.queuePaused) {
         next.stage = 'queuePaused';
         notifyListeners();
         return null;
-      }
-      final scheduled = next.request.scheduledAtMs;
-      if (scheduled != null) {
-        final now = nowOverride != null ? nowOverride!() : DateTime.now();
-        if (now.millisecondsSinceEpoch < scheduled) {
-          next.stage = 'scheduled';
-          notifyListeners();
-          _scheduleTimer?.cancel();
-          _scheduleTimer = Timer(const Duration(seconds: 30), () {
-            _scheduleTimer = null;
-            if (!_pumping) unawaited(_pump());
-          });
-          return null;
-        }
       }
       if (_settings.value.quietHoursEnabled) {
         final now = nowOverride != null ? nowOverride!() : DateTime.now();
@@ -1183,10 +1223,17 @@ class DownloadManager extends ChangeNotifier {
           : task.attempts;
       // Small jitter avoids several tasks retrying at the same instant.
       final jitter = Duration(milliseconds: Random().nextInt(400));
-      await Future.delayed(retryDelayBase * multiplier + jitter);
+      final delay = retryDelayBase * multiplier + jitter;
+      // Mark the wait: the task stays visible as queued, but the picker
+      // skips it until the delay ends, so another slot cannot grab it
+      // immediately and defeat the backoff.
+      task.retryNotBefore = DateTime.now().add(delay);
+      await Future.delayed(delay);
+      task.retryNotBefore = null;
       // A reset during the backoff cleared the old tasks. Re-scan instead
       // of leaving the pump with nothing armed.
       if (generation != _resetGeneration) return;
+      _wakePump();
     }
   }
 

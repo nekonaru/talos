@@ -5,6 +5,29 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.130.0
+
+Perbaikan antrean dan impor dari audit v0.129.0: slot paralel langsung terisi, retry mempertahankan jedanya, tugas terjadwal tidak lagi menahan antrean, dan mengunduh ulang file yang sudah ada dihitung selesai.
+
+### Perbaikan bug
+
+- **Slot paralel langsung terisi.** Dengan konkurensi 2 atau 3, tugas yang ditambah (atau dilanjutkan) saat tugas lain berjalan menunggu sampai ada yang selesai. Pump kini terbangun saat ada pekerjaan baru, jadi slot kosong dipakai segera.
+- **Jeda retry dihormati.** Tugas yang retry ditandai antre sebelum jedanya, sehingga slot lain bisa mengambilnya seketika dan mengalahkan backoff. Tugas kini membawa waktu retry-not-before yang dilewati picker.
+- **Tugas terjadwal tidak lagi menahan antrean.** Picker hanya memeriksa tugas antre pertama, dan tugas yang dijadwalkan untuk nanti memblokir semua di belakangnya. Kini tugas yang belum siap dilewati dan timer dipasang untuk yang paling awal.
+- **"Sudah terunduh" dihitung selesai.** Saat yt-dlp mencetak bahwa file sudah ada dan keluar 0, tugas dulu gagal dengan "tanpa output". Baris itu kini diparse sebagai path output-nya.
+- **Playlist desktop mempertahankan entri selesai.** Playlist yang gagal di satu entri keluar 1 juga di desktop, dan entri yang selesai hilang. Untuk playlist, file yang ada kini dipertahankan dan disimpan ke riwayat; log mentah tetap memuat error entri yang gagal.
+- **Android menampilkan error asli.** Exit non-nol melaporkan "yt-dlp exited with code 1" dan menyembunyikan baris ERROR sebenarnya. Pesan ERROR terakhir kini diutamakan, sehingga penjelasan ramah dan klasifikasi retry bekerja.
+- **Template impor diperiksa lebih lanjut.** Restore kini juga mengembalikan template nama file yang akan keluar folder output ke default (di pengaturan dan di request antrean), dan dialog tinjauan menampilkan proxy (kredensial disamarkan) serta folder output antrean sebelum kamu konfirmasi.
+
+### Peningkatan
+
+- **259 test Dart dan 18 test Python lulus**, analyzer bersih, dan nol em/en dash, termasuk test baru untuk pengisian slot, pelewatan tugas terjadwal, baris already-downloaded, error Android asli, proxy tersamar, dan sanitasi template.
+- **Batas yang diketahui.** Restore masih diterapkan per bagian (pre-pass tidak membuat penulisan lintas store atomik, jadi ketahanan per baris dipertahankan); status sebagian-berhasil dengan tombol coba ulang yang gagal direncanakan sebagai fitur.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.130.0-windows-x64.zip`. Linux: `Talos-v0.130.0-linux-x64.tar.gz`. macOS: `Talos-v0.130.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.129.1
 
 Enam perbaikan jalur inti dari audit v0.129.0: cookies kini dimuat yt-dlp, FFmpeg diverifikasi dan benar-benar dipakai, pembersihan tidak bisa lagi menghapus file lain milikmu, dan perintah hasil impor ditinjau sebelum dijalankan.

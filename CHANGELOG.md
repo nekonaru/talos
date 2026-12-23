@@ -5,6 +5,29 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.130.0
+
+Queue and import fixes from the v0.129.0 audit: parallel slots fill immediately, retries keep their backoff, scheduled tasks no longer hold the queue, and re-downloading an existing file counts as done.
+
+### Bug fixes
+
+- **Parallel slots fill immediately.** With concurrency 2 or 3, a task added (or resumed) while another was running waited for the next completion. The pump now wakes on new work, so a free slot is used right away.
+- **Retry backoff is respected.** A retrying task was marked queued before its delay, so another slot could grab it instantly and defeat the backoff. The task now carries a retry-not-before time that the picker skips.
+- **A scheduled task no longer holds the queue.** The picker checked only the first queued task, and a task scheduled for later blocked everything behind it. It now skips tasks that are not ready yet and arms a timer for the earliest one.
+- **"Already downloaded" counts as done.** When yt-dlp prints that a file already exists and exits 0, the task used to fail with "no output". The line is now parsed as its output path.
+- **Desktop playlists keep finished entries.** A playlist that fails one entry exits 1 on desktop too, and the finished entries were lost. For playlists, files that exist are now kept and saved to history; the raw log keeps the failed entry's error.
+- **Android shows the real error.** A non-zero exit reported "yt-dlp exited with code 1" and hid the actual ERROR line. The last ERROR message is now preferred, so the friendly explanation and retry classification work.
+- **Imported templates are checked further.** Restore also resets a filename template that would escape the output folder (in settings and in queued requests), and the review dialog now shows the proxy (credentials masked) and the queued output folder before you confirm.
+
+### Improvements
+
+- **259 Dart tests and 18 Python tests passing**, analyzer clean and zero em/en dashes, including new tests for slot refill, scheduled-task skipping, the already-downloaded line, original Android errors, masked proxies, and template sanitizing.
+- **Known limits.** The restore is still applied section by section (a pre-pass would not make writes across stores atomic, so the per-row resilience stays); a dedicated partial-success status with a retry-failed button is planned as a feature.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.130.0-windows-x64.zip`. Linux: `Talos-v0.130.0-linux-x64.tar.gz`. macOS: `Talos-v0.130.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.129.1
 
 Six core-path fixes from the v0.129.0 audit: cookies now load in yt-dlp, FFmpeg is verified and actually used, cleanup can no longer delete your other files, and imported commands are reviewed before they run.

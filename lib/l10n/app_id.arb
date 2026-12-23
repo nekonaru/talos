@@ -72,6 +72,18 @@
     }
   },
   "backupPreviewSettingsOnly": "Pengaturan saja (tanpa riwayat, tautan, preset, perintah, atau antrean)",
+  "backupPreviewProxy": "Proxy: {proxy}",
+  "@backupPreviewProxy": {
+    "placeholders": {
+      "proxy": { "type": "String" }
+    }
+  },
+  "backupPreviewFolder": "Folder unduhan: {folder}",
+  "@backupPreviewFolder": {
+    "placeholders": {
+      "folder": { "type": "String" }
+    }
+  },
   "backupRiskyWarning": "Template perintah ini bisa menjalankan kode atau memuat konfigurasi eksternal dan akan dilewati:",
   "backupIncludeRisky": "Tetap pulihkan",
   "backupImportedSkipped": "Backup dipulihkan, {count} template perintah berisiko dilewati",

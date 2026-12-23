@@ -259,6 +259,7 @@ class DownloadRequest {
     bool clearOutputFilename = false,
     String? outputDir,
     String? ffmpegPath,
+    String? filenameTemplate,
     int? scheduledAtMs,
     bool clearSchedule = false,
   }) => DownloadRequest(
@@ -270,7 +271,7 @@ class DownloadRequest {
     audioBitrate: audioBitrate,
     embedSubtitles: embedSubtitles,
     embedMetadata: embedMetadata,
-    filenameTemplate: filenameTemplate,
+    filenameTemplate: filenameTemplate ?? this.filenameTemplate,
     proxy: proxy,
     rateLimit: rateLimit,
     useAria2: useAria2,

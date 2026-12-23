@@ -655,6 +655,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Text(exportedLine),
                   const SizedBox(height: 8),
                 ],
+                if (preview.proxy.isNotEmpty)
+                  Text(
+                    l.backupPreviewProxy(
+                      maskProxyCredentials(preview.proxy),
+                    ),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                if (preview.outputFolder.isNotEmpty)
+                  Text(
+                    l.backupPreviewFolder(preview.outputFolder),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                if (preview.proxy.isNotEmpty ||
+                    preview.outputFolder.isNotEmpty)
+                  const SizedBox(height: 8),
                 Text(
                   preview.settingsOnly
                       ? l.backupPreviewSettingsOnly
