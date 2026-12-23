@@ -63,6 +63,25 @@ String buildNetscapeCookiesFile(Iterable<ExportedCookie> cookies) {
   return buffer.toString();
 }
 
+/// Domains and row count of a Netscape cookie file, for the Settings row.
+/// Comments, blank lines, and malformed rows are skipped; domains lose the
+/// leading dot and are sorted for a stable display. Null when no row parses.
+({List<String> domains, int count})? summarizeCookieFile(String text) {
+  final domains = <String>{};
+  var count = 0;
+  for (final line in text.split(RegExp(r'\r?\n'))) {
+    final trimmed = line.trim();
+    if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+    final fields = line.split('\t');
+    if (fields.length < 7) continue;
+    count++;
+    final domain = fields[0].trim().replaceFirst(RegExp(r'^\.'), '');
+    if (domain.isNotEmpty) domains.add(domain);
+  }
+  if (count == 0) return null;
+  return (domains: domains.toList()..sort(), count: count);
+}
+
 /// Rewrites the first line of [file] when it carries the legacy header, so
 /// cookie files saved by older builds load again. Returns true when the
 /// file was fixed. Never throws: a missing or unreadable file is false.

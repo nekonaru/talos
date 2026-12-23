@@ -3515,6 +3515,21 @@ not-a-url
     ]);
   });
 
+  test('cookie file summary lists domains and rows', () {
+    final summary = summarizeCookieFile(
+      '# Netscape HTTP Cookie File\n'
+      '.youtube.com\tTRUE\t/\tFALSE\t0\tSID\ta\n'
+      'youtube.com\tFALSE\t/\tFALSE\t0\tPREF\tb\n'
+      'not a cookie row\n'
+      '\n',
+    );
+    expect(summary, isNotNull);
+    expect(summary!.domains, ['youtube.com']);
+    expect(summary.count, 2);
+    expect(summarizeCookieFile('# only a header\n'), isNull);
+    expect(summarizeCookieFile(''), isNull);
+  });
+
   test('cookie domains normalize to hostnames keeping the subdomain dot', () {
     expect(normalizeCookieDomain('.youtube.com'), '.youtube.com');
     expect(normalizeCookieDomain('https://youtube.com/feed'), 'youtube.com');

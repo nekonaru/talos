@@ -5,6 +5,19 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.133.0
+
+Baris cookies kini menampilkan isi file tersimpan: domain, jumlah cookie, dan kapan terakhir berubah.
+
+### Peningkatan
+
+- **Detail file cookies.** Di bawah path cookies, Pengaturan kini menampilkan domain di file (tiga pertama, lalu jumlah sisanya), berapa banyak cookie, dan tanggal terakhir file diubah. Dibaca dari file Netscape dengan parser teruji yang melewati komentar dan baris rusak, jadi kamu bisa tahu sekilas apakah file masih relevan sebelum unduhan gagal di halaman login.
+- **266 test Dart dan 18 test Python lulus**, analyzer bersih, dan nol em/en dash, termasuk parser ringkasan cookies.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.133.0-windows-x64.zip`. Linux: `Talos-v0.133.0-linux-x64.tar.gz`. macOS: `Talos-v0.133.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.132.0
 
 Fase 4 audit, bagian pertama: log dan diagnostik yang disalin menyamarkan kredensial, dan rilis menerbitkan checksum aset.

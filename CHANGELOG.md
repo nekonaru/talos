@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.133.0
+
+The cookies row now shows what the saved file holds: domains, cookie count, and when it last changed.
+
+### Improvements
+
+- **Cookie file details.** Under the cookies path, Settings now shows the domains in the file (first three, then a count of the rest), how many cookies it has, and the file's last-modified date. It is read from the Netscape file with a tested parser that skips comments and malformed rows, so you can tell at a glance whether the file is current before a download fails on a login page.
+- **266 Dart tests and 18 Python tests passing**, analyzer clean and zero em/en dashes, including the cookie summary parser.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.133.0-windows-x64.zip`. Linux: `Talos-v0.133.0-linux-x64.tar.gz`. macOS: `Talos-v0.133.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.132.0
 
 Phase 4 of the audit, first slice: logs and copied diagnostics mask credentials, and releases publish asset checksums.
