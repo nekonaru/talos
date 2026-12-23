@@ -10,6 +10,7 @@ import 'app.dart';
 import 'core/app_events.dart';
 import 'core/backup.dart';
 import 'core/background_service.dart';
+import 'core/cookie_export.dart';
 import 'core/crash_log.dart';
 import 'core/desktop_tray.dart';
 import 'core/download_manager.dart';
@@ -80,11 +81,25 @@ Future<void> main(List<String> args) async {
     if (action == 'pause_queue') await manager.setQueuePaused(true);
     if (action == 'resume_queue') await manager.setQueuePaused(false);
   });
+  unawaited(_repairLegacyCookieFile());
   unawaited(_maybeAutoBackup(manager));
   // Tray only when the user opted in; the service itself is desktop-only.
   unawaited(talosDesktopTray.init(manager));
   // Permissions are requested by the app after the first frame settles.
   runApp(TalosApp(manager: manager));
+}
+
+/// Older builds wrote a non-Netscape header into the saved cookies file,
+/// which yt-dlp then refused. Fix it in place at startup, best effort.
+Future<void> _repairLegacyCookieFile() async {
+  try {
+    final support = await getApplicationSupportDirectory();
+    await repairLegacyCookieFile(
+      File('${support.path}${Platform.pathSeparator}talos_cookies.txt'),
+    );
+  } catch (_) {
+    // Repair is best effort.
+  }
 }
 
 /// Weekly automatic backup when the user opted in. Writes the normal JSON

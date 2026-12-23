@@ -354,7 +354,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
           List<EmbeddedSubtitleTrack> embedded = const [];
           try {
             embedded = await TalosScope.read(context).engine
-                .embeddedSubtitleTracks(path);
+                .embeddedSubtitleTracks(
+                  path,
+                  ffmpegLocation: settings.ffmpegPath,
+                );
           } catch (_) {
             embedded = const [];
           }
@@ -961,6 +964,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     try {
       final engine = TalosScope.read(context).engine;
+      final ffmpegLocation =
+          TalosScope.read(context).settings.value.ffmpegPath;
       final cache = await getTemporaryDirectory();
       final dir = Directory(
         '${cache.path}${Platform.pathSeparator}talos-captions',
@@ -975,6 +980,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
         mediaPath: entry.filePath,
         streamIndex: index,
         outputPath: outputPath,
+        ffmpegLocation: ffmpegLocation,
       );
       if (!ok) return null;
       return CaptionTrack(

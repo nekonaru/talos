@@ -55,15 +55,20 @@ class UnsupportedEngine implements TalosEngine {
   Future<void> cancelCustomCommand() async {}
 
   @override
+  Future<String?> ffmpegPath(String configured) async => null;
+
+  @override
   Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
-    String filePath,
-  ) async => const [];
+    String filePath, {
+    String ffmpegLocation = '',
+  }) async => const [];
 
   @override
   Future<bool> extractEmbeddedSubtitle({
     required String mediaPath,
     required int streamIndex,
     required String outputPath,
+    String ffmpegLocation = '',
   }) async => false;
 }
 

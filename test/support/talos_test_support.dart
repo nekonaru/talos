@@ -118,7 +118,6 @@ class FakeEngine implements TalosEngine {
   Future<void> ensureReady({
     void Function(String phase, double fraction)? onPhase,
     bool force = false,
-    String channel = 'stable',
   }) async {}
 
   @override
@@ -137,15 +136,21 @@ class FakeEngine implements TalosEngine {
   FakeSession? lastSession;
 
   @override
+  Future<String?> ffmpegPath(String configured) async =>
+      configured.isNotEmpty ? configured : null;
+
+  @override
   Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
-    String filePath,
-  ) async => const [];
+    String filePath, {
+    String ffmpegLocation = '',
+  }) async => const [];
 
   @override
   Future<bool> extractEmbeddedSubtitle({
     required String mediaPath,
     required int streamIndex,
     required String outputPath,
+    String ffmpegLocation = '',
   }) async => false;
 
   @override

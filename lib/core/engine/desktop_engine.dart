@@ -158,6 +158,7 @@ class DesktopEngine implements TalosEngine {
   /// aria2 is optional and only useful when its binary is actually on PATH.
   Future<bool> aria2Available() async => (await _onPath('aria2c')) != null;
 
+  @override
   Future<String?> ffmpegPath(String configured) async {
     if (configured.trim().isNotEmpty && File(configured.trim()).existsSync()) {
       return configured.trim();
@@ -217,10 +218,22 @@ class DesktopEngine implements TalosEngine {
     }
   }
 
+  /// The flag that prints a binary's version. FFmpeg (and ffprobe) reject
+  /// `--version` with exit code 8, so they need the single-dash form.
+  static String versionFlagFor(String binary) {
+    final name = binary
+        .split(RegExp(r'[/\\]'))
+        .last
+        .toLowerCase();
+    return name.startsWith('ffmpeg') || name.startsWith('ffprobe')
+        ? '-version'
+        : '--version';
+  }
+
   Future<String?> _versionOf(String binary) async {
     try {
       final result = await _runWithTimeout(binary, [
-        '--version',
+        versionFlagFor(binary),
       ], const Duration(seconds: 20));
       if (result.exitCode == 0) {
         final out = result.stdout.toString().trim();
@@ -659,8 +672,8 @@ class DesktopEngine implements TalosEngine {
 
   /// ffprobe sits next to ffmpeg in every bundle Talos manages, and on
   /// PATH it is found the same way. Null when neither exists.
-  Future<String?> _ffprobePath() async {
-    final ffmpeg = await ffmpegPath('');
+  Future<String?> _ffprobePath(String configuredFfmpeg) async {
+    final ffmpeg = await ffmpegPath(configuredFfmpeg);
     if (ffmpeg != null) {
       final sep = Platform.pathSeparator;
       final sibling = Platform.isWindows ? 'ffprobe.exe' : 'ffprobe';
@@ -672,11 +685,12 @@ class DesktopEngine implements TalosEngine {
 
   @override
   Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
-    String filePath,
-  ) async {
+    String filePath, {
+    String ffmpegLocation = '',
+  }) async {
     if (filePath.startsWith('content://')) return const [];
     try {
-      final ffprobe = await _ffprobePath();
+      final ffprobe = await _ffprobePath(ffmpegLocation);
       if (ffprobe == null) return const [];
       final result = await _runWithTimeout(ffprobe, [
         '-v',
@@ -698,10 +712,11 @@ class DesktopEngine implements TalosEngine {
     required String mediaPath,
     required int streamIndex,
     required String outputPath,
+    String ffmpegLocation = '',
   }) async {
     if (mediaPath.startsWith('content://')) return false;
     try {
-      final ffmpeg = await ffmpegPath('');
+      final ffmpeg = await ffmpegPath(ffmpegLocation);
       if (ffmpeg == null) return false;
       final output = File(outputPath);
       await output.parent.create(recursive: true);

@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.129.1
+
+Three core-path fixes: saved cookies now load in yt-dlp, managed FFmpeg is verified with the right flag, and downloads actually use the FFmpeg the app resolved.
+
+### Bug fixes
+
+- **Saved cookies were rejected by yt-dlp.** The cookie generator wrote `# Talos cookie export` as the first line, and yt-dlp refuses such a file ("does not look like a Netscape format cookies file"), which broke every probe and download after saving cookies. The export now starts with the Netscape magic header, cookie rows are built by a tested pure function (seven tab-separated fields, subdomain cookies keep their leading dot, domains are normalized to hostnames), and an old `talos_cookies.txt` with the wrong header is repaired at startup.
+- **Managed FFmpeg verification used the wrong flag.** FFmpeg rejects `--version` (exit code 8); it needs `-version`. On Windows this made every engine setup re-download FFmpeg and then fail with "Managed FFmpeg failed to start". The version flag is now chosen per binary (ffmpeg and ffprobe use `-version`).
+- **The resolved FFmpeg was ignored when downloading.** Availability only checked PATH, so a managed FFmpeg (or one set in Settings) was invisible: audio conversion, metadata, clips, SponsorBlock, and subtitle embedding were silently skipped. The download manager now asks the engine to resolve FFmpeg (configured path, then managed copy, then PATH), passes the result as `--ffmpeg-location`, and the embedded-subtitle and Diagnostics paths honor the configured binary too.
+
+### Improvements
+
+- **249 Dart tests and 15 Python tests passing**, analyzer clean and zero em/en dashes, including tests for the cookie file format and repair, the version flag choice, the FFmpeg location argument, and managed-copy preference.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.129.1-windows-x64.zip`. Linux: `Talos-v0.129.1-linux-x64.tar.gz`. macOS: `Talos-v0.129.1-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.129.0
 
 The player screen file is smaller too: its standalone widgets now live in a part file.

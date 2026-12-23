@@ -140,8 +140,9 @@ class AndroidEngine implements TalosEngine {
 
   @override
   Future<List<EmbeddedSubtitleTrack>> embeddedSubtitleTracks(
-    String filePath,
-  ) async {
+    String filePath, {
+    String ffmpegLocation = '',
+  }) async {
     if (filePath.startsWith('content://')) return const [];
     try {
       final raw = await _invoke<String>('list_subtitle_tracks', {
@@ -159,6 +160,7 @@ class AndroidEngine implements TalosEngine {
     required String mediaPath,
     required int streamIndex,
     required String outputPath,
+    String ffmpegLocation = '',
   }) async {
     if (mediaPath.startsWith('content://')) return false;
     try {
@@ -172,6 +174,11 @@ class AndroidEngine implements TalosEngine {
       return false;
     }
   }
+
+  /// Android merges with FFmpegKit inside the app; there is no spawnable
+  /// FFmpeg binary to point yt-dlp at.
+  @override
+  Future<String?> ffmpegPath(String configured) async => null;
 
   @override
   Stream<String> runCustomCommand(

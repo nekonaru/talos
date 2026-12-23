@@ -258,6 +258,7 @@ class DownloadRequest {
     String? outputFilename,
     bool clearOutputFilename = false,
     String? outputDir,
+    String? ffmpegPath,
     int? scheduledAtMs,
     bool clearSchedule = false,
   }) => DownloadRequest(
@@ -277,7 +278,7 @@ class DownloadRequest {
     playlistItems: playlistItems,
     playlistOrder: playlistOrder,
     includePlaylist: includePlaylist,
-    ffmpegPath: ffmpegPath,
+    ffmpegPath: ffmpegPath ?? this.ffmpegPath,
     sponsorBlockCategories: sponsorBlockCategories,
     cookiesPath: cookiesPath,
     subtitleLanguage: subtitleLanguage,

@@ -1245,7 +1245,12 @@ class DownloadManager extends ChangeNotifier {
     }
 
     final configuredFfmpeg = _settings.value.ffmpegPath.trim();
-    final ffmpegAvailable = await _ffmpegAvailable(configuredFfmpeg);
+    final ffmpeg = await _resolveFfmpeg(configuredFfmpeg);
+    // Hand the exact binary to the session so --ffmpeg-location matches
+    // what availability was decided on. The stored request is untouched.
+    final sessionRequest = ffmpeg.location.isEmpty
+        ? effectiveRequest
+        : effectiveRequest.copyWith(ffmpegPath: ffmpeg.location);
     if (task.pauseRequested && !task.cancelRequested) {
       await _finishPausedBeforeStart(task);
       return;
@@ -1256,8 +1261,8 @@ class DownloadManager extends ChangeNotifier {
     }
 
     final session = _engine.download(
-      effectiveRequest,
-      ffmpegAvailable: ffmpegAvailable,
+      sessionRequest,
+      ffmpegAvailable: ffmpeg.available,
     );
     // A cancel may have arrived while download() was starting the process.
     if (task.pauseRequested && !task.cancelRequested) {
@@ -1809,18 +1814,23 @@ class DownloadManager extends ChangeNotifier {
     return '$base(${DateTime.now().microsecondsSinceEpoch})';
   }
 
-  Future<bool> _ffmpegAvailable(String configured) async {
+  /// Resolves the FFmpeg a download will actually use: the configured path
+  /// first, then the app-managed copy, then PATH (the engine owns that order).
+  /// [location] is the binary to pass as --ffmpeg-location, empty when there
+  /// is none. Tests keep controlling availability through
+  /// [ffmpegProbeOverride].
+  Future<({bool available, String location})> _resolveFfmpeg(
+    String configured,
+  ) async {
     final override = ffmpegProbeOverride;
-    if (override != null) return override(configured);
-    if (configured.isNotEmpty) return File(configured).existsSync();
-    if (Platform.isAndroid || Platform.isIOS) return false;
-    try {
-      final probe = Platform.isWindows ? 'where.exe' : 'which';
-      final result = await Process.run(probe, ['ffmpeg']);
-      return result.exitCode == 0;
-    } catch (_) {
-      return false;
+    if (override != null) {
+      return (available: await override(configured), location: configured);
     }
+    if (Platform.isAndroid || Platform.isIOS) {
+      return (available: false, location: '');
+    }
+    final path = await _engine.ffmpegPath(configured) ?? '';
+    return (available: path.isNotEmpty, location: path);
   }
 
   Future<int?> _fileSize(String? path) async {
