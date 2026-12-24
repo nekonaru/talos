@@ -4,12 +4,49 @@ import 'models.dart';
 class CommandBuilder {
   const CommandBuilder._();
 
+  /// Non-empty custom header lines, trimmed.
+  static List<String> headerLines(String customHeaders) => [
+    for (final header in customHeaders.split(RegExp(r'\r?\n')))
+      if (header.trim().isNotEmpty) header.trim(),
+  ];
+
+  /// One yt-dlp config-file value, double-quoted. Newlines become spaces so
+  /// a value can never inject extra config lines, and backslash/quote are
+  /// escaped for the config parser's shlex-style reading.
+  static String _quoteConfigValue(String value) {
+    final clean = value.replaceAll(RegExp(r'[\r\n]'), ' ').trim();
+    final escaped = clean.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+    return '"$escaped"';
+  }
+
+  /// Config-file content carrying the proxy and custom headers, or null when
+  /// there is nothing secret to carry. On desktop the engine writes this to
+  /// a short-lived private file and passes --config-locations, so passwords
+  /// and tokens never appear in the yt-dlp process command line, where other
+  /// local processes can read them. Android runs yt-dlp in-process, so its
+  /// command line is never exposed that way and it keeps plain argv.
+  static String? secretsConfigContent({
+    required String proxy,
+    required String customHeaders,
+  }) {
+    final lines = <String>[];
+    if (proxy.trim().isNotEmpty) {
+      lines.add('--proxy ${_quoteConfigValue(proxy)}');
+    }
+    for (final header in headerLines(customHeaders)) {
+      lines.add('--add-headers ${_quoteConfigValue(header)}');
+    }
+    return lines.isEmpty ? null : '${lines.join('\n')}\n';
+  }
+
   /// Probe arguments. [transport] mirrors what a download would use, so a
   /// login-gated site can be inspected before anything is queued.
   static List<String> probeArgs(
     String url, {
     ProbeTransport transport = const ProbeTransport(),
+    String? secretsConfigPath,
   }) {
+    final viaConfig = secretsConfigPath != null;
     return [
       '--dump-single-json',
       '--flat-playlist',
@@ -19,7 +56,11 @@ class CommandBuilder {
       // as mojibake from the Windows console code page.
       '--encoding',
       'utf-8',
-      if (transport.proxy.isNotEmpty) ...['--proxy', transport.proxy],
+      if (viaConfig) ...['--config-locations', secretsConfigPath],
+      if (!viaConfig && transport.proxy.isNotEmpty) ...[
+        '--proxy',
+        transport.proxy,
+      ],
       if (transport.cookiesPath.isNotEmpty) ...[
         '--cookies',
         transport.cookiesPath,
@@ -28,8 +69,9 @@ class CommandBuilder {
         '--user-agent',
         transport.userAgent,
       ],
-      for (final header in transport.customHeaders.split(RegExp(r'\r?\n')))
-        if (header.trim().isNotEmpty) ...['--add-headers', header.trim()],
+      if (!viaConfig)
+        for (final header in headerLines(transport.customHeaders))
+          ...['--add-headers', header],
       if (transport.forceIpv4) '-4',
       '--',
       url,
@@ -39,8 +81,11 @@ class CommandBuilder {
   static List<String> downloadArgs(
     DownloadRequest request, {
     required bool ffmpegAvailable,
+    String? secretsConfigPath,
   }) {
+    final viaConfig = secretsConfigPath != null;
     final args = <String>[
+      if (viaConfig) ...['--config-locations', secretsConfigPath],
       '--newline',
       '--no-warnings',
       // Force UTF-8 output: on Windows, piped stdout otherwise uses the
@@ -120,9 +165,9 @@ class CommandBuilder {
     if (request.userAgent.isNotEmpty) {
       args.addAll(['--user-agent', request.userAgent]);
     }
-    for (final header in request.customHeaders.split(RegExp(r'\r?\n'))) {
-      if (header.trim().isNotEmpty) {
-        args.addAll(['--add-headers', header.trim()]);
+    if (!viaConfig) {
+      for (final header in headerLines(request.customHeaders)) {
+        args.addAll(['--add-headers', header]);
       }
     }
     if (request.formatSort.isNotEmpty) {
@@ -146,7 +191,9 @@ class CommandBuilder {
       args.addAll(['--download-sections', section]);
     }
 
-    if (request.proxy.isNotEmpty) args.addAll(['--proxy', request.proxy]);
+    if (!viaConfig && request.proxy.isNotEmpty) {
+      args.addAll(['--proxy', request.proxy]);
+    }
     if (request.rateLimit.isNotEmpty) args.addAll(['--limit-rate', request.rateLimit]);
     if (request.cookiesPath.isNotEmpty) args.addAll(['--cookies', request.cookiesPath]);
     // SponsorBlock chapter removal re-encodes with ffmpeg on some outputs.

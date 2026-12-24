@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 
 import 'package:archive/archive.dart';
 import 'package:archive/archive_io.dart';
@@ -139,6 +140,39 @@ class DesktopEngine implements TalosEngine {
     final dir = Directory('${support.path}${Platform.pathSeparator}bin');
     await dir.create(recursive: true);
     return dir;
+  }
+
+  /// Writes transport secrets (proxy credentials, custom headers) to a
+  /// random-named file in the app-private bin directory for one yt-dlp run,
+  /// so they travel via --config-locations instead of the process command
+  /// line. Unix permissions are tightened to owner-only on a best-effort
+  /// basis; Windows inherits the per-user app-data ACL. Returns null when
+  /// there is nothing secret to write. The caller deletes the file when the
+  /// run ends.
+  Future<File?> _writeSecretsConfig(String? content) async {
+    if (content == null) return null;
+    final dir = await _binDir;
+    final suffix = Random.secure().nextInt(1 << 32).toRadixString(16);
+    final file = File(
+      '${dir.path}${Platform.pathSeparator}secrets-$suffix.conf',
+    );
+    await file.writeAsString(content, flush: true);
+    if (!Platform.isWindows) {
+      try {
+        await Process.run('chmod', ['600', file.path]);
+      } catch (_) {
+        // Tightening is best effort; the directory is already per-user.
+      }
+    }
+    return file;
+  }
+
+  Future<void> _deleteSecretsConfig(File? file) async {
+    try {
+      await file?.delete();
+    } catch (_) {
+      // A leftover file in the app-private dir is harmless.
+    }
   }
 
   Future<String?> _managedYtdlpPath() async {
@@ -550,21 +584,35 @@ class DesktopEngine implements TalosEngine {
     if (binary == null) {
       throw const FileSystemException('yt-dlp is not available');
     }
-    final args = CommandBuilder.probeArgs(url, transport: transport);
-    final result = await _runWithTimeout(
-      binary,
-      args,
-      const Duration(seconds: 120),
+    final secrets = await _writeSecretsConfig(
+      CommandBuilder.secretsConfigContent(
+        proxy: transport.proxy,
+        customHeaders: transport.customHeaders,
+      ),
     );
-    if (result.exitCode != 0) {
-      final stderr = result.stderr.toString().trim();
-      throw StateError(
-        stderr.isNotEmpty
-            ? stderr
-            : 'yt-dlp exited with code ${result.exitCode}',
+    try {
+      final args = CommandBuilder.probeArgs(
+        url,
+        transport: transport,
+        secretsConfigPath: secrets?.path,
       );
+      final result = await _runWithTimeout(
+        binary,
+        args,
+        const Duration(seconds: 120),
+      );
+      if (result.exitCode != 0) {
+        final stderr = result.stderr.toString().trim();
+        throw StateError(
+          stderr.isNotEmpty
+              ? stderr
+              : 'yt-dlp exited with code ${result.exitCode}',
+        );
+      }
+      return parseProbeJson(result.stdout.toString());
+    } finally {
+      await _deleteSecretsConfig(secrets);
     }
-    return parseProbeJson(result.stdout.toString());
   }
 
   @override
@@ -767,6 +815,7 @@ class _DesktopDownloadSession implements TalosDownloadSession {
     // This runs unawaited from the constructor. Every path, including a
     // decoder error on non-UTF-8 output, must complete the outcome or the
     // sequential queue would wait forever on this task.
+    File? secretsFile;
     try {
       final binary = await _engine.ytdlpPath();
       if (binary == null) {
@@ -777,9 +826,16 @@ class _DesktopDownloadSession implements TalosDownloadSession {
         _finish(SessionOutcome(error: 'aria2c is not installed'));
         return;
       }
+      secretsFile = await _engine._writeSecretsConfig(
+        CommandBuilder.secretsConfigContent(
+          proxy: _request.proxy,
+          customHeaders: _request.customHeaders,
+        ),
+      );
       final args = CommandBuilder.downloadArgs(
         _request,
         ffmpegAvailable: ffmpegAvailable,
+        secretsConfigPath: secretsFile?.path,
       );
       _process = await Process.start(binary, args);
       // A cancel can arrive while Process.start was pending. Kill immediately
@@ -843,6 +899,7 @@ class _DesktopDownloadSession implements TalosDownloadSession {
         ),
       );
     } finally {
+      await _engine._deleteSecretsConfig(secretsFile);
       if (!_outcomeCompleter.isCompleted) {
         _finish(
           SessionOutcome(
