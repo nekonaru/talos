@@ -380,6 +380,16 @@ void main() {
       }
       expect(DesktopEngine.pinnedEngineVersion, matches(RegExp(r'^\d{4}\.\d{2}\.\d{2}$')));
     });
+
+    test('managed FFmpeg is a pinned versioned build, not rolling latest', () {
+      expect(DesktopEngine.pinnedFfmpegSha256, matches(RegExp(r'^[0-9a-f]{64}$')));
+      expect(DesktopEngine.pinnedFfmpegVersion, matches(RegExp(r'^\d+\.\d+(\.\d+)?$')));
+      // The URL must name the pinned version, so an upstream "latest"
+      // publish cannot change what gets downloaded under a pinned hash.
+      expect(DesktopEngine.pinnedFfmpegUrl,
+          contains('ffmpeg-${DesktopEngine.pinnedFfmpegVersion}-essentials_build.zip'));
+      expect(DesktopEngine.pinnedFfmpegUrl, startsWith('https://www.gyan.dev/'));
+    });
   });
 
   group('tokenizeArgs', () {

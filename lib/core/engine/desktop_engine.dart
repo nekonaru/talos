@@ -80,6 +80,20 @@ class DesktopEngine implements TalosEngine {
         'e8665ed64d6b9172773e812f891fb707a0cb1ee8d9ef4fc1acb00cabee4c5256',
   };
 
+  /// The managed Windows FFmpeg build Talos downloads on first use. It is a
+  /// specific gyan.dev essentials build, not the rolling "latest", and its
+  /// SHA-256 is compiled into the app (taken from that build's published
+  /// .sha256 and verified against a local download), so a tampered download
+  /// fails closed instead of trusting a checksum fetched from the same host
+  /// as the binary. FFmpeg updates arrive with Talos releases, like the
+  /// yt-dlp pin above. An already working managed copy is left untouched.
+  static const String pinnedFfmpegVersion = '9.0.2';
+  static const String pinnedFfmpegUrl =
+      'https://www.gyan.dev/ffmpeg/builds/packages/'
+      'ffmpeg-9.0.2-essentials_build.zip';
+  static const String pinnedFfmpegSha256 =
+      '60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba';
+
   /// The custom command currently running, so an explicit cancel can stop it
   /// even before the UI cancels its stream.
   Process? _customProcess;
@@ -257,36 +271,6 @@ class DesktopEngine implements TalosEngine {
       ffmpegPath: ffmpeg,
       managed: managed != null,
     );
-  }
-
-  /// Fetches a small text resource, failing hard when unavailable.
-  Future<String> _fetchString(String url) async {
-    final client = HttpClient();
-    try {
-      final request = await client.getUrl(Uri.parse(url));
-      request.headers.set('user-agent', 'Talos/${TalosInfo.appVersion}');
-      final response = await request.close().timeout(
-        const Duration(seconds: 30),
-      );
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw HttpException(
-          'Download failed with status ${response.statusCode}',
-          uri: Uri.parse(url),
-        );
-      }
-      // Small metadata only: time each chunk and cap the total size so a
-      // stalled or hostile server cannot hang startup or exhaust memory.
-      final bytes = <int>[];
-      await for (final chunk in response.timeout(const Duration(seconds: 30))) {
-        bytes.addAll(chunk);
-        if (bytes.length > 5 * 1024 * 1024) {
-          throw HttpException('Response too large', uri: Uri.parse(url));
-        }
-      }
-      return utf8.decode(bytes);
-    } finally {
-      client.close();
-    }
   }
 
   /// Upper bound for one managed binary download (yt-dlp or FFmpeg). The
@@ -491,19 +475,9 @@ class DesktopEngine implements TalosEngine {
       return;
     }
 
-    const url =
-        'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip';
-    // The zip is a rolling "latest" build, so its hash changes with every
-    // FFmpeg release. Fetch the matching checksum instead of pinning a value
-    // that goes stale on the next publish.
-    final expectedSha256 = (await _fetchString('$url.sha256'))
-        .trim()
-        .toLowerCase();
-    if (expectedSha256.length != 64) {
-      throw StateError(
-        'Managed FFmpeg checksum is unavailable. Install FFmpeg manually and set its path in Settings, or try again later.',
-      );
-    }
+    // Pinned versioned build: verify against the hash in the app, never a
+    // checksum fetched from the same host as the binary.
+    const url = pinnedFfmpegUrl;
     onPhase?.call('ffmpeg-download', 0);
 
     final tmp = File(
@@ -517,9 +491,9 @@ class DesktopEngine implements TalosEngine {
         (fraction) => onPhase?.call('ffmpeg-download', fraction),
       );
       final digest = await _fileDigest(tmp);
-      if (digest != expectedSha256) {
+      if (digest != pinnedFfmpegSha256) {
         throw StateError(
-          'Managed FFmpeg failed checksum verification. Install FFmpeg manually and set its path in Settings, or try again later.',
+          'Managed FFmpeg failed checksum verification. Install FFmpeg manually and set its path in Settings, update Talos, or try again later.',
         );
       }
       // Decode and extract on another isolate: decompressing two ~80 MB
