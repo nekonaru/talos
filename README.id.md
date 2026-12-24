@@ -251,9 +251,9 @@
 1. Buka halaman [Releases](https://github.com/nekonaru/talos/releases)
 2. Unduh file untuk platformmu:
    - Android: `app-release.apk` (universal, untuk perangkat Android 64-bit)
-   - Windows: `Talos-v0.134.0-windows-x64.zip`
-   - Linux: `Talos-v0.134.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.134.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
+   - Windows: `Talos-v0.135.0-windows-x64.zip`
+   - Linux: `Talos-v0.135.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.135.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka)
 3. Khusus Android: buka APK, izinkan instalasi dari sumber tidak dikenal bila ditanya, berikan izin notifikasi
 
 > [!NOTE]
@@ -375,7 +375,7 @@ Talos hanya online untuk mengambil media yang kamu minta dan untuk mengirim requ
 | Metadata dan thumbnail | Situs yang sedang kamu unduh |
 | Cookies | File cookies.txt milikmu sendiri, bila diatur |
 | Pemeriksaan pembaruan aplikasi | GitHub Releases API proyek ini, hanya saat kamu mengetuk Cek pembaruan di Pengaturan |
-| Pembaruan engine terkelola | Rilis GitHub yt-dlp, dan file checksum FFmpeg gyan.dev di Windows, hanya saat kamu memperbaiki atau memperbarui engine di Pengaturan. FFmpeg terkelola di Windows adalah build essentials GPLv3 dari gyan.dev, dijalankan sebagai proses terpisah (tidak pernah di-link ke Talos); pasang FFmpeg sendiri bila kamu menginginkan lisensi lain |
+| Pembaruan engine terkelola | Rilis GitHub yt-dlp, dan build FFmpeg gyan.dev berversi yang di-pin di Windows (SHA-256-nya ada di dalam Talos), hanya saat kamu memperbaiki atau memperbarui engine di Pengaturan. FFmpeg terkelola adalah build essentials GPLv3, dijalankan sebagai proses terpisah (tidak pernah di-link ke Talos); pasang FFmpeg sendiri bila kamu menginginkan lisensi lain |
 
 > [!NOTE]
 > Talos tidak mengunggah unduhan atau data kamu ke mana pun. Unduhan berjalan langsung dari situs sumber ke perangkatmu.

@@ -251,9 +251,9 @@
 1. Open the [Releases](https://github.com/nekonaru/talos/releases) page
 2. Download the file for your platform:
    - Android: `app-release.apk` (universal, for 64-bit Android devices)
-   - Windows: `Talos-v0.134.0-windows-x64.zip`
-   - Linux: `Talos-v0.134.0-linux-x64.tar.gz`
-   - macOS: `Talos-v0.134.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
+   - Windows: `Talos-v0.135.0-windows-x64.zip`
+   - Linux: `Talos-v0.135.0-linux-x64.tar.gz`
+   - macOS: `Talos-v0.135.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch)
 3. Android only: open the APK, allow installs from unknown sources if asked, grant notification permission
 
 > [!NOTE]
@@ -375,7 +375,7 @@ Talos only goes online to fetch the media you ask for and to send anonymous requ
 | Metadata and thumbnails | The site you are downloading from |
 | Cookies | Your own cookies.txt file, if configured |
 | App update checks | GitHub Releases API for this project, only when you tap Check for updates in Settings |
-| Managed engine updates | yt-dlp GitHub releases, and the gyan.dev FFmpeg checksum file on Windows, only when you repair or update the engine in Settings. The managed FFmpeg on Windows is the GPLv3 essentials build from gyan.dev, run as a separate process (never linked into Talos); install your own FFmpeg if you prefer another license |
+| Managed engine updates | yt-dlp GitHub releases, and a pinned versioned gyan.dev FFmpeg build on Windows (its SHA-256 is compiled into Talos), only when you repair or update the engine in Settings. The managed FFmpeg is the GPLv3 essentials build, run as a separate process (never linked into Talos); install your own FFmpeg if you prefer another license |
 
 > [!NOTE]
 > Talos does not upload your downloads or data anywhere. Downloads go directly from the source site to your device.

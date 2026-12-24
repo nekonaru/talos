@@ -5,6 +5,19 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.135.0
+
+Unduhan FFmpeg terkelola di Windows kini di-pin ke satu build tertentu dengan checksum di dalam aplikasi.
+
+### Peningkatan
+
+- **Unduhan FFmpeg di-pin dan diverifikasi di dalam aplikasi.** Pengguna Windows yang membiarkan Talos mengambil salinan FFmpeg terkelola sebelumnya menerima build "terbaru" yang bergulir dari gyan.dev, diperiksa terhadap file checksum dari host yang sama dengan binary-nya. Talos kini mengunduh satu build bernama (ffmpeg 9.0.2 essentials) dan memverifikasinya terhadap SHA-256 yang ada di dalam aplikasi, diambil dari checksum terbitan build itu dan dikonfirmasi lewat unduhan lokal penuh, sehingga manipulasi saat unduhan gagal dengan aman. Update FFmpeg kini datang lewat rilis Talos, sama seperti pin engine yt-dlp. Salinan terkelola yang sudah berfungsi tidak diubah, dan kamu tetap bisa memasang FFmpeg sendiri dan menunjukkannya di Pengaturan.
+- **268 test Dart dan 18 test Python lulus**, analyzer bersih, dan nol em/en dash, termasuk test bahwa URL FFmpeg menyebut versi yang di-pin dan tetap di gyan.dev lewat HTTPS.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.135.0-windows-x64.zip`. Linux: `Talos-v0.135.0-linux-x64.tar.gz`. macOS: `Talos-v0.135.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.134.0
 
 Ekspor backup kini menyembunyikan rahasia secara default: password proxy dan header kustom dihapus kecuali kamu mencentang kotaknya.
