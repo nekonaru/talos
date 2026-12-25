@@ -5,6 +5,19 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.137.0
+
+Di Android, provider berbagi file kini hanya mengekspos unduhan selesai, bukan seluruh folder privat aplikasi.
+
+### Peningkatan
+
+- **FileProvider dipersempit ke output unduhan.** Talos mengekspos file ke aplikasi lain (buka dengan, lembar bagikan) lewat FileProvider Android, dan konfigurasinya sebelumnya memberikan seluruh folder internal dan seluruh folder cache. Root internal itu juga menampung pengaturan, riwayat, dan file cookies hasil salinan, jadi bug atau fitur masa depan yang menyerahkan path sembarang ke provider bisa membocorkannya. Provider kini hanya mengekspos subfolder unduhan Talos di penyimpanan internal, dan tetap menyimpan entri Download/Talos publik untuk instalasi lama. File cache (sidecar caption hasil ekstrak) dikonsumsi di dalam Talos saja dan tidak lagi diekspos sama sekali. Buka dan bagikan unduhan selesai berfungsi seperti sebelumnya; unduhan SAF dan MediaStore sejak awal berupa URI konten dan tidak berubah. Sebuah test menjaga XML ini agar path selebar root tidak kembali masuk.
+- **272 test Dart dan 18 test Python lulus**, analyzer bersih, dan nol em/en dash.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.137.0-windows-x64.zip`. Linux: `Talos-v0.137.0-linux-x64.tar.gz`. macOS: `Talos-v0.137.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.136.0
 
 Di desktop, password proxy dan token header kustom kini tidak lagi muncul di command line proses yt-dlp.

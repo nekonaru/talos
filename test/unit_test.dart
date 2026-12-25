@@ -858,6 +858,22 @@ void main() {
   });
 
 
+  test('Android FileProvider exposes only download outputs, never roots', () {
+    final xml = File(
+      'android/app/src/main/res/xml/file_paths.xml',
+    ).readAsStringSync();
+    // No entry may expose a whole storage root again: the internal files
+    // root holds settings, history and the cookies file.
+    expect(xml, isNot(contains('path="."')));
+    expect(xml, isNot(contains('path=""')));
+    // The only internal exposure is the finished-downloads subfolder.
+    expect(xml, contains('path="Talos/"'));
+    // Cache (caption sidecars) is consumed in-process, never shared.
+    expect(xml, isNot(contains('<cache-path')));
+    // Legacy public downloads stay covered for open/share.
+    expect(xml, contains('path="Download/Talos"'));
+  });
+
   test('presetForUrl matches exact and parent hosts only', () {
     DownloadPreset preset(String id, String pattern) => DownloadPreset(
       id: id,
