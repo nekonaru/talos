@@ -392,6 +392,74 @@ void main() {
     });
   });
 
+  group('secrets via config file', () {
+    DownloadRequest secretRequest() => DownloadRequest(
+      url: 'https://example.invalid/v',
+      videoMode: true,
+      outputDir: 'out',
+      proxy: 'http://user:pass@127.0.0.1:8080',
+      customHeaders: 'Authorization: Bearer secret-token',
+    );
+
+    test('config content carries proxy and headers, quoted', () {
+      final content = CommandBuilder.secretsConfigContent(
+        proxy: 'http://user:pass@127.0.0.1:8080',
+        customHeaders: 'Authorization: Bearer secret-token\nX-Test: a "b" c',
+      );
+      expect(
+        content,
+        '--proxy "http://user:pass@127.0.0.1:8080"\n'
+        '--add-headers "Authorization: Bearer secret-token"\n'
+        '--add-headers "X-Test: a \\"b\\" c"\n',
+      );
+      // Nothing secret means no file at all.
+      expect(
+        CommandBuilder.secretsConfigContent(proxy: '', customHeaders: ' \n'),
+        isNull,
+      );
+      // A newline inside a value cannot inject extra config lines.
+      final sneaky = CommandBuilder.secretsConfigContent(
+        proxy: 'http://h:1\n--exec evil',
+        customHeaders: '',
+      );
+      expect(sneaky, isNot(contains('\n--exec')));
+    });
+
+    test('with a config path, secrets leave argv entirely', () {
+      final args = CommandBuilder.downloadArgs(
+        secretRequest(),
+        ffmpegAvailable: true,
+        secretsConfigPath: '/private/secrets.conf',
+      );
+      expect(args, containsAll(['--config-locations', '/private/secrets.conf']));
+      expect(args, isNot(contains('--proxy')));
+      expect(args, isNot(contains('--add-headers')));
+      expect(args.join(' '), isNot(contains('pass@')));
+      expect(args.join(' '), isNot(contains('secret-token')));
+
+      final probe = CommandBuilder.probeArgs(
+        'https://example.invalid/v',
+        transport: const ProbeTransport(
+          proxy: 'http://user:pass@127.0.0.1:8080',
+          customHeaders: 'Authorization: Bearer secret-token',
+        ),
+        secretsConfigPath: '/private/secrets.conf',
+      );
+      expect(probe.join(' '), isNot(contains('pass@')));
+      expect(probe.join(' '), isNot(contains('secret-token')));
+    });
+
+    test('without a config path (Android in-process), argv is unchanged', () {
+      final args = CommandBuilder.downloadArgs(
+        secretRequest(),
+        ffmpegAvailable: true,
+      );
+      expect(args, isNot(contains('--config-locations')));
+      expect(args, containsAll(['--proxy', 'http://user:pass@127.0.0.1:8080']));
+      expect(args, contains('Authorization: Bearer secret-token'));
+    });
+  });
+
   group('tokenizeArgs', () {
     test('splits plain arguments', () {
       expect(CommandBuilder.tokenizeArgs('-x --audio-format mp3 {url}'),

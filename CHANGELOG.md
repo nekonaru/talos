@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.136.0
+
+On desktop, your proxy password and custom header tokens no longer appear in the yt-dlp process command line.
+
+### Improvements
+
+- **Secrets travel by config file on desktop.** The proxy URL (which can contain a password) and custom headers (which can carry tokens) were previously passed as command-line arguments to the yt-dlp process, where any other local process on Windows, macOS, or Linux can read them from the process list. Desktop probe and download runs now write those values to a short-lived file in the app's private folder, pass it with --config-locations, and delete the file when the run ends, so the secrets never enter the command line. This was verified against the pinned yt-dlp binary: a config pointing at a dead proxy produced the matching proxy connection error. Android runs the engine in-process, so its command line never exposed these values and is unchanged. No behavior changes otherwise: the same proxy and headers are used, just through the file.
+- **271 Dart tests and 18 Python tests passing**, analyzer clean and zero em/en dashes, including tests that secrets leave argv entirely when the config path is used, and that the config content is quoted so a crafted value cannot inject extra options.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.136.0-windows-x64.zip`. Linux: `Talos-v0.136.0-linux-x64.tar.gz`. macOS: `Talos-v0.136.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.135.0
 
 The managed Windows FFmpeg download is now pinned to a specific build with its checksum inside the app.

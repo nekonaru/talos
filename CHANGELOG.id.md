@@ -5,6 +5,19 @@ Semua perubahan penting pada proyek ini didokumentasikan di file ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versi terbaru ada di atas.
 
+## v0.136.0
+
+Di desktop, password proxy dan token header kustom kini tidak lagi muncul di command line proses yt-dlp.
+
+### Peningkatan
+
+- **Rahasia dikirim lewat file config di desktop.** URL proxy (yang bisa berisi password) dan header kustom (yang bisa membawa token) sebelumnya dikirim sebagai argumen command line ke proses yt-dlp, tempat proses lokal lain di Windows, macOS, atau Linux bisa membacanya dari daftar proses. Probe dan unduhan desktop kini menulis nilai itu ke file sementara di folder privat aplikasi, meneruskannya dengan --config-locations, dan menghapus file itu saat run selesai, sehingga rahasia tidak pernah masuk ke command line. Ini terverifikasi terhadap binary yt-dlp yang di-pin: config yang menunjuk ke proxy mati menghasilkan error koneksi proxy yang cocok. Android menjalankan engine di dalam proses, jadi command line-nya tidak pernah mengekspos nilai ini dan tidak berubah. Tidak ada perubahan perilaku lain: proxy dan header yang sama dipakai, hanya lewat file.
+- **271 test Dart dan 18 test Python lulus**, analyzer bersih, dan nol em/en dash, termasuk test bahwa rahasia meninggalkan argv sepenuhnya saat path config dipakai, dan isi config di-quote sehingga nilai rekayasa tidak bisa menyisipkan opsi tambahan.
+
+### Download / Instalasi
+
+Download file sesuai platformmu dari Assets di bawah ini. Android: `app-release.apk`. Windows: `Talos-v0.136.0-windows-x64.zip`. Linux: `Talos-v0.136.0-linux-x64.tar.gz`. macOS: `Talos-v0.136.0-macos.zip` (tidak ditandatangani; izinkan di Gatekeeper saat pertama kali dibuka). Membutuhkan Android 7.0 (API 24), Windows 10, macOS 10.15, atau Linux dengan GTK3 terbaru.
+
 ## v0.135.0
 
 Unduhan FFmpeg terkelola di Windows kini di-pin ke satu build tertentu dengan checksum di dalam aplikasi.
