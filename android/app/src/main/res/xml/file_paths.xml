@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <files-path name="app_files" path="." />
-    <cache-path name="app_cache" path="." />
+    <!-- Only the download-output subfolder of internal files is exposed
+         through the FileProvider (open/share of finished downloads). The
+         files root also holds settings, history, the cookies file and
+         imported copies, none of which may ever be handed to another app.
+         Cache files (caption sidecars) are consumed in-process only, so
+         no cache-path entry is declared. -->
+    <files-path name="app_files" path="Talos/" />
     <external-path name="external_files" path="Download/Talos" />
 </paths>

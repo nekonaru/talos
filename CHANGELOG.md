@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Newest version on top.
 
+## v0.137.0
+
+On Android, the file-sharing provider now exposes only finished downloads instead of your whole private app folder.
+
+### Improvements
+
+- **FileProvider narrowed to download outputs.** Talos exposes files to other apps (open with, share sheet) through an Android FileProvider, and its configuration previously granted both the entire internal files folder and the entire cache folder. That internal root also holds your settings, history, and the copied cookies file, so a bug or a future feature handing an arbitrary path to the provider could have leaked them. The provider now exposes only the Talos downloads subfolder inside internal storage, and keeps the public Download/Talos entry for legacy installs. Cache files (extracted caption sidecars) are consumed inside Talos only and are no longer exposed at all. Open and share of finished downloads work as before; SAF and MediaStore downloads were already content URIs and are untouched. A test guards the XML so a root-wide path cannot creep back.
+- **272 Dart tests and 18 Python tests passing**, analyzer clean and zero em/en dashes.
+
+### Download / Install
+
+Download the file for your platform from Assets below. Android: `app-release.apk`. Windows: `Talos-v0.137.0-windows-x64.zip`. Linux: `Talos-v0.137.0-linux-x64.tar.gz`. macOS: `Talos-v0.137.0-macos.zip` (unsigned; allow it in Gatekeeper on first launch). Requires Android 7.0 (API 24), Windows 10, macOS 10.15, or a recent GTK3 Linux build.
+
 ## v0.136.0
 
 On desktop, your proxy password and custom header tokens no longer appear in the yt-dlp process command line.
