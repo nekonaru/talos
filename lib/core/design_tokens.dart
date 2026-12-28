@@ -15,12 +15,19 @@ abstract final class TalosSpacing {
 }
 
 abstract final class TalosRadius {
-  static const double chip = 8;
-  static const double button = 12;
-  static const double card = 16;
-  static const double sheet = 20;
-  static const double dialog = 20;
-  static const double input = 14;
+  // A softer, more modern scale: cards, sheets and dialogs share one
+  // generous radius, controls sit between the chips and the cards.
+  static const double chip = 12;
+  static const double button = 16;
+  static const double card = 20;
+  static const double sheet = 24;
+  static const double dialog = 24;
+  static const double input = 16;
+  // Small radii for tracks, thumbnails and chart bars. These match the
+  // values the screens already used so the swap stays visually neutral.
+  static const double progress = 4;
+  static const double thumbnail = 10;
+  static const double chart = 6;
 }
 
 /// Width breakpoints in logical pixels, shared by the shell and screens so
@@ -52,9 +59,10 @@ abstract final class TalosTypeScale {
   static const double labelSmall = 11;
 }
 
-// No elevation token class: surfaces are flat (outlined cards, tonal
-// containers) and Material elevation handles what little shadow exists,
-// so a hand-rolled shadow scale would only drift from the theme.
+// No elevation token class: surfaces are flat (tonal cards without
+// outline sides, tonal containers) and Material elevation handles what
+// little shadow exists, so a hand-rolled shadow scale would only drift
+// from the theme.
 
 abstract final class TalosOpacity {
   static const double disabled = 0.38;

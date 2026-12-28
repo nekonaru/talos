@@ -305,7 +305,7 @@ class _TaskCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(TalosRadius.progress),
                 child: Semantics(
                   // Semantics reads the target value, not the tween, so a
                   // screen reader never announces an in-between number.
@@ -445,7 +445,7 @@ class _HistoryCard extends StatelessWidget {
       child: InkWell(
         onTap: selectionMode ? onToggleSelection : onOpen,
         onLongPress: onLongPress,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(TalosRadius.card),
         child: ListTile(
           dense: compact,
           leading: selectionMode
@@ -843,7 +843,7 @@ class _ThumbnailLeading extends StatelessWidget {
     return Hero(
       tag: historyHeroTag(entry.id, source: 'downloads'),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(TalosRadius.thumbnail),
         child: SizedBox(
           width: 48,
           height: 48,

@@ -210,8 +210,9 @@ class _TalosShellState extends State<TalosShell>
   }
 
   /// Shared-axis style transition for tab switches: a short directional
-  /// slide with a fade. The [pages] child is passed through untouched, so
-  /// IndexedStack keeps every page's State alive across switches.
+  /// slide with a fade and a subtle settle into place. The [pages] child
+  /// is passed through untouched, so IndexedStack keeps every page's
+  /// State alive across switches.
   Widget _animatedPages(Widget pages) {
     return AnimatedBuilder(
       animation: _tabTransition,
@@ -220,12 +221,17 @@ class _TalosShellState extends State<TalosShell>
         final t = TalosMotion.emphasizedCurve.transform(_tabTransition.value);
         return Opacity(
           opacity: 0.35 + 0.65 * t,
-          child: Transform.translate(
-            offset: Offset(
-              TalosMotion.sharedAxisTravel * _direction * (1 - t),
-              0,
+          child: Transform.scale(
+            // Ease slightly into place so the tab switch reads as a
+            // settle instead of a hard cut.
+            scale: 0.96 + 0.04 * t,
+            child: Transform.translate(
+              offset: Offset(
+                TalosMotion.sharedAxisTravel * _direction * (1 - t),
+                0,
+              ),
+              child: child,
             ),
-            child: child,
           ),
         );
       },

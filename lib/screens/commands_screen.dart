@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../app_scope.dart';
 import '../core/command_template_store.dart';
+import '../core/design_tokens.dart';
 import '../gen/app_localizations.dart';
 
 class CommandsScreen extends StatefulWidget {
@@ -148,7 +149,9 @@ class _CommandsScreenState extends State<CommandsScreen> {
     try {
       final data = await Clipboard.getData(Clipboard.kTextPlain);
       final text = data?.text?.trim() ?? '';
-      if (text.startsWith('http://') || text.startsWith('https://')) initialUrl = text;
+      if (text.startsWith('http://') || text.startsWith('https://')) {
+        initialUrl = text;
+      }
     } catch (_) {
       // Clipboard access is best effort.
     }
@@ -402,7 +405,7 @@ class _RunOutputDialogState extends State<_RunOutputDialog> {
         child: Container(
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(TalosRadius.chip),
           ),
           padding: const EdgeInsets.all(12),
           child: lines.isEmpty
