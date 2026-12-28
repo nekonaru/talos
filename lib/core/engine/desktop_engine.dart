@@ -58,7 +58,7 @@ class DesktopEngine implements TalosEngine {
   /// identically. Engine updates arrive with Talos releases instead of
   /// tracking a rolling "latest", so a compromised upstream release
   /// cannot silently become the binary this app installs.
-  static const String pinnedEngineVersion = '2026.11.23';
+  static const String pinnedEngineVersion = '2026.12.12';
 
   /// SHA-256 of each pinned asset, taken from the release's
   /// SHA2-256SUMS (also mirrored in GitHub's asset metadata). The hashes
@@ -66,19 +66,19 @@ class DesktopEngine implements TalosEngine {
   /// time fails closed.
   static const Map<String, String> pinnedEngineSha256 = {
     'yt-dlp.exe':
-        '622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c',
+        '4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6',
     'yt-dlp_macos':
-        '57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb',
+        '1f5896e8d8f6a29c97ce1b9831923284cbe852d086a52b9d7286065e5bbed619',
     'yt-dlp_linux':
-        '249ddb058234276bc449b9cd9492aad9f133bda5923c61a9e39983ae114ef17d',
+        '57fb976d662123be366065e364f0f4a8924007c2988c7b1ca3b309201333cc7a',
     'yt-dlp_linux_aarch64':
-        'fb847a2e4a9ddc8cf5fcfb4bb7f42ba8969ecf72068def0278074f9d300bd13c',
+        '13bfe554bc33a4c476a57f95484ddc3003a67d57381002ce2193005b84cbb81a',
     'yt-dlp_linux_armv7l.zip':
-        'c1d68a42061c42fe7e1563593e9cf450849032efde9fc3ef823708b36b829e48',
+        'ae920825cc2b69037fc362721f50d004a197aafd9a6ed06fe2ef6e7dc0920c72',
     'yt-dlp_musllinux':
-        '2c8e854c85f713bee8fa654ba40f39952f0885d9581b90fe7c911ffa56ee2366',
+        'ef3fa2279d4376927febe79aecae088d51b5ee45497c026f7cde650d3f0afbdc',
     'yt-dlp':
-        'e8665ed64d6b9172773e812f891fb707a0cb1ee8d9ef4fc1acb00cabee4c5256',
+        '64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf',
   };
 
   /// The managed Windows FFmpeg build Talos downloads on first use. It is a

@@ -117,7 +117,7 @@ chaquopy {
             // Keep this pin aligned with DesktopEngine.pinnedEngineVersion
             // (lib/core/engine/desktop_engine.dart): both platforms ship
             // the same yt-dlp release and update with Talos releases.
-            install("yt-dlp==2026.11.23")
+            install("yt-dlp==2026.12.12")
         }
     }
 }
