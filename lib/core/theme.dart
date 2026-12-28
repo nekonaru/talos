@@ -193,7 +193,6 @@ class TalosTheme {
         color: palette.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(TalosRadius.card),
-          side: BorderSide(color: palette.outline),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -212,7 +211,7 @@ class TalosTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(TalosRadius.input),
-          borderSide: BorderSide(color: accentMain, width: 1.6),
+          borderSide: BorderSide(color: accentMain, width: 2),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(

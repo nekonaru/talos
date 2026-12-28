@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../app_scope.dart';
 import '../core/command_template_store.dart';
+import '../core/design_tokens.dart';
 import '../gen/app_localizations.dart';
 
 class CommandsScreen extends StatefulWidget {
@@ -402,7 +403,7 @@ class _RunOutputDialogState extends State<_RunOutputDialog> {
         child: Container(
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(TalosRadius.chip),
           ),
           padding: const EdgeInsets.all(12),
           child: lines.isEmpty

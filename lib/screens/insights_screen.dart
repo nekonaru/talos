@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../app_scope.dart';
+import '../core/design_tokens.dart';
 import '../core/format.dart';
 import '../core/insights.dart';
 import '../core/history_store.dart';
@@ -390,7 +391,9 @@ class _InsightsScreenState extends State<InsightsScreen> {
                                       child: LinearProgressIndicator(
                                         value: fraction.clamp(0.0, 1.0),
                                         minHeight: 8,
-                                        borderRadius: BorderRadius.circular(4),
+                                        borderRadius: BorderRadius.circular(
+                                          TalosRadius.progress,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -827,7 +830,7 @@ class _ActivityBars extends StatelessWidget {
           color: empty
               ? theme.colorScheme.surfaceContainerHighest
               : theme.colorScheme.primary,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(TalosRadius.chart),
         ),
       ),
     );
@@ -894,7 +897,7 @@ class _ActivityHeatmap extends StatelessWidget {
                                 ? 0.3
                                 : 0.25 + 0.75 * (days[i] / max),
                           ),
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(TalosRadius.progress),
                   ),
                 ),
               ),
@@ -936,7 +939,7 @@ class _TypeRow extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         ClipRRect(
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(TalosRadius.progress),
           child: Semantics(
             label: label,
             value: '${(share.clamp(0.0, 1.0) * 100).round()}%',

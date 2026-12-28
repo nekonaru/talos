@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/design_tokens.dart';
 import '../core/history_store.dart';
 
 /// Thumbnail for a finished entry: network artwork decoded at display
@@ -22,7 +23,7 @@ class HistoryThumbnail extends StatelessWidget {
     if (url == null || url.isEmpty) return icon;
     final cache = (size * 2).round();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(TalosRadius.thumbnail),
       child: SizedBox(
         width: size,
         height: size,
