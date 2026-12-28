@@ -149,7 +149,9 @@ class _CommandsScreenState extends State<CommandsScreen> {
     try {
       final data = await Clipboard.getData(Clipboard.kTextPlain);
       final text = data?.text?.trim() ?? '';
-      if (text.startsWith('http://') || text.startsWith('https://')) initialUrl = text;
+      if (text.startsWith('http://') || text.startsWith('https://')) {
+        initialUrl = text;
+      }
     } catch (_) {
       // Clipboard access is best effort.
     }
