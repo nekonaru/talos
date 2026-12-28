@@ -851,19 +851,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 Text(
                   TalosInfo.appName.toUpperCase(),
                   style: theme.textTheme.displaySmall?.copyWith(
-                    letterSpacing: 10,
+                    letterSpacing: 6,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: TalosSpacing.sm),
                 Text(
                   l.tagline.toUpperCase(),
-                  style: theme.textTheme.bodySmall?.copyWith(letterSpacing: 2),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    letterSpacing: 1.2,
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: TalosSpacing.lg),
                 Container(
-                  height: 2,
+                  height: 4,
                   width: 56,
-                  color: theme.colorScheme.primary,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary,
+                    borderRadius: BorderRadius.circular(TalosRadius.button / 2),
+                  ),
                 ),
                 if (Platform.isAndroid &&
                     (_onWifi != null ||
@@ -1132,7 +1137,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                         const SizedBox(height: 12),
                         SizedBox(
-                          height: 52,
+                          height: 56,
                           child: FilledButton.icon(
                             onPressed:
                                 (_busy || (url.isEmpty && _linkStack.isEmpty))
@@ -1256,7 +1261,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               ].where((s) => s.isNotEmpty).join('  ·  '),
                               style: theme.textTheme.bodySmall,
                             ),
-                            trailing: const Icon(Icons.open_in_new, size: 18),
+                            trailing: const Icon(
+                              Icons.chevron_right,
+                              size: 18,
+                            ),
                             onTap: () => _openFile(entry),
                           ),
                         ),
@@ -1695,7 +1703,7 @@ class _EngineBanner extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(TalosRadius.input),
       ),
       child: Row(
         children: [
