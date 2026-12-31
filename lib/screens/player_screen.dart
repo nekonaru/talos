@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
 import '../app_scope.dart';
+import '../core/design_tokens.dart';
 import '../core/engine/engine.dart' show EmbeddedSubtitleTrack;
 import '../core/history_store.dart';
 import '../core/motion.dart';
@@ -1117,7 +1118,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                       color: Colors.black.withValues(
                                         alpha: 0.6,
                                       ),
-                                      borderRadius: BorderRadius.circular(8),
+                                      borderRadius: BorderRadius.circular(
+                                        TalosRadius.chip,
+                                      ),
                                     ),
                                     child: Text(
                                       _captionText,
@@ -1140,7 +1143,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: Colors.black.withValues(alpha: 0.6),
-                                    borderRadius: BorderRadius.circular(20),
+                                    borderRadius: BorderRadius.circular(
+                                      TalosRadius.dialog,
+                                    ),
                                   ),
                                   child: Text(
                                     _gestureLabel!,
@@ -1226,7 +1231,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                       child: Material(
                         color: Colors.white10,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(TalosRadius.card),
                         child: ListTile(
                           leading: const Icon(
                             Icons.skip_next_rounded,

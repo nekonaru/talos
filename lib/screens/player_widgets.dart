@@ -81,7 +81,7 @@ class _Artwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(18);
+    final borderRadius = BorderRadius.circular(TalosRadius.button);
     final fallback = Container(
       padding: EdgeInsets.all(size * 0.2),
       decoration: BoxDecoration(
