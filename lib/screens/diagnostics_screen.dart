@@ -115,7 +115,9 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
         child: const Icon(Icons.refresh),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        // Extra bottom room so the floating refresh button cannot cover the
+        // Copy action in the last (crash-log) card when fully scrolled.
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           SectionLabel(l.sessionSummary),
           Card(

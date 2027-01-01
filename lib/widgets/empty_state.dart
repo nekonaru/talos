@@ -26,56 +26,64 @@ class EmptyState extends StatelessWidget {
     // own semantics, and a label here would repeat them.
     return Semantics(
       container: true,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(TalosSpacing.xxl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Layered badge: a soft accent halo around the surface
-              // disc, so the icon reads as an illustration instead of a
-              // lone glyph. Decorative, hence excluded from semantics.
-              ExcludeSemantics(
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.10),
-                  ),
-                  child: Center(
+      // Scroll when large text makes the content taller than the viewport;
+      // the min-height constraint keeps it centered when it still fits.
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.all(TalosSpacing.xxl),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Layered badge: a soft accent halo around the surface
+                  // disc, so the icon reads as an illustration instead of a
+                  // lone glyph. Decorative, hence excluded from semantics.
+                  ExcludeSemantics(
                     child: Container(
-                      width: 64,
-                      height: 64,
+                      width: 96,
+                      height: 96,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: theme.colorScheme.surfaceContainerHighest,
+                        color: theme.colorScheme.primary.withValues(alpha: 0.10),
                       ),
-                      child: Icon(
-                        icon,
-                        size: 32,
-                        color: theme.colorScheme.primary,
+                      child: Center(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: theme.colorScheme.surfaceContainerHighest,
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 32,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: TalosSpacing.lg),
+                  Text(title, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: TalosSpacing.sm),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  if (actionLabel != null && onAction != null) ...[
+                    const SizedBox(height: TalosSpacing.lg),
+                    FilledButton.tonal(
+                      onPressed: onAction,
+                      child: Text(actionLabel!),
+                    ),
+                  ],
+                ],
               ),
-              const SizedBox(height: TalosSpacing.lg),
-              Text(title, style: theme.textTheme.titleMedium),
-              const SizedBox(height: TalosSpacing.sm),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall,
-              ),
-              if (actionLabel != null && onAction != null) ...[
-                const SizedBox(height: TalosSpacing.lg),
-                FilledButton.tonal(
-                  onPressed: onAction,
-                  child: Text(actionLabel!),
-                ),
-              ],
-            ],
+            ),
           ),
         ),
       ),

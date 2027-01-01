@@ -19,6 +19,7 @@ import '../core/engine/desktop_engine.dart';
 import '../core/motion.dart';
 import '../core/command_template_store.dart';
 import '../core/cookie_export.dart';
+import '../core/design_tokens.dart';
 import '../core/queue_store.dart';
 import '../core/settings_store.dart';
 import '../core/storage_cleanup.dart';
@@ -352,8 +353,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(notifications ? Icons.check_circle_outline : Icons.cancel_outlined,
-                    color: notifications ? Colors.green : Colors.red),
+                Icon(
+                  notifications
+                      ? Icons.check_circle_outline
+                      : Icons.cancel_outlined,
+                  color: notifications
+                      ? TalosStatusColors.successFor(
+                          Theme.of(dialogContext).brightness,
+                        )
+                      : TalosStatusColors.errorFor(
+                          Theme.of(dialogContext).brightness,
+                        ),
+                ),
                 const SizedBox(width: 8),
                 Expanded(child: Text(l.permissionNotifications)),
                 Text(notifications ? l.permissionGranted : l.permissionDenied),
@@ -362,8 +373,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Icon(storage ? Icons.check_circle_outline : Icons.cancel_outlined,
-                    color: storage ? Colors.green : Colors.red),
+                Icon(
+                  storage
+                      ? Icons.check_circle_outline
+                      : Icons.cancel_outlined,
+                  color: storage
+                      ? TalosStatusColors.successFor(
+                          Theme.of(dialogContext).brightness,
+                        )
+                      : TalosStatusColors.errorFor(
+                          Theme.of(dialogContext).brightness,
+                        ),
+                ),
                 const SizedBox(width: 8),
                 Expanded(child: Text(l.permissionStorage)),
                 Text(storage ? l.permissionGranted : l.permissionDenied),
@@ -1033,6 +1054,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               for (final entry in <(String, String)>[
                 (l.engine, SettingsSection.engine),
@@ -1930,6 +1952,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: const EdgeInsets.only(top: 8),
                     child: Wrap(
                       spacing: 10,
+                      runSpacing: 10,
                       children: [
                         for (final accent in TalosAccent.values)
                           _AccentDot(
@@ -2212,21 +2235,33 @@ class _AccentDot extends StatelessWidget {
       button: true,
       selected: selected,
       label: accent.name,
-      child: GestureDetector(
-        onTap: onTap,
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Center(
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: dotColor,
-                shape: BoxShape.circle,
-                border: Border.all(color: selected ? theme.colorScheme.primary : Colors.transparent, width: 3),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: InkWell(
+          excludeFromSemantics: true,
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: TalosSpacing.touchTarget,
+            height: TalosSpacing.touchTarget,
+            child: Center(
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected
+                        ? theme.colorScheme.primary
+                        : Colors.transparent,
+                    width: 3,
+                  ),
+                ),
+                child: selected
+                    ? Icon(Icons.check, size: 16, color: checkColor)
+                    : null,
               ),
-              child: selected ? Icon(Icons.check, size: 16, color: checkColor) : null,
             ),
           ),
         ),

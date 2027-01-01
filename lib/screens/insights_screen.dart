@@ -12,6 +12,7 @@ import '../core/history_store.dart';
 import '../core/motion.dart';
 import '../core/storage_bridge.dart';
 import '../gen/app_localizations.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/section_label.dart';
 
 // DateFormat construction is comparatively expensive and this widget can
@@ -164,15 +165,10 @@ class _InsightsScreenState extends State<InsightsScreen> {
         ],
       ),
       body: entries.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  l.noInsightsYet,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
+          ? EmptyState(
+              icon: Icons.insights_outlined,
+              title: l.insightsHint,
+              message: l.noInsightsYet,
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -791,10 +787,15 @@ class _ActivityBars extends StatelessWidget {
                       theme: theme,
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      labels[i],
-                      style: theme.textTheme.bodySmall,
-                      textAlign: TextAlign.center,
+                    // Scale the 3-letter label down instead of clipping at
+                    // the 2.0 text scale on narrow phones.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        labels[i],
+                        style: theme.textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ],
                 ),
@@ -820,9 +821,7 @@ class _ActivityBars extends StatelessWidget {
       height: 80,
       alignment: Alignment.bottomCenter,
       child: AnimatedContainer(
-        duration: motionEnabled(context)
-            ? TalosMotion.standard
-            : Duration.zero,
+        duration: motionEnabled(context) ? TalosMotion.standard : Duration.zero,
         curve: TalosMotion.standardCurve,
         width: double.infinity,
         height: height,

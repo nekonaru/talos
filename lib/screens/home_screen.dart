@@ -878,6 +878,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.only(top: 12),
                     child: Wrap(
                       spacing: 8,
+                      runSpacing: 8,
                       children: [
                         if (_onWifi != null)
                           Semantics(
@@ -1223,7 +1224,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       background: Container(
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.only(right: 20),
-                        color: theme.colorScheme.surfaceContainerHighest,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(TalosRadius.card),
+                        ),
                         child: Icon(
                           Icons.playlist_remove,
                           color: theme.colorScheme.onSurfaceVariant,
@@ -1261,10 +1265,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ].where((s) => s.isNotEmpty).join('  ·  '),
                               style: theme.textTheme.bodySmall,
                             ),
-                            trailing: const Icon(
-                              Icons.chevron_right,
-                              size: 18,
-                            ),
+                            trailing: const Icon(Icons.chevron_right, size: 18),
                             onTap: () => _openFile(entry),
                           ),
                         ),
@@ -1294,21 +1295,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   for (final entry in historyMatches)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.history_toggle_off_outlined),
-                      title: Text(entry.title, maxLines: 1),
-                      onTap: () => _openFile(entry),
+                    Card(
+                      margin: const EdgeInsets.only(bottom: TalosSpacing.sm),
+                      child: ListTile(
+                        leading: const Icon(Icons.history_toggle_off_outlined),
+                        title: Text(entry.title, maxLines: 1),
+                        onTap: () => _openFile(entry),
+                      ),
                     ),
                   for (final link in linkMatches)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.bookmark_outline),
-                      title: Text(link.text, maxLines: 1),
-                      onTap: () {
-                        _urlController.text = link.text;
-                        _handleFetch();
-                      },
+                    Card(
+                      margin: const EdgeInsets.only(bottom: TalosSpacing.sm),
+                      child: ListTile(
+                        leading: const Icon(Icons.bookmark_outline),
+                        title: Text(link.text, maxLines: 1),
+                        onTap: () {
+                          _urlController.text = link.text;
+                          _handleFetch();
+                        },
+                      ),
                     ),
                 ],
                 if (_homeQuery.isEmpty &&
@@ -1347,6 +1352,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Wrap(
                         spacing: 8,
+                        runSpacing: 8,
                         children: [
                           for (final tag in savedTags)
                             FilterChip(

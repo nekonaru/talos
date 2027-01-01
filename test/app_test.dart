@@ -14,6 +14,7 @@ import 'package:talos/widgets/section_label.dart';
 import 'package:talos/app_scope.dart' show TalosScope;
 import 'package:talos/gen/app_localizations.dart';
 import 'package:talos/screens/configure_screen.dart';
+import 'package:talos/screens/downloads_screen.dart';
 import 'package:talos/screens/diagnostics_screen.dart';
 import 'package:talos/screens/settings_screen.dart' show SettingsScreen;
 import 'package:talos/widgets/motion_widgets.dart';
@@ -133,6 +134,59 @@ void main() {
     await tester.tap(find.text('Finished'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('finished filter row wraps on a narrow large-text screen', (
+    tester,
+  ) async {
+    // 320 dp is the smallest supported phone width; at 2.0 text scale the
+    // favorites chip plus four filter controls used to overflow.
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    tester.binding.platformDispatcher.textScaleFactorTestValue = 2.0;
+    addTearDown(
+      () => tester.binding.platformDispatcher.clearTextScaleFactorTestValue(),
+    );
+    late final DownloadManager manager;
+    await tester.runAsync(() async {
+      manager = await DownloadManager.create(engine: FakeEngine());
+      for (var i = 0; i < 3; i++) {
+        await manager.history.add(
+          HistoryEntry(
+            id: 'narrow-$i',
+            title: 'A long finished download title that wraps to two lines',
+            url: 'https://example.com/n$i',
+            filePath: '/tmp/narrow-$i.mp4',
+            kind: i.isEven ? HistoryKind.video : HistoryKind.audio,
+            dateMs: 1700000000000 - i * 1000,
+            sizeBytes: 1234567,
+          ),
+        );
+      }
+    });
+    await tester.pumpWidget(
+      TalosScope(
+        manager: manager,
+        child: const MaterialApp(
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: [Locale('en')],
+          home: DownloadsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finished'));
+    await tester.pumpAndSettle();
+    // The chip and the type/sort/period/view controls are all still present.
+    expect(find.byType(PopupMenuButton<String>), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(() async => manager.resetAll());
   });
 
 
