@@ -122,49 +122,58 @@ class _PlayerError extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.broken_image_outlined,
-              size: 56,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              l.playerNotSupported,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: onOpenExternally,
-              icon: const Icon(Icons.open_in_new),
-              label: Text(l.openWithSystemPlayer),
-            ),
-            if (onPrevious != null || onNext != null) ...[
-              const SizedBox(height: 16),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: l.previousTrack,
-                    icon: const Icon(Icons.skip_previous_rounded, size: 28),
-                    onPressed: onPrevious,
-                  ),
-                  const SizedBox(width: 16),
-                  IconButton(
-                    tooltip: l.nextTrack,
-                    icon: const Icon(Icons.skip_next_rounded, size: 28),
-                    onPressed: onNext,
+    // Scroll when the content is taller than the screen (landscape phones,
+    // 2.0 text scale); the min-height constraint keeps it centered when it
+    // still fits.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.broken_image_outlined,
+                  size: 56,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  l.playerNotSupported,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: onOpenExternally,
+                  icon: const Icon(Icons.open_in_new),
+                  label: Text(l.openWithSystemPlayer),
+                ),
+                if (onPrevious != null || onNext != null) ...[
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: l.previousTrack,
+                        icon: const Icon(Icons.skip_previous_rounded, size: 28),
+                        onPressed: onPrevious,
+                      ),
+                      const SizedBox(width: 16),
+                      IconButton(
+                        tooltip: l.nextTrack,
+                        icon: const Icon(Icons.skip_next_rounded, size: 28),
+                        onPressed: onNext,
+                      ),
+                    ],
                   ),
                 ],
-              ),
-            ],
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -270,6 +279,7 @@ class _PlayerControlsState extends State<_PlayerControls> {
   }
 
   void _toggle() {
+    feedbackTapAt(context);
     final value = _controller.value;
     if (value.isPlaying) {
       _controller.pause();
@@ -283,6 +293,7 @@ class _PlayerControlsState extends State<_PlayerControls> {
   }
 
   void _skip(Duration delta) {
+    feedbackTapAt(context);
     final value = _controller.value;
     _controller.seekTo(skipTarget(value.position, delta, value.duration));
   }
@@ -336,7 +347,14 @@ class _PlayerControlsState extends State<_PlayerControls> {
         autofocus: true,
         child: Container(
           color: Colors.black,
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+          // Keep the controls clear of the gesture bar / system inset in
+          // landscape instead of drawing the last buttons under it.
+          padding: EdgeInsets.fromLTRB(
+            16,
+            4,
+            16,
+            20 + MediaQuery.viewPaddingOf(context).bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -476,8 +494,12 @@ class _PlayerControlsState extends State<_PlayerControls> {
                 ],
               ),
               const SizedBox(height: 2),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              // Wrap instead of a fixed Row: on narrow phones or large text
+              // the A-B group and the action group move to a second line
+              // instead of overflowing, without shrinking the 48dp targets.
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                runSpacing: TalosSpacing.xs,
                 children: [
                   // A-B repeat: set the range, see it, clear it. The screen
                   // owns the range so looping beats auto-advance.
@@ -511,11 +533,15 @@ class _PlayerControlsState extends State<_PlayerControls> {
                         ),
                       ),
                       if (repeatActive) ...[
-                        Text(
-                          '${_label(widget.repeatStart!)} - ${_label(widget.repeatEnd!)}',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
+                        Flexible(
+                          child: Text(
+                            '${_label(widget.repeatStart!)} - ${_label(widget.repeatEnd!)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
                         IconButton(

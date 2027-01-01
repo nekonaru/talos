@@ -860,11 +860,14 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                           ? Icons.play_arrow_rounded
                           : Icons.pause_rounded,
                     ),
-                    onPressed: () => unawaited(
-                      manager.setQueuePaused(
-                        !manager.settings.value.queuePaused,
-                      ),
-                    ),
+                    onPressed: () {
+                      feedbackTapAt(context);
+                      unawaited(
+                        manager.setQueuePaused(
+                          !manager.settings.value.queuePaused,
+                        ),
+                      );
+                    },
                   ),
                   if (tasks.any((t) => t.status == TaskStatus.queued))
                     IconButton(
@@ -980,7 +983,13 @@ class _DownloadsScreenState extends State<DownloadsScreen>
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                child: Row(
+                // Wrap keeps the favorites chip and the control group on one
+                // spread line when they fit, and moves the controls to a
+                // second line on narrow screens or large text instead of
+                // overflowing.
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  runSpacing: TalosSpacing.sm,
                   children: [
                     FilterChip(
                       avatar: Icon(
@@ -1000,106 +1009,116 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                         });
                       },
                     ),
-                    const Spacer(),
-                    PopupMenuButton<String>(
-                      tooltip: l.filterByType,
-                      icon: Icon(
-                        Icons.filter_list,
-                        color: _kindFilter == 'all'
-                            ? null
-                            : Theme.of(context).colorScheme.primary,
-                      ),
-                      onSelected: (value) {
-                        setState(() {
-                          _kindFilter = value;
-                          _selectionMode = false;
-                          _selectedIds.clear();
-                        });
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(value: 'all', child: Text(l.filterAll)),
-                        PopupMenuItem(
-                          value: 'video',
-                          child: Text(l.filterVideo),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PopupMenuButton<String>(
+                          tooltip: l.filterByType,
+                          icon: Icon(
+                            Icons.filter_list,
+                            color: _kindFilter == 'all'
+                                ? null
+                                : Theme.of(context).colorScheme.primary,
+                          ),
+                          onSelected: (value) {
+                            setState(() {
+                              _kindFilter = value;
+                              _selectionMode = false;
+                              _selectedIds.clear();
+                            });
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'all',
+                              child: Text(l.filterAll),
+                            ),
+                            PopupMenuItem(
+                              value: 'video',
+                              child: Text(l.filterVideo),
+                            ),
+                            PopupMenuItem(
+                              value: 'audio',
+                              child: Text(l.filterAudio),
+                            ),
+                          ],
                         ),
-                        PopupMenuItem(
-                          value: 'audio',
-                          child: Text(l.filterAudio),
+                        PopupMenuButton<String>(
+                          tooltip: l.sortBy,
+                          icon: const Icon(Icons.sort),
+                          onSelected: (value) {
+                            setState(() {
+                              _finishedSort = value;
+                            });
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'newest',
+                              child: Text(l.sortNewest),
+                            ),
+                            PopupMenuItem(
+                              value: 'oldest',
+                              child: Text(l.sortOldest),
+                            ),
+                            PopupMenuItem(
+                              value: 'largest',
+                              child: Text(l.sortLargest),
+                            ),
+                            PopupMenuItem(
+                              value: 'smallest',
+                              child: Text(l.sortSmallest),
+                            ),
+                            PopupMenuItem(
+                              value: 'title',
+                              child: Text(l.sortTitleAToZ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                    PopupMenuButton<String>(
-                      tooltip: l.sortBy,
-                      icon: const Icon(Icons.sort),
-                      onSelected: (value) {
-                        setState(() {
-                          _finishedSort = value;
-                        });
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: 'newest',
-                          child: Text(l.sortNewest),
+                        PopupMenuButton<int>(
+                          tooltip: l.filterByPeriod,
+                          icon: Icon(
+                            Icons.calendar_month_outlined,
+                            color: _periodDays == 0
+                                ? null
+                                : Theme.of(context).colorScheme.primary,
+                          ),
+                          onSelected: (value) {
+                            setState(() {
+                              _periodDays = value;
+                              _selectionMode = false;
+                              _selectedIds.clear();
+                            });
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(value: 0, child: Text(l.filterAll)),
+                            PopupMenuItem(
+                              value: 7,
+                              child: Text(l.filterLast7Days),
+                            ),
+                            PopupMenuItem(
+                              value: 30,
+                              child: Text(l.filterLast30Days),
+                            ),
+                          ],
                         ),
-                        PopupMenuItem(
-                          value: 'oldest',
-                          child: Text(l.sortOldest),
-                        ),
-                        PopupMenuItem(
-                          value: 'largest',
-                          child: Text(l.sortLargest),
-                        ),
-                        PopupMenuItem(
-                          value: 'smallest',
-                          child: Text(l.sortSmallest),
-                        ),
-                        PopupMenuItem(
-                          value: 'title',
-                          child: Text(l.sortTitleAToZ),
-                        ),
-                      ],
-                    ),
-                    PopupMenuButton<int>(
-                      tooltip: l.filterByPeriod,
-                      icon: Icon(
-                        Icons.calendar_month_outlined,
-                        color: _periodDays == 0
-                            ? null
-                            : Theme.of(context).colorScheme.primary,
-                      ),
-                      onSelected: (value) {
-                        setState(() {
-                          _periodDays = value;
-                          _selectionMode = false;
-                          _selectedIds.clear();
-                        });
-                      },
-                      itemBuilder: (context) => [
-                        PopupMenuItem(value: 0, child: Text(l.filterAll)),
-                        PopupMenuItem(value: 7, child: Text(l.filterLast7Days)),
-                        PopupMenuItem(
-                          value: 30,
-                          child: Text(l.filterLast30Days),
-                        ),
-                      ],
-                    ),
-                    IconButton(
-                      tooltip: manager.settings.value.finishedGridView
-                          ? l.listView
-                          : l.gridView,
-                      icon: Icon(
-                        manager.settings.value.finishedGridView
-                            ? Icons.view_list_rounded
-                            : Icons.grid_view_rounded,
-                      ),
-                      onPressed: () => unawaited(
-                        manager.settings.mutate(
-                          (s) => s.copyWith(
-                            finishedGridView:
-                                !manager.settings.value.finishedGridView,
+                        IconButton(
+                          tooltip: manager.settings.value.finishedGridView
+                              ? l.listView
+                              : l.gridView,
+                          icon: Icon(
+                            manager.settings.value.finishedGridView
+                                ? Icons.view_list_rounded
+                                : Icons.grid_view_rounded,
+                          ),
+                          onPressed: () => unawaited(
+                            manager.settings.mutate(
+                              (s) => s.copyWith(
+                                finishedGridView:
+                                    !manager.settings.value.finishedGridView,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ],
                 ),
@@ -1313,9 +1332,14 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                           background: Container(
                             alignment: Alignment.centerRight,
                             padding: const EdgeInsets.only(right: 20),
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
+                            decoration: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(
+                                TalosRadius.card,
+                              ),
+                            ),
                             // The file stays on disk: this only removes the row.
                             child: Icon(
                               Icons.playlist_remove,
@@ -1495,6 +1519,7 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final name in suggestions)
                       ActionChip(

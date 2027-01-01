@@ -89,6 +89,9 @@ class _TaskCard extends StatelessWidget {
     ].where((s) => s.isNotEmpty).join('  ·  ');
 
     return Card(
+      // Separate stacked task cards like the Finished list and grids do;
+      // the global card margin is zero, so the rhythm is set per list.
+      margin: const EdgeInsets.only(bottom: TalosSpacing.md),
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -316,18 +319,14 @@ class _TaskCard extends StatelessWidget {
                     // (linear, because this is a continuous value) makes
                     // the bar glide instead of stepping.
                     child: TweenAnimationBuilder<double>(
-                      tween: Tween<double>(
-                        end: task.progress.clamp(0.0, 1.0),
-                      ),
+                      tween: Tween<double>(end: task.progress.clamp(0.0, 1.0)),
                       duration: motionDuration(
                         context,
                         const Duration(milliseconds: 200),
                       ),
                       curve: Curves.linear,
-                      builder: (context, value, _) => LinearProgressIndicator(
-                        value: value,
-                        minHeight: 6,
-                      ),
+                      builder: (context, value, _) =>
+                          LinearProgressIndicator(value: value, minHeight: 6),
                     ),
                   ),
                 ),
@@ -512,6 +511,7 @@ class _HistoryCard extends StatelessWidget {
                       onPressed: onToggleFavorite,
                     ),
                     PopupMenuButton<String>(
+                      tooltip: l.moreActions,
                       icon: const Icon(Icons.more_vert),
                       onSelected: (value) {
                         switch (value) {

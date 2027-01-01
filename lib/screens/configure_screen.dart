@@ -429,7 +429,7 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: Row(
             children: [
-              Expanded(
+              Flexible(
                 child: Text(
                   summary,
                   maxLines: 2,
@@ -439,6 +439,7 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
               ),
               const SizedBox(width: 12),
               Expanded(
+                flex: 2,
                 child: SizedBox(
                   height: 54,
                   child: FilledButton.icon(
@@ -900,35 +901,24 @@ class _ConfigureScreenState extends State<ConfigureScreen> {
               ],
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_engineReady == false)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l.engineMissing,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: _checkEngine,
-                            child: Text(l.retry),
-                          ),
-                        ],
+          if (_engineReady == false)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l.engineMissing,
+                        style: theme.textTheme.bodySmall,
                       ),
                     ),
-                ],
+                    TextButton(onPressed: _checkEngine, child: Text(l.retry)),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

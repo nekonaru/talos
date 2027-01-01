@@ -877,6 +877,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     unawaited(
       showModalBottomSheet<void>(
         context: context,
+        showDragHandle: true,
         builder: (sheetContext) => SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -965,8 +966,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
     }
     try {
       final engine = TalosScope.read(context).engine;
-      final ffmpegLocation =
-          TalosScope.read(context).settings.value.ffmpegPath;
+      final ffmpegLocation = TalosScope.read(context).settings.value.ffmpegPath;
       final cache = await getTemporaryDirectory();
       final dir = Directory(
         '${cache.path}${Platform.pathSeparator}talos-captions',
@@ -1066,49 +1066,90 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       onDoubleTap: _togglePlay,
                     )
                   : LayoutBuilder(
-                      builder: (context, constraints) => GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: _onStageTap,
-                        onDoubleTapDown: (details) => _onDoubleTap(
-                          details.localPosition,
-                          constraints.maxWidth,
-                        ),
-                        onVerticalDragStart: (details) => _onVolumeDragStart(
-                          details.localPosition,
-                          constraints.maxWidth,
-                        ),
-                        onVerticalDragUpdate: _onVolumeDragUpdate,
-                        onVerticalDragEnd: (_) => _onVolumeDragEnd(),
-                        onVerticalDragCancel: _onVolumeDragEnd,
-                        onHorizontalDragStart: (_) => _onScrubStart(),
-                        onHorizontalDragUpdate: (details) =>
-                            _onScrubUpdate(details, constraints.maxWidth),
-                        onHorizontalDragEnd: (_) =>
-                            _onScrubEnd(constraints.maxWidth),
-                        onHorizontalDragCancel: _onScrubCancel,
-                        child: Stack(
-                          children: [
-                            Center(
-                              child: Hero(
-                                tag: _heroTag,
-                                child: AspectRatio(
-                                  aspectRatio: controller.value.aspectRatio == 0
-                                      ? 16 / 9
-                                      : controller.value.aspectRatio,
-                                  child: VideoPlayer(controller),
+                      builder: (context, constraints) => MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        // Mouse movement reveals the controls on desktop,
+                        // matching the tap-to-reveal behavior on touch.
+                        onHover: (_) => _showControls(),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _onStageTap,
+                          onDoubleTapDown: (details) => _onDoubleTap(
+                            details.localPosition,
+                            constraints.maxWidth,
+                          ),
+                          onVerticalDragStart: (details) => _onVolumeDragStart(
+                            details.localPosition,
+                            constraints.maxWidth,
+                          ),
+                          onVerticalDragUpdate: _onVolumeDragUpdate,
+                          onVerticalDragEnd: (_) => _onVolumeDragEnd(),
+                          onVerticalDragCancel: _onVolumeDragEnd,
+                          onHorizontalDragStart: (_) => _onScrubStart(),
+                          onHorizontalDragUpdate: (details) =>
+                              _onScrubUpdate(details, constraints.maxWidth),
+                          onHorizontalDragEnd: (_) =>
+                              _onScrubEnd(constraints.maxWidth),
+                          onHorizontalDragCancel: _onScrubCancel,
+                          child: Stack(
+                            children: [
+                              Center(
+                                child: Hero(
+                                  tag: _heroTag,
+                                  child: AspectRatio(
+                                    aspectRatio:
+                                        controller.value.aspectRatio == 0
+                                        ? 16 / 9
+                                        : controller.value.aspectRatio,
+                                    child: VideoPlayer(controller),
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (captionVisible(
-                              enabled: _ccEnabled,
-                              available: _ccAvailable,
-                              text: _captionText,
-                            ))
-                              Positioned(
-                                bottom: 16,
-                                left: 16,
-                                right: 16,
-                                child: Center(
+                              if (captionVisible(
+                                enabled: _ccEnabled,
+                                available: _ccAvailable,
+                                text: _captionText,
+                              ))
+                                Positioned(
+                                  bottom: 16,
+                                  left: 16,
+                                  right: 16,
+                                  child: Center(
+                                    child: Container(
+                                      // Keep caption lines at a readable measure
+                                      // on wide desktop/tablet stages.
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 640,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.6,
+                                        ),
+                                        borderRadius: BorderRadius.circular(
+                                          TalosRadius.chip,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        _captionText,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: TalosTypeScale.bodyLarge,
+                                          height: 1.35,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              if (_gestureLabel != null)
+                                Positioned(
+                                  top: 16,
+                                  right: 16,
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
@@ -1119,88 +1160,94 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                         alpha: 0.6,
                                       ),
                                       borderRadius: BorderRadius.circular(
-                                        TalosRadius.chip,
+                                        TalosRadius.dialog,
                                       ),
                                     ),
                                     child: Text(
-                                      _captionText,
-                                      textAlign: TextAlign.center,
+                                      _gestureLabel!,
                                       style: const TextStyle(
                                         color: Colors.white,
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            if (_gestureLabel != null)
-                              Positioned(
-                                top: 16,
-                                right: 16,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.6),
-                                    borderRadius: BorderRadius.circular(
-                                      TalosRadius.dialog,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _gestureLabel!,
-                                    style: const TextStyle(color: Colors.white),
-                                  ),
-                                ),
-                              ),
-                            // Double-tap seek feedback: the skip is visible,
-                            // not just felt. Keyed by direction so a tap the
-                            // other way swaps instead of restarting.
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: Center(
-                                  child: AnimatedSwitcher(
-                                    duration: motionDuration(
-                                      context,
-                                      const Duration(milliseconds: 150),
-                                    ),
-                                    switchInCurve: TalosMotion.emphasizedCurve,
-                                    switchOutCurve: TalosMotion.exitCurve,
-                                    transitionBuilder: (child, animation) =>
-                                        FadeTransition(
-                                          opacity: animation,
-                                          child: ScaleTransition(
-                                            scale: Tween<double>(
-                                              begin: 0.8,
-                                              end: 1,
-                                            ).animate(animation),
-                                            child: child,
+                              // Double-tap seek feedback: the skip is visible,
+                              // not just felt. Keyed by direction so a tap the
+                              // other way swaps instead of restarting.
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: Center(
+                                    child: AnimatedSwitcher(
+                                      duration: motionDuration(
+                                        context,
+                                        const Duration(milliseconds: 150),
+                                      ),
+                                      switchInCurve:
+                                          TalosMotion.emphasizedCurve,
+                                      switchOutCurve: TalosMotion.exitCurve,
+                                      transitionBuilder: (child, animation) =>
+                                          FadeTransition(
+                                            opacity: animation,
+                                            child: ScaleTransition(
+                                              scale: Tween<double>(
+                                                begin: 0.8,
+                                                end: 1,
+                                              ).animate(animation),
+                                              child: child,
+                                            ),
                                           ),
-                                        ),
-                                    child: _seekBadgeSeconds == null
-                                        ? const SizedBox.shrink()
-                                        : Container(
-                                            key: ValueKey(_seekBadgeSeconds),
-                                            padding: const EdgeInsets.all(14),
-                                            decoration: BoxDecoration(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.6,
+                                      child: _seekBadgeSeconds == null
+                                          ? const SizedBox.shrink()
+                                          : Container(
+                                              key: ValueKey(_seekBadgeSeconds),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: TalosSpacing.lg,
+                                                    vertical: TalosSpacing.md,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.6,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(
+                                                      TalosRadius.card,
+                                                    ),
                                               ),
-                                              shape: BoxShape.circle,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(
+                                                    _seekBadgeSeconds! > 0
+                                                        ? Icons
+                                                              .forward_10_rounded
+                                                        : Icons
+                                                              .replay_10_rounded,
+                                                    color: Colors.white,
+                                                    size: 28,
+                                                  ),
+                                                  const SizedBox(
+                                                    width: TalosSpacing.sm,
+                                                  ),
+                                                  Text(
+                                                    '${_seekBadgeSeconds!.abs()} ${AppLocalizations.of(context)!.secondsUnit}',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: TalosTypeScale
+                                                          .labelLarge,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                            child: Icon(
-                                              _seekBadgeSeconds! > 0
-                                                  ? Icons.forward_10_rounded
-                                                  : Icons.replay_10_rounded,
-                                              color: Colors.white,
-                                              size: 32,
-                                            ),
-                                          ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -1233,6 +1280,9 @@ class _PlayerScreenState extends State<PlayerScreen> {
                         color: Colors.white10,
                         borderRadius: BorderRadius.circular(TalosRadius.card),
                         child: ListTile(
+                          // Tapping the card body also starts the next item;
+                          // the trailing buttons keep their own actions.
+                          onTap: _next,
                           leading: const Icon(
                             Icons.skip_next_rounded,
                             color: Colors.white,
@@ -1242,7 +1292,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             style: const TextStyle(color: Colors.white70),
                           ),
                           subtitle: Text(
-                            '${_upNext!.title} · ${_upNextLeft}s',
+                            '${_upNext!.title} · $_upNextLeft ${AppLocalizations.of(context)!.secondsUnit}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(color: Colors.white),
@@ -1259,8 +1309,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 onPressed: _dismissUpNext,
                               ),
                               IconButton(
-                                tooltip:
-                                    AppLocalizations.of(context)!.nextTrack,
+                                tooltip: AppLocalizations.of(context)!
+                                    .nextTrack,
                                 icon: const Icon(
                                   Icons.skip_next_rounded,
                                   color: Colors.white,
